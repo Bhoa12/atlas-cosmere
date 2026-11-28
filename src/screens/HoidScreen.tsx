@@ -582,7 +582,7 @@ export const HoidScreen: React.FC<{
   const recoveryLoadGenerationRef = useRef(0);
   const recoverySettledScopeRef = useRef<HoidConversationProgressScope | null>(null);
   const recoverySaveQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const [topicRecommendations, setTopicRecommendations = useState<HoidTopicInterestRecommendationEnvelope | null>(null);
+  const [topicRecommendations, setTopicRecommendations] = useState<HoidTopicInterestRecommendationEnvelope | null>(null);
   const topicRecommendationBindingRef = useRef<Readonly<{
     revision: number;
     fingerprint: string;

@@ -282,4 +282,34 @@ describe("Hoid session-scoped investigation history", () => {
     expect(session.recordCompleted(ticket, context({ domain: "unknown-domain", topic: "overview" }))).toBe(false);
   });
 
+
+  it("filters magic-system follow-ups by the exact completed facet", () => {
+    const session = createHoidInvestigationSession();
+    const ticket = session.begin();
+    const completed = context({ subjectLabel: "Sistema Alfa", domain: "magic-system", topic: "rule" });
+    expect(session.recordCompleted(ticket, completed)).toBe(true);
+
+    const visible = session.filterSuggestions(ticket, {
+      subjectLabel: "Sistema Alfa",
+      domain: "magic-system",
+      progressRevision: 7,
+      progressFingerprint: FINGERPRINT_A,
+      bookScope: SINGLE_SCOPE,
+      suggestions: [
+        {
+          topic: "rule",
+          question: "¿Qué reglas están documentadas para Sistema Alfa?",
+          citations: [Object.freeze({ title: "El Imperio Final", chapter: 2 })],
+        },
+        {
+          topic: "limitation",
+          question: "¿Qué limitaciones están documentadas para Sistema Alfa?",
+          citations: [Object.freeze({ title: "El Imperio Final", chapter: 4 })],
+        },
+      ],
+    });
+
+    expect(visible.map(item => "topic" in item ? item.topic : null)).toEqual(["limitation"]);
+  });
+
 });

@@ -1,0 +1,65 @@
+name: Hoid Run 395 — evidence-bound magic-system follow-ups
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run395
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run394
+    paths:
+      - "src/hoid/magicSystemExplanation.ts"
+      - "src/hoid/magicSystemExplanation.test.ts"
+      - "src/hoid/conversationTurnEnvelope.ts"
+      - "src/hoid/conversationTurnEnvelope.test.ts"
+      - "src/hoid/investigationSession.test.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN395_EVIDENCE_BOUND_MAGIC_FOLLOW_UPS.md"
+      - ".github/workflows/hoid-run395-magic-system-followups.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run395-magic-system-followups-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  magic-system-followups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run magic follow-up and continuity regressions
+        run: >-
+          npx vitest run
+          src/hoid/magicSystemExplanation.test.ts
+          src/hoid/magicSystemExplanationApplicationAdapter.test.ts
+          src/hoid/conversationTurnEnvelope.test.ts
+          src/hoid/investigationSession.test.ts
+          src/hoid/conversationRecoveryCheckpoint.test.ts
+          src/hoid/recoveryDecisionSession.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          --esModuleInterop
+          --jsx react-native
+          src/hoid/magicSystemExplanation.ts
+          src/hoid/magicSystemExplanation.test.ts
+          src/hoid/magicSystemExplanationIntent.ts
+          src/hoid/magicSystemExplanationApplicationAdapter.ts
+          src/hoid/conversationTurnEnvelope.ts
+          src/hoid/conversationTurnEnvelope.test.ts
+          src/hoid/investigationSession.ts
+          src/hoid/investigationSession.test.ts
+          src/screens/HoidScreen.tsx
+          src/screens/HoidTrustedScreenHost.tsx

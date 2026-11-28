@@ -17,7 +17,8 @@ import type { HoidDisplayCitation } from "./answerDisplayProjection";
 
 export type HoidConversationTurnFollowUp = Readonly<{
   dimension: "perspective" | "knowledge" | "capability" | "affiliation" |
-    "relationship" | "status" | "motivation" | "cause";
+    "relationship" | "status" | "motivation" | "cause" |
+    "principle" | "rule" | "limitation" | "cost" | "application" | "exception" | "interaction";
   question: string;
   citations: readonly HoidDisplayCitation[];
 }>;
@@ -40,10 +41,15 @@ export type HoidConversationTurnEnvelope = Readonly<{
 }>;
 
 const TURN_ENVELOPES = new WeakSet<object>();
-const DIMENSIONS = new Set([
-  "perspective", "knowledge", "capability", "affiliation",
-  "relationship", "status", "motivation", "cause",
-]);
+const DIMENSIONS_BY_DOMAIN: Readonly<Record<string, ReadonlySet<string>>> = Object.freeze({
+  "character-evolution": new Set([
+    "perspective", "knowledge", "capability", "affiliation",
+    "relationship", "status", "motivation", "cause",
+  ]),
+  "magic-system": new Set([
+    "principle", "rule", "limitation", "cost", "application", "exception", "interaction",
+  ]),
+});
 const PREDICATES = new Set([
   "related-to", "appears-in", "located-in", "member-of", "uses",
   "participates-in", "created-by", "part-of", "causes", "opposes", "allied-with",
@@ -152,7 +158,8 @@ function canonicalFollowUps(
   const result: HoidConversationTurnFollowUp[] = [];
   for (const raw of entries) {
     const item = exactRecord(raw, ["dimension", "question", "citations"]);
-    if (!item || typeof item.dimension !== "string" || !DIMENSIONS.has(item.dimension) ||
+    const allowedDimensions = DIMENSIONS_BY_DOMAIN[answer.domain];
+    if (!item || typeof item.dimension !== "string" || !allowedDimensions?.has(item.dimension) ||
         seen.has(item.dimension) || !safeText(item.question, 4_000)) return null;
     const rawCitations = denseArray(item.citations, 1, 16);
     if (!rawCitations) return null;
@@ -257,4 +264,19 @@ export function createHoidConversationTurnEnvelope(input: unknown): HoidConversa
 /** Runtime brand used by message restoration and UI boundaries. */
 export function isHoidConversationTurnEnvelope(value: unknown): value is HoidConversationTurnEnvelope {
   return value !== null && typeof value === "object" && TURN_ENVELOPES.has(value as object);
+}
+
+/**
+ * Resolve an editable draft only from the exact follow-up object contained in
+ * a locally branded turn envelope. It never submits the question; the ordinary
+ * send path must still refresh progress and re-authorize evidence.
+ */
+export function resolveHoidConversationFollowUpDraft(
+  turnInput: unknown,
+  suggestionInput: unknown,
+  canEdit: boolean,
+): string | null {
+  if (!canEdit || !isHoidConversationTurnEnvelope(turnInput)) return null;
+  const suggestion = turnInput.followUpQuestions?.find(item => item === suggestionInput);
+  return suggestion?.question ?? null;
 }

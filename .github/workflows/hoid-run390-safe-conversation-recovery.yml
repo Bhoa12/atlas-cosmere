@@ -1,0 +1,63 @@
+name: Hoid Run 390 — safe conversation recovery
+
+on:
+  pull_request:
+    paths:
+      - "src/hoid/conversationRecoveryCheckpoint.ts"
+      - "src/hoid/conversationRecoveryCheckpoint.test.ts"
+      - "docs/hoid/RUN390_SAFE_CONVERSATION_RECOVERY.md"
+      - ".github/workflows/hoid-run390-safe-conversation-recovery.yml"
+  push:
+    branches:
+      - "feat/hoid-ia-core-run390"
+    paths:
+      - "src/hoid/conversationRecoveryCheckpoint.ts"
+      - "src/hoid/conversationRecoveryCheckpoint.test.ts"
+      - "docs/hoid/RUN390_SAFE_CONVERSATION_RECOVERY.md"
+      - ".github/workflows/hoid-run390-safe-conversation-recovery.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  safe-conversation-recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run recovery codec, restore-plan and coordinator tests
+        run: >-
+          npx vitest run
+          src/hoid/conversationRecoveryCheckpoint.test.ts
+          src/hoid/conversationContinuitySnapshot.test.ts
+          src/hoid/curatedPathProjectionBinding.test.ts
+          src/hoid/recommendationEnvelope.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          --esModuleInterop
+          --jsx react-native
+          src/hoid/conversationRecoveryCheckpoint.ts
+          src/hoid/conversationRecoveryCheckpoint.test.ts
+          src/hoid/conversationHistoryPolicy.ts
+          src/hoid/sha256.ts
+          src/hoid/bibliography.ts
+          src/hoid/topicTaxonomy.ts
+          src/hoid/readingManifest.ts
+          src/hoid/answerScope.ts
+          src/hoid/conversationContinuitySnapshot.ts
+          src/hoid/conversationContinuitySnapshot.test.ts
+          src/hoid/curatedPathProjectionBinding.ts
+          src/hoid/curatedPathProjectionBinding.test.ts
+          src/hoid/recommendationEnvelope.ts
+          src/hoid/recommendationEnvelope.test.ts

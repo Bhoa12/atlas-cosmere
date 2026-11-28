@@ -1,6 +1,7 @@
 import { canonicalizeHoidAnswerBookScope } from "./answerScope";
 import type { HoidCharacterEvolutionDimension } from "./entityEvolutionExplanationIntent";
 import {
+  isHoidInvestigationDomain,
   isHoidInvestigationTopic,
   type HoidInvestigationDomain,
   type HoidInvestigationTopic,
@@ -143,14 +144,6 @@ function validText(value: unknown, maximum: number): value is string {
     !/[\u0000-\u001F\u007F\p{Cf}]/u.test(value);
 }
 
-function isInvestigationDomain(value: unknown): value is HoidInvestigationDomain {
-  return value === "character-evolution" ||
-    value === "magic-system" ||
-    value === "entity-dossier" ||
-    value === "entity-relationship" ||
-    value === "entity-timeline";
-}
-
 function canonicalTopic(
   value: unknown,
   domain: HoidInvestigationDomain,
@@ -186,7 +179,7 @@ function canonicalContext(value: unknown): CanonicalInvestigationContext | null 
   ) return null;
 
   const domain = raw.domain === undefined ? "character-evolution" : raw.domain;
-  if (!isInvestigationDomain(domain)) return null;
+  if (!isHoidInvestigationDomain(domain)) return null;
   const subjectFingerprint = canonicalSubjectFingerprint(raw.subjectLabel);
   const bookScope = canonicalizeHoidAnswerBookScope(raw.bookScope);
   if (!subjectFingerprint || !bookScope) return null;

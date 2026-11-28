@@ -244,6 +244,11 @@ function formatHoidRecoveryResearchIntent(
     exception: "excepciones",
     interaction: "interacciones",
     timeline: "cronología",
+    development: "desarrollo",
+    consequence: "consecuencias",
+    event: "acontecimientos",
+    sequence: "orden documental",
+    evidence: "evidencias",
   };
   return domains[domain] + " · " + topics[topic];
 }

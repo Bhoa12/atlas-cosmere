@@ -208,7 +208,7 @@ export function createHoidResumeReadingRecommendationEnvelope(
     kind: "resume-reading",
     progressScope,
     display: record.display,
-  });
+  } satisfies HoidResumeReadingRecommendationEnvelope);
   return registerRecommendationEnvelope(envelope);
 }
 
@@ -250,7 +250,7 @@ export function createHoidTopicInterestRecommendationEnvelope(
     selectedTopicIds,
     selectionFingerprint: sha256Hex(selectedTopicIds.join("\n")),
     display: record.display,
-  });
+  } satisfies HoidTopicInterestRecommendationEnvelope);
   return registerRecommendationEnvelope(envelope);
 }
 
@@ -272,7 +272,7 @@ export function createHoidCuratedPathRecommendationEnvelope(
     kind: "curated-path",
     progressScope,
     display: record.display,
-  });
+  } satisfies HoidCuratedPathRecommendationEnvelope);
   return registerRecommendationEnvelope(envelope);
 }
 
@@ -297,6 +297,6 @@ export function createHoidRecommendationAbstentionEnvelope(
     progressScope,
     reason,
     text: ABSTENTION_TEXT[reason],
-  });
+  } satisfies HoidRecommendationAbstentionEnvelope);
   return registerRecommendationEnvelope(envelope);
 }

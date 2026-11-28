@@ -25,7 +25,7 @@ function createFakeDatabase() {
         throw new Error("temporary DDL failure");
       }
     },
-    async getFirstAsync<T>(source) {
+    async getFirstAsync<T>(source: string) {
       if (!source.includes("SELECT schema_version, generation, payload")) {
         throw new Error("Unexpected query");
       }

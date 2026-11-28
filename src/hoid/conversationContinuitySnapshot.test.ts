@@ -103,8 +103,16 @@ function resumeRecommendationAt(scope = progressScope) {
 function topicRecommendationAt(scope = progressScope) {
   const recommended = HOID_SOURCE_BIBLIOGRAPHY[0];
   if (!recommended) throw new Error("A recommendation work is required");
-  const evidence = firstManifestWork(recommended.id);
-  const unit = evidence.manifest.units.find(candidate => Boolean(candidate.locatorId));
+  const evidenceWork = HOID_SOURCE_BIBLIOGRAPHY.find(work => {
+    if (work.id === recommended.id) return false;
+    const manifest = getHoidReadingManifest(work.id);
+    return manifest.status === "ready" &&
+      manifest.manifest.units.some(candidate => Boolean(candidate.locatorId));
+  });
+  if (!evidenceWork) throw new Error("Locator-backed evidence work unavailable");
+  const evidenceManifest = getHoidReadingManifest(evidenceWork.id);
+  if (evidenceManifest.status !== "ready") throw new Error("Evidence manifest unavailable");
+  const unit = evidenceManifest.manifest.units.find(candidate => Boolean(candidate.locatorId));
   if (!unit?.locatorId) throw new Error("Locator-backed evidence chapter unavailable");
   const topic = HOID_TOPIC_TAXONOMY[0];
   const dimension = topic?.dimensions[0];
@@ -122,8 +130,8 @@ function topicRecommendationAt(scope = progressScope) {
       reasonText: "Coincidencia sintética respaldada por una asociación revisada.",
       citations: Object.freeze([Object.freeze({
         evidenceId: "synthetic-evidence",
-        sourceBookId: evidence.work.id,
-        title: evidence.work.title,
+        sourceBookId: evidenceWork.id,
+        title: evidenceWork.title,
         chapter: unit.chapterNumber,
         locatorId: unit.locatorId,
       })]),

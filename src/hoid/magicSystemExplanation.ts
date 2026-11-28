@@ -166,13 +166,13 @@ const FACET_LABEL: Readonly<Record<HoidMagicSystemFacet, string>> = Object.freez
   interaction: "Interacción",
 });
 const FOLLOW_UP_QUESTION: Readonly<Record<HoidMagicSystemFacet, string>> = Object.freeze({
-  principle: "¿Qué principios están documentados para {system}?",
-  rule: "¿Qué reglas están documentadas para {system}?",
-  limitation: "¿Qué limitaciones están documentadas para {system}?",
-  cost: "¿Qué costes están documentados para {system}?",
-  application: "¿Qué aplicaciones están documentadas para {system}?",
-  exception: "¿Qué excepciones están documentadas para {system}?",
-  interaction: "¿Qué interacciones están documentadas para {system}?",
+  principle: "Principios de {system}",
+  rule: "Reglas de {system}",
+  limitation: "Limitaciones de {system}",
+  cost: "Costes de {system}",
+  application: "Aplicaciones de {system}",
+  exception: "Excepciones de {system}",
+  interaction: "Interacciones de {system}",
 });
 const TITLE_BY_ID = new Map(HOID_SOURCE_BIBLIOGRAPHY.map(work => [work.id, work.title] as const));
 const CITATION_KEYS = [

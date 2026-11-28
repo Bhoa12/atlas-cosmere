@@ -293,6 +293,11 @@ describe("Hoid progress-bound magic-system explanations", () => {
     ]);
     for (const suggestion of result.followUpQuestions) {
       expect(suggestion.question).toContain("Sistema Alfa");
+      expect(classifyHoidMagicSystemExplanationIntent(suggestion.question)).toEqual({
+        status: "ready",
+        systemName: "Sistema Alfa",
+        facet: suggestion.topic,
+      });
       expect(suggestion.citations.length).toBeGreaterThan(0);
       for (const citation of suggestion.citations) {
         expect(result.presentation.citations).toContainEqual(citation);

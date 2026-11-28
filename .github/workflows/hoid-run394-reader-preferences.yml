@@ -15,6 +15,7 @@ on:
       - "src/hoid/sqliteConversationRecoveryStore.ts"
       - "src/hoid/sqliteConversationRecoveryStore.test.ts"
       - "src/hoid/explanationDepth.ts"
+      - "src/hoid/explanationDepth.test.ts"
       - "src/screens/HoidScreen.tsx"
       - "docs/hoid/reader-research-preferences.md"
       - ".github/workflows/hoid-run394-reader-preferences.yml"

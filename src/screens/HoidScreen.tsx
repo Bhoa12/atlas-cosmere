@@ -161,6 +161,9 @@ import {
   type HoidConversationRecoveryStorePort,
 } from '../hoid/conversationRecoveryCheckpoint';
 import {
+  createHoidConversationRecoveryDecisionSession,
+} from '../hoid/recoveryDecisionSession';
+import {
   createHoidCuratedPathProjectionBinding,
   isHoidCuratedPathProjectionBindingCurrent,
   type HoidCuratedPathProjectionBinding,
@@ -579,7 +582,10 @@ export const HoidScreen: React.FC<{
   >(() => Object.freeze({
     status: conversationRecoveryStoreStatus === "unavailable" ? "unavailable" : "loading",
   }));
-  const recoveryLoadGenerationRef = useRef(0);
+  const [recoveryDecisionSession] = useState(() =>
+    createHoidConversationRecoveryDecisionSession(),
+  );
+  const recoveryDecisionCommittedRef = useRef(false);
   const recoverySettledScopeRef = useRef<HoidConversationProgressScope | null>(null);
   const recoverySaveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [topicRecommendations, setTopicRecommendations] = useState<HoidTopicInterestRecommendationEnvelope | null>(null);
@@ -611,10 +617,23 @@ export const HoidScreen: React.FC<{
     .sort()
     .join("\\n") ?? "";
 
+  useEffect(() => () => {
+    recoveryDecisionSession.invalidate();
+  }, [recoveryDecisionSession]);
+
   useEffect(() => {
     let active = true;
-    const generation = ++recoveryLoadGenerationRef.current;
+    const ticket = recoveryDecisionSession.begin("load");
     recoverySettledScopeRef.current = null;
+
+    if (recoveryDecisionCommittedRef.current) {
+      if (liveProgressScope) recoverySettledScopeRef.current = liveProgressScope;
+      setConversationRecoveryUiState(Object.freeze({ status: "settled" }));
+      return () => {
+        active = false;
+        if (recoveryDecisionSession.isCurrent(ticket)) recoveryDecisionSession.invalidate();
+      };
+    }
 
     if (conversationRecoveryStoreStatus === "loading") {
       setConversationRecoveryUiState(Object.freeze({ status: "loading" }));
@@ -637,7 +656,8 @@ export const HoidScreen: React.FC<{
         : [],
     });
     void conversationRecoveryCoordinator.restore(context).then(result => {
-      if (!active || recoveryLoadGenerationRef.current !== generation) return;
+      if (!active || !recoveryDecisionSession.isCurrent(ticket) ||
+          recoveryDecisionCommittedRef.current) return;
       if (
         result.status === "ready" ||
         result.status === "progress-changed" ||
@@ -645,19 +665,25 @@ export const HoidScreen: React.FC<{
       ) {
         setConversationRecoveryUiState(Object.freeze({ status: "pending", plan: result }));
       } else if (result.status === "empty") {
+        recoveryDecisionCommittedRef.current = true;
         recoverySettledScopeRef.current = liveProgressScope;
         setConversationRecoveryUiState(Object.freeze({ status: "settled" }));
       } else {
         setConversationRecoveryUiState(Object.freeze({ status: "unavailable" }));
       }
     }).catch(() => {
-      if (active && recoveryLoadGenerationRef.current === generation) {
+      if (active && recoveryDecisionSession.isCurrent(ticket) &&
+          !recoveryDecisionCommittedRef.current) {
         setConversationRecoveryUiState(Object.freeze({ status: "unavailable" }));
       }
     });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (recoveryDecisionSession.isCurrent(ticket)) recoveryDecisionSession.invalidate();
+    };
   }, [
+    recoveryDecisionSession,
     conversationRecoveryCoordinator,
     conversationRecoveryStoreStatus,
     progresoPersistenciaEstado,
@@ -830,7 +856,15 @@ export const HoidScreen: React.FC<{
     setMensajes(previous => pruneStaleHoidMessages(previous, liveProgressScope));
   }, [liveProgressScope?.revision, liveProgressScope?.fingerprint, progresoPersistenciaEstado]);
 
-  const resetConversationForAnswerScopeChange = () => {
+  const settleRecoveryForFreshReaderDecision = () => {
+    recoveryDecisionSession.invalidate();
+    recoveryDecisionCommittedRef.current = true;
+    if (liveProgressScope) recoverySettledScopeRef.current = liveProgressScope;
+    setConversationRecoveryUiState(Object.freeze({ status: "settled" }));
+  };
+
+  const resetConversationForAnswerScopeChange = (preserveRecoveryDecision = false) => {
+    if (!preserveRecoveryDecision) settleRecoveryForFreshReaderDecision();
     investigationSession.reset();
     conversationContextRef.current = null;
     typedConversationContextRef.current = null;
@@ -861,8 +895,10 @@ export const HoidScreen: React.FC<{
 
   const resumeConversationRecovery = async () => {
     if (!conversationRecoveryCoordinator || cargando) return;
+    const ticket = recoveryDecisionSession.begin("resume");
     try {
       const refreshedProgress = await progressRefreshRef.current();
+      if (!recoveryDecisionSession.isCurrent(ticket)) return;
       const refreshedProjection = refreshedProgress
         ? projectHoidCursorProgressSnapshot(refreshedProgress)
         : null;
@@ -879,8 +915,10 @@ export const HoidScreen: React.FC<{
         currentProgressScope: refreshedScope,
         activeBookIds: refreshedProgress.positions.map(position => position.bookId),
       }));
+      if (!recoveryDecisionSession.isCurrent(ticket)) return;
 
       const latestProgress = progressReaderRef.current();
+      if (!recoveryDecisionSession.isCurrent(ticket)) return;
       const latestProjection = latestProgress
         ? projectHoidCursorProgressSnapshot(latestProgress)
         : null;
@@ -911,7 +949,8 @@ export const HoidScreen: React.FC<{
         return;
       }
 
-      resetConversationForAnswerScopeChange();
+      if (!recoveryDecisionSession.isCurrent(ticket)) return;
+      resetConversationForAnswerScopeChange(true);
       setAnswerScopeMode(result.answerScope.mode);
       setAnswerScopeBookIds(result.answerScope.bookIds);
       setSelectedReadingFocusBookId(result.readingFocusBookId ?? null);
@@ -923,17 +962,18 @@ export const HoidScreen: React.FC<{
             ? "Se han recuperado las preferencias compatibles. El ámbito anterior se ha reducido y debe revisarse antes de investigar."
             : "Contexto de lectura recuperado. Hoid volverá a validar cada consulta contra el progreso actual.",
       );
+      recoveryDecisionCommittedRef.current = true;
       recoverySettledScopeRef.current = refreshedScope;
       setConversationRecoveryUiState(Object.freeze({ status: "settled" }));
     } catch {
-      setConversationRecoveryUiState(Object.freeze({ status: "unavailable" }));
+      if (recoveryDecisionSession.isCurrent(ticket)) {
+        setConversationRecoveryUiState(Object.freeze({ status: "unavailable" }));
+      }
     }
   };
 
   const dismissConversationRecovery = () => {
-    if (!liveProgressScope) return;
-    recoverySettledScopeRef.current = liveProgressScope;
-    setConversationRecoveryUiState(Object.freeze({ status: "settled" }));
+    settleRecoveryForFreshReaderDecision();
     setAnswerScopeMessage("Se ha iniciado una conversación nueva. Las preferencias actuales se guardarán localmente.");
   };
 
@@ -1005,6 +1045,7 @@ export const HoidScreen: React.FC<{
 
   const enviarMensaje = async () => {
     if (!input.trim() || cargando || progresoPersistenciaEstado !== 'ready') return;
+    settleRecoveryForFreshReaderDecision();
     const ticket = conversationTurnSession.begin();
     const investigationTicket = investigationSession.begin();
     const textoUsuario = input.trim();
@@ -2055,6 +2096,7 @@ export const HoidScreen: React.FC<{
   };
 
   const toggleTopicInterest = (topicId: HoidTopicId) => {
+    settleRecoveryForFreshReaderDecision();
     recommendationRequestSession.invalidate();
     setCargandoRecomendaciones(false);
     setSelectedTopicIds(previous => previous.includes(topicId)

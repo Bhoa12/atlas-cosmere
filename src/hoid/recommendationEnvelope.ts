@@ -68,6 +68,21 @@ export type HoidNarrativeRecommendationEnvelope =
   | HoidCuratedPathRecommendationEnvelope
   | HoidRecommendationAbstentionEnvelope;
 
+const RECOMMENDATION_ENVELOPES = new WeakSet<object>();
+
+function registerRecommendationEnvelope<T extends object>(envelope: T): T {
+  RECOMMENDATION_ENVELOPES.add(envelope);
+  return envelope;
+}
+
+/** Runtime brand: JSON-restored or structurally forged recommendations are not trusted. */
+export function isHoidNarrativeRecommendationEnvelope(
+  value: unknown,
+): value is HoidNarrativeRecommendationEnvelope {
+  return value !== null && typeof value === "object" &&
+    RECOMMENDATION_ENVELOPES.has(value as object);
+}
+
 const SHA256_PATTERN = /^[a-f0-9]{64}$/u;
 const TOPIC_IDS = new Set(HOID_TOPIC_TAXONOMY.map(topic => topic.id));
 const ABSTENTION_TEXT: Readonly<Record<HoidRecommendationAbstentionReason, string>> = Object.freeze({
@@ -187,13 +202,14 @@ export function createHoidResumeReadingRecommendationEnvelope(
   const progressScope = canonicalProgressScope(record.progressScope);
   const projectedScope = getHoidEditionRecommendationDisplayProgressScope(record.display);
   if (!progressScope || !projectedScope || !sameProgressScope(progressScope, projectedScope)) return null;
-  return Object.freeze({
+  const envelope = Object.freeze({
     schemaVersion: 1,
     status: "ready",
     kind: "resume-reading",
     progressScope,
     display: record.display,
   });
+  return registerRecommendationEnvelope(envelope);
 }
 
 /**
@@ -226,7 +242,7 @@ export function createHoidTopicInterestRecommendationEnvelope(
     }
   }
 
-  return Object.freeze({
+  const envelope = Object.freeze({
     schemaVersion: 1,
     status: "ready",
     kind: "topic-interest",
@@ -235,6 +251,7 @@ export function createHoidTopicInterestRecommendationEnvelope(
     selectionFingerprint: sha256Hex(selectedTopicIds.join("\n")),
     display: record.display,
   });
+  return registerRecommendationEnvelope(envelope);
 }
 
 /**
@@ -249,13 +266,14 @@ export function createHoidCuratedPathRecommendationEnvelope(
   if (!record || !isHoidCuratedPathRecommendationDisplayProjection(record.display)) return null;
   const progressScope = canonicalProgressScope(record.progressScope);
   if (!progressScope) return null;
-  return Object.freeze({
+  const envelope = Object.freeze({
     schemaVersion: 1,
     status: "ready",
     kind: "curated-path",
     progressScope,
     display: record.display,
   });
+  return registerRecommendationEnvelope(envelope);
 }
 
 /** Fixed-copy recommendation abstention; no provider-authored text is accepted. */
@@ -272,7 +290,7 @@ export function createHoidRecommendationAbstentionEnvelope(
   const progressScope = canonicalProgressScope(record.progressScope);
   if (!progressScope) return null;
   const reason = record.reason as HoidRecommendationAbstentionReason;
-  return Object.freeze({
+  const envelope = Object.freeze({
     schemaVersion: 1,
     status: "withheld",
     kind: record.kind,
@@ -280,4 +298,5 @@ export function createHoidRecommendationAbstentionEnvelope(
     reason,
     text: ABSTENTION_TEXT[reason],
   });
+  return registerRecommendationEnvelope(envelope);
 }

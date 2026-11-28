@@ -3051,7 +3051,7 @@ export const HoidScreen: React.FC<{
         )}
         <TouchableOpacity
           style={styles.scopeResetButton}
-          onPress={resetConversationForAnswerScopeChange}
+          onPress={() => resetConversationForAnswerScopeChange()}
           accessibilityRole="button"
           accessibilityLabel="Iniciar un tema nuevo y reiniciar el ámbito conversacional"
         >

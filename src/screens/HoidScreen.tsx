@@ -707,7 +707,8 @@ export const HoidScreen: React.FC<{
       selectedReadingFocusBookId !== null ||
       selectedTopicIds.length > 0 ||
       (answerScopeMode === "single-work" && answerScopeBookIds.length === 1) ||
-      (answerScopeMode === "cross-work" && answerScopeBookIds.length >= 2);
+      (answerScopeMode === "cross-work" && answerScopeBookIds.length >= 2) ||
+      explanationDepth !== "detailed";
     const checkpointInput = Object.freeze({
       schemaVersion: 1,
       progressScope: liveProgressScope,
@@ -716,6 +717,7 @@ export const HoidScreen: React.FC<{
         bookIds: answerScopeMode === "automatic" ? [] : answerScopeBookIds,
       }),
       selectedTopicIds,
+      explanationDepth,
       ...(selectedReadingFocusBookId && answerScopeMode !== "cross-work"
         ? { readingFocusBookId: selectedReadingFocusBookId }
         : {}),
@@ -741,6 +743,7 @@ export const HoidScreen: React.FC<{
     answerScopeBookIds,
     selectedReadingFocusBookId,
     selectedTopicIds,
+    explanationDepth,
   ]);
 
   const focusSelectionBookId = answerScopeMode === 'single-work' && answerScopeBookIds.length === 1
@@ -955,6 +958,7 @@ export const HoidScreen: React.FC<{
       setAnswerScopeBookIds(result.answerScope.bookIds);
       setSelectedReadingFocusBookId(result.readingFocusBookId ?? null);
       setSelectedTopicIds(result.selectedTopicIds);
+      setExplanationDepth(result.explanationDepth);
       setAnswerScopeMessage(
         result.status === "progress-changed"
           ? "Se han recuperado únicamente tus intereses temáticos. El progreso cambió; el foco y el ámbito anteriores se han descartado."
@@ -3320,7 +3324,10 @@ export const HoidScreen: React.FC<{
                 accessibilityRole="button"
                 accessibilityState={{ selected, disabled }}
                 disabled={disabled}
-                onPress={() => setExplanationDepth(option.value)}
+                onPress={() => {
+                  settleRecoveryForFreshReaderDecision();
+                  setExplanationDepth(option.value);
+                }}
                 style={[
                   styles.depthOption,
                   selected && styles.depthOptionSelected,

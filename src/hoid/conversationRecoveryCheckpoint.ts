@@ -235,7 +235,7 @@ function canonicalInvestigationIntent(
     "entity-relationship": ["relationship"],
     "entity-timeline": ["timeline"],
   };
-  if (!(domain in allowed) ||
+  if (!Object.prototype.hasOwnProperty.call(allowed, domain) ||
       !allowed[domain as HoidConversationRecoveryDomain].includes(topic)) return null;
   return Object.freeze({
     domain: domain as HoidConversationRecoveryDomain,
@@ -327,11 +327,8 @@ export function createHoidConversationRecoveryCheckpoint(
 
 /** Serialize only the closed checkpoint schema; no runtime trust markers survive. */
 export function serializeHoidConversationRecoveryCheckpoint(input: unknown): string | null {
-  const checkpoint = canonicalCheckpoint(
-    input && typeof input === "object" && "digest" in input
-      ? input
-      : createHoidConversationRecoveryCheckpoint(input),
-  );
+  const checkpoint = canonicalCheckpoint(input) ??
+    createHoidConversationRecoveryCheckpoint(input);
   if (!checkpoint) return null;
   const serialized = JSON.stringify(checkpoint);
   return serialized.length <= MAX_SERIALIZED_LENGTH ? serialized : null;
@@ -361,7 +358,7 @@ export function deserializeHoidConversationRecoveryCheckpoint(
 }
 
 function canonicalActiveBookIds(value: unknown): readonly string[] | null {
-  return canonicalBookIds(value, 0, MAX_BOOKS > 0 ? 256 : 0);
+  return canonicalBookIds(value, 0, 256);
 }
 
 /**

@@ -16,6 +16,7 @@ const changedScope = Object.freeze({ revision: 13, fingerprint: "b".repeat(64) }
 
 function input(overrides: Record<string, unknown> = {}) {
   return {
+    schemaVersion: 1,
     progressScope,
     readingFocusBookId: firstBook,
     answerScope: { mode: "single-work", bookIds: [firstBook] },

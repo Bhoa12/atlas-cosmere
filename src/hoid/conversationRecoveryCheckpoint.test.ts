@@ -59,6 +59,9 @@ describe("Hoid conversation recovery checkpoint", () => {
     expect(createHoidConversationRecoveryCheckpoint(input({
       investigationIntent: { domain: "magic-system", topic: "relationship" },
     }))).toBeNull();
+    expect(createHoidConversationRecoveryCheckpoint(input({
+      investigationIntent: { domain: "toString", topic: "call" },
+    }))).toBeNull();
   });
 
   it("rejects malformed, duplicate and invalid answer-scope selections", () => {
@@ -181,7 +184,7 @@ describe("Hoid conversation recovery coordinator", () => {
     expect((await coordinator.restore(activeContext())).status).toBe("empty");
   });
 
-  it("does not overwrite a corrupt or structurally invalid stored record", async () => {
+  it("rejects malformed stored payloads and never treats them as a restore plan", async () => {
     const store: HoidConversationRecoveryStorePort = Object.freeze({
       async read() { return { generation: 1, payload: "{broken" }; },
       async compareAndSwap() { return "saved"; },
@@ -189,5 +192,30 @@ describe("Hoid conversation recovery coordinator", () => {
     });
     const coordinator = createHoidConversationRecoveryCoordinator(store);
     expect(await coordinator.restore(activeContext())).toEqual({ status: "invalid-checkpoint" });
+  });
+
+  it("refuses to overwrite a structurally invalid store record", async () => {
+    let writes = 0;
+    const store: HoidConversationRecoveryStorePort = Object.freeze({
+      async read() { return { generation: "one", payload: "{}" }; },
+      async compareAndSwap() {
+        writes += 1;
+        return "saved";
+      },
+      async clear() { return "cleared"; },
+    });
+    const coordinator = createHoidConversationRecoveryCoordinator(store);
+    expect(await coordinator.save(input())).toBe("invalid-store-record");
+    expect(writes).toBe(0);
+  });
+
+  it("propagates compare-and-swap conflicts without claiming a save", async () => {
+    const store: HoidConversationRecoveryStorePort = Object.freeze({
+      async read() { return null; },
+      async compareAndSwap() { return "conflict"; },
+      async clear() { return "conflict"; },
+    });
+    const coordinator = createHoidConversationRecoveryCoordinator(store);
+    expect(await coordinator.save(input())).toBe("conflict");
   });
 });

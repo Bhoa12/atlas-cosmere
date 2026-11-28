@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isHoidConversationFollowUpDimension,
+  isHoidInvestigationDomain,
   isHoidInvestigationTopic,
 } from "./investigationDomainTopics";
 
@@ -24,6 +25,18 @@ describe("Hoid investigation domain topic taxonomy", () => {
       expect(isHoidInvestigationTopic(domain, topic)).toBe(true);
       expect(isHoidConversationFollowUpDimension(domain, topic)).toBe(true);
     }
+  });
+
+  it("recognizes only the five supported investigation domains", () => {
+    for (const domain of [
+      "character-evolution",
+      "magic-system",
+      "entity-dossier",
+      "entity-relationship",
+      "entity-timeline",
+    ]) expect(isHoidInvestigationDomain(domain)).toBe(true);
+    expect(isHoidInvestigationDomain("conversation")).toBe(false);
+    expect(isHoidInvestigationDomain("unknown")).toBe(false);
   });
 
   it("rejects cross-domain dimensions and unknown domains", () => {

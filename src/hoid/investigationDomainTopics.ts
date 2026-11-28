@@ -30,7 +30,7 @@ const TOPICS_BY_DOMAIN: Readonly<
     "status",
     "motivation",
     "cause",
-  ]),
+  ] as const),
   "magic-system": Object.freeze([
     "principle",
     "rule",
@@ -39,7 +39,7 @@ const TOPICS_BY_DOMAIN: Readonly<
     "application",
     "exception",
     "interaction",
-  ]),
+  ] as const),
   "entity-dossier": Object.freeze([
     "overview",
     "knowledge",
@@ -47,19 +47,19 @@ const TOPICS_BY_DOMAIN: Readonly<
     "affiliation",
     "status",
     "motivation",
-  ]),
+  ] as const),
   "entity-relationship": Object.freeze([
     "relationship",
     "cause",
     "development",
     "consequence",
-  ]),
+  ] as const),
   "entity-timeline": Object.freeze([
     "timeline",
     "event",
     "sequence",
     "evidence",
-  ]),
+  ] as const),
 });
 
 /** One canonical taxonomy shared by the conversation envelope and session history. */

@@ -160,7 +160,19 @@ describe("Expo SQLite conversation recovery store", () => {
     });
   });
 
-  it("maps SQLite busy/locked contention to a retryable compare-and-swap conflict", async () => {
+  it("maps SQLite busy/locked contention during compare-and-swap to a retryable conflict", async () => {
+    const fake = createFakeDatabase();
+    const store = createExpoSqliteHoidConversationRecoveryStore(fake.database);
+    // Complete lazy DDL first so this lock occurs in the actual write transaction.
+    expect(await store.read()).toBeNull();
+    fake.failTransaction();
+
+    expect(await store.compareAndSwap(null, payloadA)).toBe("conflict");
+    expect(fake.inspect()).toBeNull();
+    expect(await store.compareAndSwap(null, payloadA)).toBe("saved");
+  });
+
+  it("maps SQLite busy/locked contention during lazy initialization to a retryable conflict", async () => {
     const fake = createFakeDatabase();
     const store = createExpoSqliteHoidConversationRecoveryStore(fake.database);
     fake.failTransaction();
@@ -168,6 +180,17 @@ describe("Expo SQLite conversation recovery store", () => {
     expect(await store.compareAndSwap(null, payloadA)).toBe("conflict");
     expect(fake.inspect()).toBeNull();
     expect(await store.compareAndSwap(null, payloadA)).toBe("saved");
+  });
+
+  it("maps SQLite busy/locked contention during clear to a retryable conflict", async () => {
+    const fake = createFakeDatabase();
+    const store = createExpoSqliteHoidConversationRecoveryStore(fake.database);
+    expect(await store.compareAndSwap(null, payloadA)).toBe("saved");
+    fake.failTransaction();
+
+    expect(await store.clear(0)).toBe("conflict");
+    expect(await store.read()).toEqual({ generation: 0, payload: payloadA });
+    expect(await store.clear(0)).toBe("cleared");
   });
 
   it("retries initialization after a transient DDL failure", async () => {

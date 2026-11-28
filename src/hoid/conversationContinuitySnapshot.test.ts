@@ -18,7 +18,10 @@ import {
   projectHoidTopicRecommendationsForDisplay,
 } from "./recommendationDisplayProjection";
 
-const progressScope = Object.freeze({ revision: 7, fingerprint: "a".repeat(64) });
+const progressScope: Readonly<{ revision: number; fingerprint: string }> = Object.freeze({
+  revision: 7,
+  fingerprint: "a".repeat(64),
+});
 
 function firstManifestWork(exceptId?: string) {
   const work = HOID_SOURCE_BIBLIOGRAPHY.find(candidate => {

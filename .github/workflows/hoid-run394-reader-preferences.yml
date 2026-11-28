@@ -1,0 +1,67 @@
+name: Hoid Run 394 — progress-bound reader research preferences
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run394
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run393
+    paths:
+      - "src/hoid/conversationRecoveryCheckpoint.ts"
+      - "src/hoid/conversationRecoveryCheckpoint.test.ts"
+      - "src/hoid/recoveryDecisionSession.ts"
+      - "src/hoid/recoveryDecisionSession.test.ts"
+      - "src/hoid/sqliteConversationRecoveryStore.ts"
+      - "src/hoid/sqliteConversationRecoveryStore.test.ts"
+      - "src/hoid/explanationDepth.ts"
+      - "src/hoid/explanationDepth.test.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/reader-research-preferences.md"
+      - ".github/workflows/hoid-run394-reader-preferences.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run394-reader-preferences-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reader-research-preferences:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run recovery, research preference and SQLite regressions
+        run: >-
+          npx vitest run
+          src/hoid/conversationRecoveryCheckpoint.test.ts
+          src/hoid/explanationDepth.test.ts
+          src/hoid/recoveryDecisionSession.test.ts
+          src/hoid/sqliteConversationRecoveryStore.test.ts
+      - name: Type-check Hoid screen and recovery contracts
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --moduleResolution node
+          --module commonjs
+          --jsx react
+          --esModuleInterop
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          src/screens/HoidScreen.tsx
+          src/screens/HoidTrustedScreenHost.tsx
+          src/hoid/conversationRecoveryCheckpoint.ts
+          src/hoid/conversationRecoveryCheckpoint.test.ts
+          src/hoid/recoveryDecisionSession.ts
+          src/hoid/recoveryDecisionSession.test.ts
+          src/hoid/sqliteConversationRecoveryStore.ts
+          src/hoid/sqliteConversationRecoveryStore.test.ts
+          src/hoid/explanationDepth.ts
+          src/hoid/explanationDepth.test.ts

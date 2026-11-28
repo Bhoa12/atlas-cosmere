@@ -22,6 +22,7 @@ function input(overrides: Record<string, unknown> = {}) {
     answerScope: { mode: "single-work", bookIds: [firstBook] },
     selectedTopicIds: ["character"],
     investigationIntent: { domain: "character-evolution", topic: "capability" },
+    explanationDepth: "detailed",
     ...overrides,
   };
 }
@@ -50,6 +51,7 @@ describe("Hoid conversation recovery checkpoint", () => {
       domain: "character-evolution",
       topic: "capability",
     });
+    expect(decoded.checkpoint.explanationDepth).toBe("detailed");
   });
 
   it("rejects unknown fields, unsupported books, unknown topics and invalid domain/topic pairs", () => {
@@ -66,6 +68,9 @@ describe("Hoid conversation recovery checkpoint", () => {
     }))).toBeNull();
     expect(createHoidConversationRecoveryCheckpoint(input({
       investigationIntent: { domain: "toString", topic: "call" },
+    }))).toBeNull();
+    expect(createHoidConversationRecoveryCheckpoint(input({
+      explanationDepth: "spoiler-mode",
     }))).toBeNull();
   });
 
@@ -100,6 +105,32 @@ describe("Hoid conversation recovery checkpoint", () => {
     expect(calls).toBe(0);
   });
 
+  it("keeps legacy checkpoints readable and defaults their explanation preference safely", () => {
+    const legacyInput = input();
+    delete (legacyInput as unknown as Record<string, unknown>).explanationDepth;
+    const checkpoint = createHoidConversationRecoveryCheckpoint(legacyInput);
+    expect(checkpoint?.explanationDepth).toBeUndefined();
+    const serialized = serializeHoidConversationRecoveryCheckpoint(checkpoint);
+    const decoded = deserializeHoidConversationRecoveryCheckpoint(serialized);
+    expect(decoded.status).toBe("valid");
+    const plan = planHoidConversationRecovery(
+      decoded.status === "valid" ? decoded.checkpoint : null,
+      activeContext(),
+    );
+    expect(plan?.explanationDepth).toBe("detailed");
+  });
+
+  it("preserves explanation depth when the old book scope is pruned", () => {
+    const crossWork = createHoidConversationRecoveryCheckpoint(input({
+      explanationDepth: "comparative",
+      readingFocusBookId: secondBook,
+      answerScope: { mode: "cross-work", bookIds: [firstBook, secondBook] },
+    }));
+    const plan = planHoidConversationRecovery(crossWork, activeContext(progressScope, [firstBook]));
+    expect(plan?.status).toBe("scope-pruned");
+    expect(plan?.explanationDepth).toBe("comparative");
+  });
+
   it("detects payload corruption through its digest", () => {
     const serialized = serializeHoidConversationRecoveryCheckpoint(input());
     expect(serialized).not.toBeNull();
@@ -116,6 +147,7 @@ describe("Hoid conversation recovery checkpoint", () => {
     expect(plan?.answerScope).toEqual({ mode: "automatic", bookIds: [] });
     expect(plan?.selectedTopicIds).toEqual(["character"]);
     expect(plan?.investigationIntent).toBeUndefined();
+    expect(plan?.explanationDepth).toBe("detailed");
     expect(plan?.requiresExplicitResume).toBe(true);
   });
 
@@ -126,6 +158,7 @@ describe("Hoid conversation recovery checkpoint", () => {
     expect(plan?.readingFocusBookId).toBe(firstBook);
     expect(plan?.answerScope).toEqual({ mode: "single-work", bookIds: [firstBook] });
     expect(plan?.investigationIntent?.topic).toBe("capability");
+    expect(plan?.explanationDepth).toBe("detailed");
     expect(plan?.requiresExplicitResume).toBe(true);
     expect(plan && "turnEnvelope" in plan).toBe(false);
   });

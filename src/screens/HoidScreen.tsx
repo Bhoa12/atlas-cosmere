@@ -213,6 +213,39 @@ function formatHoidCitationLocation(
     : `${title} · capítulo ${chapter}`;
 }
 
+function formatHoidRecoveryResearchIntent(
+  domain: HoidInvestigationDomain,
+  topic: HoidInvestigationTopic,
+): string {
+  const domains: Readonly<Record<HoidInvestigationDomain, string>> = {
+    "character-evolution": "evolución de personaje",
+    "magic-system": "sistema de magia",
+    "entity-dossier": "expediente de entidad",
+    "entity-relationship": "relaciones",
+    "entity-timeline": "cronología",
+  };
+  const topics: Readonly<Record<HoidInvestigationTopic, string>> = {
+    overview: "visión general",
+    perspective: "perspectiva",
+    knowledge: "conocimiento",
+    capability: "capacidades",
+    affiliation: "afiliaciones",
+    relationship: "relaciones",
+    status: "estado",
+    motivation: "motivaciones",
+    cause: "causas",
+    principle: "principios",
+    rule: "reglas",
+    limitation: "limitaciones",
+    cost: "costes",
+    application: "aplicaciones",
+    exception: "excepciones",
+    interaction: "interacciones",
+    timeline: "cronología",
+  };
+  return domains[domain] + " · " + topics[topic];
+}
+
 export const HoidScreen: React.FC<{
   trustedAnswerPort?: HoidTrustedScreenAnswerPort | null;
   trustedConversationPort?: HoidTrustedConversationScreenPort | null;
@@ -576,6 +609,10 @@ export const HoidScreen: React.FC<{
     setEditorialSourceAccessState(port && workId ? Object.freeze({ port, workId }) : null);
   }, []);
   const [selectedTopicIds, setSelectedTopicIds] = useState<readonly HoidTopicId[]>([]);
+  const [researchIntent, setResearchIntent] = useState<Readonly<{
+    domain: HoidInvestigationDomain;
+    topic: HoidInvestigationTopic;
+  }> | null>(null);
   const [conversationRecoveryUiState, setConversationRecoveryUiState] = useState<
     | Readonly<{ status: "loading" | "unavailable" | "settled" }>
     | Readonly<{ status: "pending"; plan: HoidConversationRecoveryRestorePlan }>
@@ -707,7 +744,9 @@ export const HoidScreen: React.FC<{
       selectedReadingFocusBookId !== null ||
       selectedTopicIds.length > 0 ||
       (answerScopeMode === "single-work" && answerScopeBookIds.length === 1) ||
-      (answerScopeMode === "cross-work" && answerScopeBookIds.length >= 2);
+      (answerScopeMode === "cross-work" && answerScopeBookIds.length >= 2) ||
+      researchIntent !== null ||
+      explanationDepth !== "detailed";
     const checkpointInput = Object.freeze({
       schemaVersion: 1,
       progressScope: liveProgressScope,
@@ -716,6 +755,8 @@ export const HoidScreen: React.FC<{
         bookIds: answerScopeMode === "automatic" ? [] : answerScopeBookIds,
       }),
       selectedTopicIds,
+      ...(researchIntent ? { investigationIntent: researchIntent } : {}),
+      explanationDepth,
       ...(selectedReadingFocusBookId && answerScopeMode !== "cross-work"
         ? { readingFocusBookId: selectedReadingFocusBookId }
         : {}),
@@ -741,6 +782,8 @@ export const HoidScreen: React.FC<{
     answerScopeBookIds,
     selectedReadingFocusBookId,
     selectedTopicIds,
+    researchIntent,
+    explanationDepth,
   ]);
 
   const focusSelectionBookId = answerScopeMode === 'single-work' && answerScopeBookIds.length === 1
@@ -805,6 +848,7 @@ export const HoidScreen: React.FC<{
     trustedConversationPort?.resetContext();
     recommendationRequestSession.invalidate();
     investigationSession.reset();
+    setResearchIntent(null);
     setCargandoRecomendaciones(false);
     setCanCancelAnswer(false);
     setCargando(false);
@@ -866,6 +910,7 @@ export const HoidScreen: React.FC<{
   const resetConversationForAnswerScopeChange = (preserveRecoveryDecision = false) => {
     if (!preserveRecoveryDecision) settleRecoveryForFreshReaderDecision();
     investigationSession.reset();
+    setResearchIntent(null);
     conversationContextRef.current = null;
     typedConversationContextRef.current = null;
     conversationScopeBindingRef.current = null;
@@ -955,12 +1000,19 @@ export const HoidScreen: React.FC<{
       setAnswerScopeBookIds(result.answerScope.bookIds);
       setSelectedReadingFocusBookId(result.readingFocusBookId ?? null);
       setSelectedTopicIds(result.selectedTopicIds);
+      setResearchIntent(result.investigationIntent ?? null);
+      setExplanationDepth(result.explanationDepth);
+      const restoredIntentLabel = result.investigationIntent
+        ? " Último enfoque recordado: " +
+          formatHoidRecoveryResearchIntent(result.investigationIntent.domain, result.investigationIntent.topic) + "."
+        : "";
       setAnswerScopeMessage(
-        result.status === "progress-changed"
-          ? "Se han recuperado únicamente tus intereses temáticos. El progreso cambió; el foco y el ámbito anteriores se han descartado."
+        (result.status === "progress-changed"
+          ? "Se han recuperado tus intereses temáticos y la profundidad de explicación. El progreso cambió; el foco y el ámbito anteriores se han descartado."
           : result.status === "scope-pruned"
             ? "Se han recuperado las preferencias compatibles. El ámbito anterior se ha reducido y debe revisarse antes de investigar."
-            : "Contexto de lectura recuperado. Hoid volverá a validar cada consulta contra el progreso actual.",
+            : "Contexto de lectura recuperado. Hoid volverá a validar cada consulta contra el progreso actual.") +
+          restoredIntentLabel,
       );
       recoveryDecisionCommittedRef.current = true;
       recoverySettledScopeRef.current = refreshedScope;
@@ -1881,6 +1933,12 @@ export const HoidScreen: React.FC<{
           progressFingerprint: completedInvestigation.progressFingerprint,
           bookScope: investigationBookScope,
         });
+        if (recorded) {
+          setResearchIntent(Object.freeze({
+            domain: completedInvestigation.domain,
+            topic: completedInvestigation.topic,
+          }));
+        }
         if (recorded && completedInvestigation.domain === 'character-evolution') {
           preguntasSugeridas = investigationSession.filterSuggestions<HoidCharacterInvestigationSuggestion>(investigationTicket, {
             subjectLabel: completedInvestigation.subjectLabel,
@@ -3320,7 +3378,10 @@ export const HoidScreen: React.FC<{
                 accessibilityRole="button"
                 accessibilityState={{ selected, disabled }}
                 disabled={disabled}
-                onPress={() => setExplanationDepth(option.value)}
+                onPress={() => {
+                  settleRecoveryForFreshReaderDecision();
+                  setExplanationDepth(option.value);
+                }}
                 style={[
                   styles.depthOption,
                   selected && styles.depthOptionSelected,

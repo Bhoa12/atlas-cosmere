@@ -75,3 +75,18 @@ This session does not:
 
 Tests use synthetic data only. Real Android/iOS lifecycle and native SQLite
 contention still require device-level validation.
+
+
+## Reader explanation preference
+
+The checkpoint may also contain one closed presentation preference:
+`explanationDepth` (`brief`, `detailed`, or `comparative`). It is not
+narrative content and does not change the authorized evidence set or spoiler
+boundary. Changing it is a fresh reader decision and invalidates a pending
+restore before the UI state is updated.
+
+Older v1 checkpoints without this field remain readable and default to
+`detailed`. The digest keeps the legacy v1 input shape when the field is
+absent; when present, the selected depth is included in the digest. On restore,
+the preference survives progress changes and scope pruning because it is
+independent of any book, chapter, entity, claim, or evidence.

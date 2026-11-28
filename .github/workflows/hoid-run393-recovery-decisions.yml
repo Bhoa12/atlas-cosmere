@@ -56,3 +56,4 @@ jobs:
           src/screens/HoidTrustedScreenHost.tsx
           src/hoid/recoveryDecisionSession.ts
           src/hoid/recoveryDecisionSession.test.ts
+          src/hoid/conversationRecoveryCheckpoint.test.ts

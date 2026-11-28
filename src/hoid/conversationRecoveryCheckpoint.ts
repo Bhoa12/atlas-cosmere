@@ -6,6 +6,7 @@ import {
 } from "./conversationHistoryPolicy";
 import { sha256Hex } from "./sha256";
 import { HOID_TOPIC_TAXONOMY, type HoidTopicId } from "./topicTaxonomy";
+import { isHoidExplanationDepth, type HoidExplanationDepth } from "./explanationDepth";
 
 /**
  * A recovery checkpoint stores reader intent only. It deliberately excludes
@@ -55,6 +56,8 @@ type RecoveryPayload = Readonly<{
   answerScope: HoidConversationRecoveryAnswerScope;
   selectedTopicIds: readonly HoidTopicId[];
   investigationIntent?: HoidConversationRecoveryInvestigationIntent;
+  /** Presentation preference only; never changes the authorized evidence set. */
+  explanationDepth?: HoidExplanationDepth;
 }>;
 
 export type HoidConversationRecoveryCheckpoint = RecoveryPayload & Readonly<{
@@ -68,6 +71,7 @@ export type HoidConversationRecoveryRestorePlan = Readonly<{
   answerScope: HoidConversationRecoveryAnswerScope;
   selectedTopicIds: readonly HoidTopicId[];
   investigationIntent?: HoidConversationRecoveryInvestigationIntent;
+  explanationDepth: HoidExplanationDepth;
   /** A checkpoint can restore UI intent, never silently dispatch a query or navigation. */
   requiresExplicitResume: true;
 }>;
@@ -248,7 +252,7 @@ function canonicalInvestigationIntent(
 }
 
 function payloadDigest(payload: RecoveryPayload): string {
-  return sha256Hex(JSON.stringify([
+  const digestParts: unknown[] = [
     "hoid-conversation-recovery-checkpoint-v1",
     payload.progressScope.revision,
     payload.progressScope.fingerprint,
@@ -258,14 +262,18 @@ function payloadDigest(payload: RecoveryPayload): string {
     payload.selectedTopicIds,
     payload.investigationIntent?.domain ?? null,
     payload.investigationIntent?.topic ?? null,
-  ]));
+  ];
+  // Preserve v1 digests for older checkpoints that predate this optional
+  // presentation preference. New checkpoints bind the preference into digest.
+  if (payload.explanationDepth !== undefined) digestParts.push(payload.explanationDepth);
+  return sha256Hex(JSON.stringify(digestParts));
 }
 
 function canonicalPayload(value: unknown): RecoveryPayload | null {
   const raw = exactRecord(
     value,
     ["schemaVersion", "progressScope", "answerScope", "selectedTopicIds"],
-    ["readingFocusBookId", "investigationIntent"],
+    ["readingFocusBookId", "investigationIntent", "explanationDepth"],
   );
   if (!raw || raw.schemaVersion !== 1) return null;
   const progressScope = canonicalProgressScope(raw.progressScope);
@@ -287,6 +295,12 @@ function canonicalPayload(value: unknown): RecoveryPayload | null {
     investigationIntent = canonical;
   }
 
+  let explanationDepth: HoidExplanationDepth | undefined;
+  if (Object.prototype.hasOwnProperty.call(raw, "explanationDepth")) {
+    if (!isHoidExplanationDepth(raw.explanationDepth)) return null;
+    explanationDepth = raw.explanationDepth;
+  }
+
   return Object.freeze({
     schemaVersion: 1,
     progressScope,
@@ -294,6 +308,7 @@ function canonicalPayload(value: unknown): RecoveryPayload | null {
     answerScope,
     selectedTopicIds,
     ...(investigationIntent ? { investigationIntent } : {}),
+    ...(explanationDepth ? { explanationDepth } : {}),
   });
 }
 
@@ -301,7 +316,7 @@ function canonicalCheckpoint(value: unknown): HoidConversationRecoveryCheckpoint
   const raw = exactRecord(
     value,
     ["schemaVersion", "progressScope", "answerScope", "selectedTopicIds", "digest"],
-    ["readingFocusBookId", "investigationIntent"],
+    ["readingFocusBookId", "investigationIntent", "explanationDepth"],
   );
   if (!raw || typeof raw.digest !== "string" || !SHA256_PATTERN.test(raw.digest)) return null;
   const payload = canonicalPayload({
@@ -314,6 +329,9 @@ function canonicalCheckpoint(value: unknown): HoidConversationRecoveryCheckpoint
       : {}),
     ...(Object.prototype.hasOwnProperty.call(raw, "investigationIntent")
       ? { investigationIntent: raw.investigationIntent }
+      : {}),
+    ...(Object.prototype.hasOwnProperty.call(raw, "explanationDepth")
+      ? { explanationDepth: raw.explanationDepth }
       : {}),
   });
   if (!payload || payloadDigest(payload) !== raw.digest) return null;
@@ -387,6 +405,7 @@ export function planHoidConversationRecovery(
       progressScope: currentProgressScope,
       answerScope: Object.freeze({ mode: "automatic", bookIds: Object.freeze([]) }),
       selectedTopicIds: checkpoint.selectedTopicIds,
+      explanationDepth: checkpoint.explanationDepth ?? "detailed",
       requiresExplicitResume: true,
     });
   }
@@ -424,6 +443,7 @@ export function planHoidConversationRecovery(
     ...(!pruned && checkpoint.investigationIntent
       ? { investigationIntent: checkpoint.investigationIntent }
       : {}),
+    explanationDepth: checkpoint.explanationDepth ?? "detailed",
     requiresExplicitResume: true,
   });
 }

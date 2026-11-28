@@ -73,7 +73,11 @@ export type HoidConversationRecoveryRestorePlan = Readonly<{
 }>;
 
 export type HoidConversationRecoveryStorePort = Readonly<{
-  /** Returns null when empty, otherwise an opaque { generation, payload } record. */
+  /**
+   * Returns null for a never-created store, a generation-bearing empty-payload
+   * tombstone after clear, or an opaque { generation, payload } record.
+   * Tombstone generations must be preserved for compare-and-swap safety.
+   */
   read(): Promise<unknown>;
   /** Must be atomic and local-only; never forward payloads to AI or recommendation providers. */
   compareAndSwap(

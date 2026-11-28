@@ -4,6 +4,7 @@ import { getHoidReadingManifest, createHoidReadingCursor } from "./readingManife
 import {
   createHoidNarrativeAnswerEnvelope,
 } from "./narrativeAnswerEnvelope";
+import { fingerprintHoidCursorProgressSnapshot } from "./knowledgeGraph";
 import {
   createProductionHoidInvestigationContextConversationAdapter,
 } from "./investigationContextConversation";
@@ -33,7 +34,6 @@ const citation = Object.freeze({
   chapterLabelAmbiguous: matchingUnits.length > 1 ||
     manifestResult.manifest.ambiguousChapterNumbers.includes(unit.chapterNumber),
 });
-const progressScope = Object.freeze({ revision: 12, fingerprint: "a".repeat(64) });
 const bookScope = Object.freeze({
   mode: "single-work" as const,
   bookIds: Object.freeze([source.id]),
@@ -51,6 +51,13 @@ function snapshot(bookId: string, revision: number) {
     updatedAt: NOW,
   });
 }
+
+const progressIdentity = fingerprintHoidCursorProgressSnapshot(snapshot(source.id, 12));
+if (progressIdentity.status !== "ready") throw new Error("Synthetic progress identity unavailable");
+const progressScope = Object.freeze({
+  revision: progressIdentity.revision,
+  fingerprint: progressIdentity.sha256,
+});
 
 function answer() {
   const result = createHoidNarrativeAnswerEnvelope({

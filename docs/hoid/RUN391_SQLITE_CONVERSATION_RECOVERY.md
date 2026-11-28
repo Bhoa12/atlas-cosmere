@@ -17,9 +17,10 @@ restore choice in HoidScreen.
 - Writes, compare-and-swap and generation-checked logical deletion run inside
   the shared database's exclusive transaction.
 - Clear writes an empty-payload tombstone at the next generation instead of
-  deleting the row. A later save advances from that tombstone, preventing a
-  delayed generation-N clear/write from matching a newly recreated generation-0
-  row (the ABA problem). The tombstone reads as an empty store to the core.
+  deleting the row. The adapter returns its generation with the empty payload;
+  the core treats it as logically empty but carries that generation into the
+  next CAS. A delayed pre-clear writer still carrying null is rejected, avoiding
+  the ABA problem.
 - SQLite busy/locked errors are reported as conflicts, never successful writes.
 - Unsupported schema versions, malformed rows and corrupt payloads fail closed
   and are never replaced with an empty default.

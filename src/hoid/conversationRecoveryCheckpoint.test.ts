@@ -229,6 +229,37 @@ describe("Hoid conversation recovery coordinator", () => {
     expect(writes).toBe(0);
   });
 
+  it("treats a generation-bearing tombstone as empty but carries its generation into the next save", async () => {
+    let expectedSeen: number | null | undefined;
+    let payload: string | null = "";
+    let generation = 7;
+    const store: HoidConversationRecoveryStorePort = Object.freeze({
+      async read() {
+        return payload === null
+          ? null
+          : { generation, payload };
+      },
+      async compareAndSwap(expected, next) {
+        expectedSeen = expected;
+        if (expected !== generation) return "conflict";
+        generation += 1;
+        payload = next;
+        return "saved";
+      },
+      async clear(expected) {
+        if (expected !== generation || payload === null || payload === "") return "conflict";
+        generation += 1;
+        payload = "";
+        return "cleared";
+      },
+    });
+    const coordinator = createHoidConversationRecoveryCoordinator(store);
+    expect((await coordinator.restore(activeContext())).status).toBe("empty");
+    expect(await coordinator.save(input())).toBe("saved");
+    expect(expectedSeen).toBe(7);
+    expect(generation).toBe(8);
+  });
+
   it("propagates compare-and-swap conflicts without claiming a save", async () => {
     const store: HoidConversationRecoveryStorePort = Object.freeze({
       async read() { return null; },

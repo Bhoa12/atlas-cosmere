@@ -99,10 +99,8 @@ implements HoidConversationRecoveryStorePort {
         payload: row.payload,
       });
     }
-    // An empty payload is a tombstone. It keeps the generation monotonic
-    // across logical clears while appearing empty to the recovery coordinator.
-    if (row.payload === "") return null;
-
+    // The core recognizes an empty payload as an empty store while retaining
+    // the generation, so a save that read before a clear cannot win an ABA race.
     return Object.freeze({
       generation: row.generation,
       payload: row.payload,
@@ -152,7 +150,12 @@ implements HoidConversationRecoveryStorePort {
         // A tombstone is logically empty, but its generation must survive so
         // a delayed writer from before clear cannot win an ABA race.
         if (current.payload === "") {
-          if (expectedGeneration !== null) {
+          // A caller that observed the tombstone must present its generation.
+          // A stale pre-clear caller still carrying null is rejected.
+          if (
+            expectedGeneration === null ||
+            expectedGeneration !== current.generation
+          ) {
             outcome = "conflict";
             return;
           }

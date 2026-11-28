@@ -119,14 +119,17 @@ describe("Expo SQLite conversation recovery store", () => {
     expect(await store.clear(0)).toBe("conflict");
     expect(fake.inspect()?.payload).toBe(payloadB);
     expect(await store.clear(1)).toBe("cleared");
-    expect(await store.read()).toBeNull();
+    expect(await store.read()).toEqual({ generation: 2, payload: "" });
     expect(fake.inspect()).toEqual({
       schema_version: 1,
       generation: 2,
       payload: "",
     });
 
-    expect(await store.compareAndSwap(null, payloadA)).toBe("saved");
+    // A delayed writer that read the pre-clear empty state carries null and
+    // cannot revive the tombstone. A fresh reader carries generation 2.
+    expect(await store.compareAndSwap(null, payloadA)).toBe("conflict");
+    expect(await store.compareAndSwap(2, payloadA)).toBe("saved");
     expect(await store.read()).toEqual({ generation: 3, payload: payloadA });
     expect(await store.clear(1)).toBe("conflict");
     expect(await store.read()).toEqual({ generation: 3, payload: payloadA });

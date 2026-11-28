@@ -1,0 +1,55 @@
+name: Hoid Run 392 — SQLite recovery contention semantics
+
+on:
+  pull_request:
+    paths:
+      - "src/hoid/sqliteConversationRecoveryStore.ts"
+      - "src/hoid/sqliteConversationRecoveryStore.test.ts"
+      - "docs/hoid/RUN392_SQLITE_RECOVERY_CONTENTION.md"
+      - ".github/workflows/hoid-run392-sqlite-recovery-contention.yml"
+  push:
+    branches:
+      - "feat/hoid-ia-core-run392"
+    paths:
+      - "src/hoid/sqliteConversationRecoveryStore.ts"
+      - "src/hoid/sqliteConversationRecoveryStore.test.ts"
+      - "docs/hoid/RUN392_SQLITE_RECOVERY_CONTENTION.md"
+      - ".github/workflows/hoid-run392-sqlite-recovery-contention.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite-recovery-contention:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run SQLite recovery and spoiler-safety regressions
+        run: >-
+          npx vitest run
+          src/hoid/sqliteConversationRecoveryStore.test.ts
+          src/hoid/conversationRecoveryCheckpoint.test.ts
+          src/hoid/conversationContinuitySnapshot.test.ts
+          src/hoid/curatedPathProjectionBinding.test.ts
+          src/hoid/recommendationEnvelope.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          --esModuleInterop
+          --jsx react-native
+          src/hoid/sqliteConversationRecoveryStore.ts
+          src/hoid/sqliteConversationRecoveryStore.test.ts
+          src/hoid/expoConversationRecoveryStore.ts
+          src/screens/HoidTrustedScreenHost.tsx
+          src/screens/HoidScreen.tsx

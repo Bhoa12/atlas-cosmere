@@ -156,6 +156,11 @@ import {
 } from '../hoid/recommendationEnvelope';
 import { createHoidConversationContinuitySnapshot } from '../hoid/conversationContinuitySnapshot';
 import {
+  createHoidConversationRecoveryCoordinator,
+  type HoidConversationRecoveryRestorePlan,
+  type HoidConversationRecoveryStorePort,
+} from '../hoid/conversationRecoveryCheckpoint';
+import {
   createHoidCuratedPathProjectionBinding,
   isHoidCuratedPathProjectionBindingCurrent,
   type HoidCuratedPathProjectionBinding,
@@ -212,6 +217,8 @@ export const HoidScreen: React.FC<{
   trustedCuratedPathRecommendationPort?: HoidTrustedCuratedPathRecommendationScreenPort | null;
   readerPreferencesStore?: HoidReaderRecommendationPreferencesStorePort | null;
   readerPreferencesStoreStatus?: HoidReaderPreferencesStoreStatus;
+  conversationRecoveryStore?: HoidConversationRecoveryStorePort | null;
+  conversationRecoveryStoreStatus?: "loading" | "ready" | "unavailable";
   editorialReviewReceipts?: readonly unknown[] | null;
   editorialReviewReceiptStatus?: "loading" | "ready" | "unavailable";
   editorialReviewReceiptStore?: HoidEditorialReviewReceiptStorePort | null;
@@ -222,6 +229,8 @@ export const HoidScreen: React.FC<{
   trustedCuratedPathRecommendationPort: curatedPathRecommendationPortInput = null,
   readerPreferencesStore = null,
   readerPreferencesStoreStatus = 'unavailable',
+  conversationRecoveryStore = null,
+  conversationRecoveryStoreStatus = "unavailable",
   editorialReviewReceipts = null,
   editorialReviewReceiptStatus = "unavailable",
   editorialReviewReceiptStore = null,
@@ -240,6 +249,12 @@ export const HoidScreen: React.FC<{
     isHoidTrustedCuratedPathRecommendationScreenPort(curatedPathRecommendationPortInput)
       ? curatedPathRecommendationPortInput
       : null;
+  const conversationRecoveryCoordinator = useMemo(
+    () => conversationRecoveryStore
+      ? createHoidConversationRecoveryCoordinator(conversationRecoveryStore)
+      : null,
+    [conversationRecoveryStore],
+  );
   const {
     getHoidCursorProgressSnapshot,
     refreshHoidCursorProgressSnapshot,
@@ -558,7 +573,16 @@ export const HoidScreen: React.FC<{
     setEditorialSourceAccessState(port && workId ? Object.freeze({ port, workId }) : null);
   }, []);
   const [selectedTopicIds, setSelectedTopicIds] = useState<readonly HoidTopicId[]>([]);
-  const [topicRecommendations, setTopicRecommendations] = useState<HoidTopicInterestRecommendationEnvelope | null>(null);
+  const [conversationRecoveryUiState, setConversationRecoveryUiState] = useState<
+    | Readonly<{ status: "loading" | "unavailable" | "settled" }>
+    | Readonly<{ status: "pending"; plan: HoidConversationRecoveryRestorePlan }>
+  >(() => Object.freeze({
+    status: conversationRecoveryStoreStatus === "unavailable" ? "unavailable" : "loading",
+  }));
+  const recoveryLoadGenerationRef = useRef(0);
+  const recoverySettledScopeRef = useRef<HoidConversationProgressScope | null>(null);
+  const recoverySaveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const [topicRecommendations, setTopicRecommendations = useState<HoidTopicInterestRecommendationEnvelope | null>(null);
   const topicRecommendationBindingRef = useRef<Readonly<{
     revision: number;
     fingerprint: string;
@@ -582,6 +606,106 @@ export const HoidScreen: React.FC<{
         fingerprint: fingerprintHoidCursorProgressProjection(liveProjection),
       }
     : null;
+  const activeRecoveryBookIdsKey = liveProgress?.positions
+    .map(position => position.bookId)
+    .sort()
+    .join("\\n") ?? "";
+
+  useEffect(() => {
+    let active = true;
+    const generation = ++recoveryLoadGenerationRef.current;
+    recoverySettledScopeRef.current = null;
+
+    if (conversationRecoveryStoreStatus === "loading") {
+      setConversationRecoveryUiState(Object.freeze({ status: "loading" }));
+      return () => { active = false; };
+    }
+    if (conversationRecoveryStoreStatus !== "ready" || !conversationRecoveryCoordinator) {
+      setConversationRecoveryUiState(Object.freeze({ status: "unavailable" }));
+      return () => { active = false; };
+    }
+    if (progresoPersistenciaEstado !== "ready" || !liveProgressScope) {
+      setConversationRecoveryUiState(Object.freeze({ status: "loading" }));
+      return () => { active = false; };
+    }
+
+    setConversationRecoveryUiState(Object.freeze({ status: "loading" }));
+    const context = Object.freeze({
+      currentProgressScope: liveProgressScope,
+      activeBookIds: activeRecoveryBookIdsKey.length > 0
+        ? activeRecoveryBookIdsKey.split("\\n")
+        : [],
+    });
+    void conversationRecoveryCoordinator.restore(context).then(result => {
+      if (!active || recoveryLoadGenerationRef.current !== generation) return;
+      if (
+        result.status === "ready" ||
+        result.status === "progress-changed" ||
+        result.status === "scope-pruned"
+      ) {
+        setConversationRecoveryUiState(Object.freeze({ status: "pending", plan: result }));
+      } else if (result.status === "empty") {
+        recoverySettledScopeRef.current = liveProgressScope;
+        setConversationRecoveryUiState(Object.freeze({ status: "settled" }));
+      } else {
+        setConversationRecoveryUiState(Object.freeze({ status: "unavailable" }));
+      }
+    }).catch(() => {
+      if (active && recoveryLoadGenerationRef.current === generation) {
+        setConversationRecoveryUiState(Object.freeze({ status: "unavailable" }));
+      }
+    });
+
+    return () => { active = false; };
+  }, [
+    conversationRecoveryCoordinator,
+    conversationRecoveryStoreStatus,
+    progresoPersistenciaEstado,
+    liveProgressScope?.revision,
+    liveProgressScope?.fingerprint,
+    activeRecoveryBookIdsKey,
+  ]);
+
+  useEffect(() => {
+    if (
+      conversationRecoveryStoreStatus !== "ready" ||
+      !conversationRecoveryCoordinator ||
+      conversationRecoveryUiState.status !== "settled" ||
+      !liveProgressScope ||
+      !recoverySettledScopeRef.current ||
+      recoverySettledScopeRef.current.revision !== liveProgressScope.revision ||
+      recoverySettledScopeRef.current.fingerprint !== liveProgressScope.fingerprint
+    ) return;
+
+    const checkpointInput = Object.freeze({
+      schemaVersion: 1,
+      progressScope: liveProgressScope,
+      answerScope: Object.freeze({
+        mode: answerScopeMode,
+        bookIds: answerScopeMode === "automatic" ? [] : answerScopeBookIds,
+      }),
+      selectedTopicIds,
+      ...(selectedReadingFocusBookId && answerScopeMode !== "cross-work"
+        ? { readingFocusBookId: selectedReadingFocusBookId }
+        : {}),
+    });
+    recoverySaveQueueRef.current = recoverySaveQueueRef.current
+      .then(async () => {
+        await conversationRecoveryCoordinator.save(checkpointInput);
+      })
+      .catch(() => undefined);
+  }, [
+    conversationRecoveryStoreStatus,
+    conversationRecoveryCoordinator,
+    conversationRecoveryUiState.status,
+    liveProgressScope?.revision,
+    liveProgressScope?.fingerprint,
+    answerScopeMode,
+    answerScopeBookIds,
+    selectedReadingFocusBookId,
+    selectedTopicIds,
+  ]);
+
   const focusSelectionBookId = answerScopeMode === 'single-work' && answerScopeBookIds.length === 1
     ? answerScopeBookIds[0]
     : selectedReadingFocusBookId;
@@ -722,6 +846,84 @@ export const HoidScreen: React.FC<{
       kind: HOID_STATIC_GREETING_KIND,
       texto: HOID_STATIC_GREETING_TEXT,
     }]);
+  };
+
+  const resumeConversationRecovery = async () => {
+    if (!conversationRecoveryCoordinator || cargando) return;
+    try {
+      const refreshedProgress = await progressRefreshRef.current();
+      const refreshedProjection = refreshedProgress
+        ? projectHoidCursorProgressSnapshot(refreshedProgress)
+        : null;
+      if (!refreshedProgress || refreshedProjection?.status !== "ready") {
+        setConversationRecoveryUiState(Object.freeze({ status: "unavailable" }));
+        return;
+      }
+
+      const refreshedScope = Object.freeze({
+        revision: refreshedProjection.revision,
+        fingerprint: fingerprintHoidCursorProgressProjection(refreshedProjection),
+      });
+      const result = await conversationRecoveryCoordinator.restore(Object.freeze({
+        currentProgressScope: refreshedScope,
+        activeBookIds: refreshedProgress.positions.map(position => position.bookId),
+      }));
+
+      const latestProgress = progressReaderRef.current();
+      const latestProjection = latestProgress
+        ? projectHoidCursorProgressSnapshot(latestProgress)
+        : null;
+      const latestScope = latestProjection?.status === "ready"
+        ? {
+            revision: latestProjection.revision,
+            fingerprint: fingerprintHoidCursorProgressProjection(latestProjection),
+          }
+        : null;
+      if (
+        !latestScope ||
+        latestScope.revision !== refreshedScope.revision ||
+        latestScope.fingerprint !== refreshedScope.fingerprint
+      ) {
+        setConversationRecoveryUiState(Object.freeze({ status: "loading" }));
+        return;
+      }
+      if (
+        result.status !== "ready" &&
+        result.status !== "progress-changed" &&
+        result.status !== "scope-pruned"
+      ) {
+        setConversationRecoveryUiState(Object.freeze({ status: "unavailable" }));
+        return;
+      }
+      if (!result.requiresExplicitResume) {
+        setConversationRecoveryUiState(Object.freeze({ status: "unavailable" }));
+        return;
+      }
+
+      resetConversationForAnswerScopeChange();
+      setAnswerScopeMode(result.answerScope.mode);
+      setAnswerScopeBookIds(result.answerScope.bookIds);
+      setSelectedReadingFocusBookId(result.readingFocusBookId ?? null);
+      setSelectedTopicIds(result.selectedTopicIds);
+      setAnswerScopeMessage(
+        result.status === "progress-changed"
+          ? "Se han recuperado únicamente tus intereses temáticos. El progreso cambió; el foco y el ámbito anteriores se han descartado."
+          : result.status === "scope-pruned"
+            ? "Se han recuperado las preferencias compatibles. El ámbito anterior se ha reducido y debe revisarse antes de investigar."
+            : "Contexto de lectura recuperado. Hoid volverá a validar cada consulta contra el progreso actual.",
+      );
+      recoverySettledScopeRef.current = refreshedScope;
+      setConversationRecoveryUiState(Object.freeze({ status: "settled" }));
+    } catch {
+      setConversationRecoveryUiState(Object.freeze({ status: "unavailable" }));
+    }
+  };
+
+  const dismissConversationRecovery = () => {
+    if (!liveProgressScope) return;
+    recoverySettledScopeRef.current = liveProgressScope;
+    setConversationRecoveryUiState(Object.freeze({ status: "settled" }));
+    setAnswerScopeMessage("Se ha iniciado una conversación nueva. Las preferencias actuales se guardarán localmente.");
   };
 
   const selectReadingFocus = (bookId: string) => {
@@ -2393,6 +2595,35 @@ export const HoidScreen: React.FC<{
         </View>
       </View>
 
+      {conversationRecoveryUiState.status === "pending" && (
+        <View style={styles.recoveryPanel}>
+          <Text style={styles.recoveryTitle}>RECUPERAR CONTEXTO ANTERIOR</Text>
+          <Text style={styles.recoveryNote}>
+            {conversationRecoveryUiState.plan.status === "progress-changed"
+              ? "Tu progreso ha cambiado desde la última sesión. Solo se podrán recuperar los intereses temáticos."
+              : conversationRecoveryUiState.plan.status === "scope-pruned"
+                ? "Algunas obras ya no pertenecen al ámbito activo. Se recuperarán únicamente las selecciones compatibles."
+                : "Hay preferencias de lectura guardadas en este dispositivo. Se volverán a validar antes de aplicarlas."}
+          </Text>
+          <View style={styles.recoveryActions}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => { void resumeConversationRecovery(); }}
+              style={styles.recoveryButton}
+            >
+              <Text style={styles.recoveryButtonText}>Revalidar y recuperar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={dismissConversationRecovery}
+              style={styles.recoveryDismissButton}
+            >
+              <Text style={styles.recoveryDismissButtonText}>Empezar de nuevo</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
       <HoidEpubImportPanel
         onReaderPortChange={handleReaderPortChange}
         onEditorialSourceAccessPortChange={handleEditorialSourceAccessPortChange}
@@ -3075,6 +3306,14 @@ const styles = StyleSheet.create({
   headerSub: { color: '#818cf8', fontSize: 11, marginTop: 2 },
   recommendationPanel: { padding: 12, backgroundColor: '#101a2e', borderBottomWidth: 1, borderColor: '#1e293b' },
   readingFocusPanel: { padding: 12, backgroundColor: '#101827', borderBottomWidth: 1, borderColor: '#334155' },
+  recoveryPanel: { padding: 12, backgroundColor: '#172033', borderBottomWidth: 1, borderColor: '#6366f1' },
+  recoveryTitle: { color: '#e0e7ff', fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  recoveryNote: { color: '#cbd5e1', fontSize: 11, lineHeight: 16, marginTop: 6 },
+  recoveryActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  recoveryButton: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: '#3730a3' },
+  recoveryButtonText: { color: '#ffffff', fontSize: 10, fontWeight: '800' },
+  recoveryDismissButton: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: '#64748b' },
+  recoveryDismissButtonText: { color: '#cbd5e1', fontSize: 10, fontWeight: '700' },
   curatedPathPanel: { padding: 12, backgroundColor: '#101827', borderBottomWidth: 1, borderColor: '#334155' },
   curatedPathItem: { paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#334155', marginTop: 8 },
   recommendationHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },

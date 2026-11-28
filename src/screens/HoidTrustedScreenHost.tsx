@@ -11,6 +11,8 @@ import type { HoidTrustedApplicationBootstrap } from "../hoid/trustedApplication
 import { projectHoidTrustedApplicationScreen } from "../hoid/trustedApplicationScreenProjection";
 import type { HoidTrustedCuratedPathRecommendationScreenPort } from "../hoid/trustedCuratedPathRecommendationScreenPort";
 import { getExpoHoidReaderRecommendationPreferencesStore } from "../hoid/expoReaderRecommendationPreferencesStore";
+import { getExpoHoidConversationRecoveryStore } from "../hoid/expoConversationRecoveryStore";
+import type { HoidConversationRecoveryStorePort } from "../hoid/conversationRecoveryCheckpoint";
 import type { HoidReaderRecommendationPreferencesStorePort } from "../hoid/readerRecommendationPreferences";
 import type { HoidReaderPreferencesStoreStatus } from "../components/HoidReaderPreferencesEditor";
 import { getExpoHoidEditorialReviewReceiptStore } from "../hoid/expoEditorialReviewReceiptStore";
@@ -70,6 +72,11 @@ export const HoidTrustedScreenHost: React.FC<HoidTrustedScreenHostProps> = ({
     | Readonly<{ status: "ready"; store: HoidReaderRecommendationPreferencesStorePort }>
     | Readonly<{ status: "unavailable" }>
   >(() => Object.freeze({ status: "loading" }));
+  const [conversationRecoveryStoreState, setConversationRecoveryStoreState] = useState<
+    | Readonly<{ status: "loading" }>
+    | Readonly<{ status: "ready"; store: HoidConversationRecoveryStorePort }>
+    | Readonly<{ status: "unavailable" }>
+  >(() => Object.freeze({ status: "loading" }));
   const [editorialReviewReceiptState, setEditorialReviewReceiptState] = useState<
     | Readonly<{ status: "loading" }>
     | Readonly<{ status: "ready"; receipts: readonly unknown[]; store: HoidEditorialReviewReceiptStorePort; onSnapshot: (snapshot: HoidEditorialReviewReceiptSnapshot) => void }>
@@ -84,6 +91,18 @@ export const HoidTrustedScreenHost: React.FC<HoidTrustedScreenHostProps> = ({
       })
       .catch(() => {
         if (active) setReaderPreferencesStoreState(Object.freeze({ status: "unavailable" }));
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void getExpoHoidConversationRecoveryStore()
+      .then(store => {
+        if (active) setConversationRecoveryStoreState(Object.freeze({ status: "ready", store }));
+      })
+      .catch(() => {
+        if (active) setConversationRecoveryStoreState(Object.freeze({ status: "unavailable" }));
       });
     return () => { active = false; };
   }, []);
@@ -196,6 +215,10 @@ export const HoidTrustedScreenHost: React.FC<HoidTrustedScreenHostProps> = ({
           ? readerPreferencesStoreState.store
           : null}
         readerPreferencesStoreStatus={readerPreferencesStoreState.status as HoidReaderPreferencesStoreStatus}
+        conversationRecoveryStore={conversationRecoveryStoreState.status === "ready"
+          ? conversationRecoveryStoreState.store
+          : null}
+        conversationRecoveryStoreStatus={conversationRecoveryStoreState.status}
         editorialReviewReceipts={editorialReviewReceiptState.status === "ready"
           ? editorialReviewReceiptState.receipts
           : null}

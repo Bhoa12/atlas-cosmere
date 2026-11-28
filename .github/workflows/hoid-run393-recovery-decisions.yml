@@ -41,7 +41,6 @@ jobs:
           npx vitest run
           src/hoid/recoveryDecisionSession.test.ts
           src/hoid/conversationRecoveryCheckpoint.test.ts
-          src/hoid/conversationRecoveryCheckpoint.test.ts
           src/hoid/sqliteConversationRecoveryStore.test.ts
       - name: Type-check Hoid screen and recovery modules
         run: >-
@@ -57,3 +56,4 @@ jobs:
           src/screens/HoidTrustedScreenHost.tsx
           src/hoid/recoveryDecisionSession.ts
           src/hoid/recoveryDecisionSession.test.ts
+          src/hoid/conversationRecoveryCheckpoint.test.ts

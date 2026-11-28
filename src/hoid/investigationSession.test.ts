@@ -253,6 +253,58 @@ describe("Hoid session-scoped investigation history", () => {
     ]);
   });
 
+  it("tracks dossier, relationship and timeline follow-up topics independently", () => {
+    const session = createHoidInvestigationSession();
+    const ticket = session.begin();
+    const cases = [
+      {
+        subjectLabel: "Entidad Alfa",
+        domain: "entity-dossier",
+        completedTopic: "capability",
+        candidateTopics: ["capability", "knowledge"],
+        visibleTopics: ["knowledge"],
+      },
+      {
+        subjectLabel: "Entidad Alfa ↔ Entidad Beta",
+        domain: "entity-relationship",
+        completedTopic: "cause",
+        candidateTopics: ["cause", "consequence"],
+        visibleTopics: ["consequence"],
+      },
+      {
+        subjectLabel: "Entidad Alfa",
+        domain: "entity-timeline",
+        completedTopic: "sequence",
+        candidateTopics: ["sequence", "evidence"],
+        visibleTopics: ["evidence"],
+      },
+    ] as const;
+
+    for (const item of cases) {
+      const completed = context({
+        subjectLabel: item.subjectLabel,
+        domain: item.domain,
+        topic: item.completedTopic,
+      });
+      expect(session.recordCompleted(ticket, completed)).toBe(true);
+
+      const visible = session.filterSuggestions(ticket, {
+        subjectLabel: item.subjectLabel,
+        domain: item.domain,
+        progressRevision: 7,
+        progressFingerprint: FINGERPRINT_A,
+        bookScope: SINGLE_SCOPE,
+        suggestions: item.candidateTopics.map(topic => ({
+          topic,
+          question: "¿Qué está documentado en las fuentes autorizadas?",
+          citations: [{ title: "El Imperio Final", chapter: 2 }],
+        })),
+      });
+      expect(visible.map(item => "topic" in item ? item.topic : item.dimension))
+        .toEqual(item.visibleTopics);
+    }
+  });
+
   it("filters generic topic suggestions only within the matching domain and subject", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();

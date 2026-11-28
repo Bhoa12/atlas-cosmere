@@ -1,0 +1,60 @@
+name: Hoid Run 396 — domain follow-up contracts
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run396
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run395
+    paths:
+      - "src/hoid/investigationDomainTopics.ts"
+      - "src/hoid/investigationDomainTopics.test.ts"
+      - "src/hoid/conversationTurnEnvelope.ts"
+      - "src/hoid/conversationTurnEnvelope.test.ts"
+      - "src/hoid/investigationSession.ts"
+      - "src/hoid/investigationSession.test.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN396_DOMAIN_FOLLOW_UP_CONTRACTS.md"
+      - ".github/workflows/hoid-run396-domain-followup-contracts.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run396-domain-followup-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  domain-followup-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run domain taxonomy and continuity regressions
+        run: >-
+          npx vitest run
+          src/hoid/investigationDomainTopics.test.ts
+          src/hoid/conversationTurnEnvelope.test.ts
+          src/hoid/investigationSession.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          --esModuleInterop
+          --jsx react-native
+          src/hoid/investigationDomainTopics.ts
+          src/hoid/investigationDomainTopics.test.ts
+          src/hoid/conversationTurnEnvelope.ts
+          src/hoid/conversationTurnEnvelope.test.ts
+          src/hoid/investigationSession.ts
+          src/hoid/investigationSession.test.ts
+          src/screens/HoidScreen.tsx

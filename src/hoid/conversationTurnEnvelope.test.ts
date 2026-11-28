@@ -3,6 +3,7 @@ import { HOID_SOURCE_BIBLIOGRAPHY } from "./bibliography";
 import { getHoidReadingManifest, createHoidReadingCursor } from "./readingManifest";
 import {
   createHoidNarrativeAnswerEnvelope,
+  type HoidNarrativeDomain,
 } from "./narrativeAnswerEnvelope";
 import { fingerprintHoidCursorProgressSnapshot } from "./knowledgeGraph";
 import {
@@ -60,7 +61,7 @@ const progressScope = Object.freeze({
   fingerprint: progressIdentity.sha256,
 });
 
-function answer(domain: "character-evolution" | "magic-system" = "character-evolution") {
+function answer(domain: HoidNarrativeDomain = "character-evolution") {
   const result = createHoidNarrativeAnswerEnvelope({
     domain,
     progressScope,
@@ -137,6 +138,43 @@ describe("Hoid atomic conversation turn envelope", () => {
         citations: [citation],
       }],
     })).toBeNull();
+  });
+
+  it("accepts dossier, relationship and timeline follow-up dimensions only in their own domains", () => {
+    const validCases = [
+      { domain: "entity-dossier", dimension: "capability" },
+      { domain: "entity-relationship", dimension: "consequence" },
+      { domain: "entity-timeline", dimension: "sequence" },
+    ] as const;
+
+    for (const item of validCases) {
+      expect(createHoidConversationTurnEnvelope({
+        answer: answer(item.domain),
+        followUpQuestions: [{
+          dimension: item.dimension,
+          question: "Pregunta sintética de seguimiento.",
+          citations: [citation],
+        }],
+      })).not.toBeNull();
+    }
+
+    const invalidCases = [
+      { domain: "entity-dossier", dimension: "rule" },
+      { domain: "entity-relationship", dimension: "capability" },
+      { domain: "entity-timeline", dimension: "knowledge" },
+      { domain: "entity-timeline", dimension: "timeline" },
+    ] as const;
+
+    for (const item of invalidCases) {
+      expect(createHoidConversationTurnEnvelope({
+        answer: answer(item.domain),
+        followUpQuestions: [{
+          dimension: item.dimension,
+          question: "Pregunta sintética fuera del dominio.",
+          citations: [citation],
+        }],
+      })).toBeNull();
+    }
   });
 
   it("resolves an editable draft only from the exact suggestion in a branded turn", () => {

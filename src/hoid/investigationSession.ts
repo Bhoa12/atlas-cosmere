@@ -1,28 +1,19 @@
 import { canonicalizeHoidAnswerBookScope } from "./answerScope";
 import type { HoidCharacterEvolutionDimension } from "./entityEvolutionExplanationIntent";
 import {
+  isHoidInvestigationDomain,
+  isHoidInvestigationTopic,
+  type HoidInvestigationDomain,
+  type HoidInvestigationTopic,
+} from "./investigationDomainTopics";
+import {
   fingerprintHoidInvestigationScope,
   fingerprintHoidInvestigationSubject,
 } from "./investigationIdentity";
 
-export type HoidInvestigationDomain =
-  | "character-evolution"
-  | "magic-system"
-  | "entity-dossier"
-  | "entity-relationship"
-  | "entity-timeline";
+export type { HoidInvestigationDomain, HoidInvestigationTopic } from "./investigationDomainTopics";
 
-export type HoidInvestigationTopic =
-  | "overview"
-  | HoidCharacterEvolutionDimension
-  | "principle"
-  | "rule"
-  | "limitation"
-  | "cost"
-  | "application"
-  | "exception"
-  | "interaction"
-  | "timeline";
+
 
 export type HoidInvestigationTurnTicket = Readonly<{
   epoch: number;
@@ -77,19 +68,6 @@ const MAX_SUGGESTIONS = 8;
 const MAX_CITATIONS = 64;
 export const HOID_INVESTIGATION_SESSION_LIMIT = 64;
 
-const DIMENSIONS: readonly HoidCharacterEvolutionDimension[] = Object.freeze([
-  "perspective",
-  "knowledge",
-  "capability",
-  "affiliation",
-  "relationship",
-  "status",
-  "motivation",
-  "cause",
-]);
-function isEvolutionDimension(value: unknown): value is HoidCharacterEvolutionDimension {
-  return typeof value === "string" && (DIMENSIONS as readonly string[]).includes(value);
-}
 
 function exactRecord(
   value: unknown,
@@ -166,38 +144,11 @@ function validText(value: unknown, maximum: number): value is string {
     !/[\u0000-\u001F\u007F\p{Cf}]/u.test(value);
 }
 
-function isInvestigationDomain(value: unknown): value is HoidInvestigationDomain {
-  return value === "character-evolution" ||
-    value === "magic-system" ||
-    value === "entity-dossier" ||
-    value === "entity-relationship" ||
-    value === "entity-timeline";
-}
-
-const MAGIC_SYSTEM_TOPICS: readonly string[] = Object.freeze([
-  "principle",
-  "rule",
-  "limitation",
-  "cost",
-  "application",
-  "exception",
-  "interaction",
-]);
-
 function canonicalTopic(
   value: unknown,
   domain: HoidInvestigationDomain,
 ): value is HoidInvestigationTopic {
-  if (domain === "character-evolution") {
-    return value === "overview" || isEvolutionDimension(value);
-  }
-  if (domain === "magic-system") {
-    return value === "overview" ||
-      (typeof value === "string" && MAGIC_SYSTEM_TOPICS.includes(value));
-  }
-  if (domain === "entity-dossier") return value === "overview";
-  if (domain === "entity-relationship") return value === "relationship";
-  return value === "timeline";
+  return isHoidInvestigationTopic(domain, value);
 }
 
 function canonicalSubjectFingerprint(value: unknown): string | null {
@@ -228,7 +179,7 @@ function canonicalContext(value: unknown): CanonicalInvestigationContext | null 
   ) return null;
 
   const domain = raw.domain === undefined ? "character-evolution" : raw.domain;
-  if (!isInvestigationDomain(domain)) return null;
+  if (!isHoidInvestigationDomain(domain)) return null;
   const subjectFingerprint = canonicalSubjectFingerprint(raw.subjectLabel);
   const bookScope = canonicalizeHoidAnswerBookScope(raw.bookScope);
   if (!subjectFingerprint || !bookScope) return null;

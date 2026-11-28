@@ -11,6 +11,7 @@ import {
 import {
   createHoidConversationTurnEnvelope,
   isHoidConversationTurnEnvelope,
+  resolveHoidConversationFollowUpDraft,
 } from "./conversationTurnEnvelope";
 
 const NOW = "2026-11-28T13:00:00.000Z";
@@ -136,6 +137,25 @@ describe("Hoid atomic conversation turn envelope", () => {
         citations: [citation],
       }],
     })).toBeNull();
+  });
+
+  it("resolves an editable draft only from the exact suggestion in a branded turn", () => {
+    const envelope = createHoidConversationTurnEnvelope({
+      answer: answer("magic-system"),
+      followUpQuestions: [{
+        dimension: "rule",
+        question: "Reglas de Sistema Alfa",
+        citations: [citation],
+      }],
+    });
+    expect(envelope).not.toBeNull();
+    if (!envelope) return;
+    const suggestion = envelope.followUpQuestions?.[0];
+    expect(suggestion).toBeDefined();
+    expect(resolveHoidConversationFollowUpDraft(envelope, suggestion, true)).toBe("Reglas de Sistema Alfa");
+    expect(resolveHoidConversationFollowUpDraft(envelope, { ...suggestion }, true)).toBeNull();
+    expect(resolveHoidConversationFollowUpDraft(envelope, suggestion, false)).toBeNull();
+    expect(resolveHoidConversationFollowUpDraft(JSON.parse(JSON.stringify(envelope)), suggestion, true)).toBeNull();
   });
 
   it("rejects a structurally forged or JSON-restored answer brand", () => {

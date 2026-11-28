@@ -265,3 +265,18 @@ export function createHoidConversationTurnEnvelope(input: unknown): HoidConversa
 export function isHoidConversationTurnEnvelope(value: unknown): value is HoidConversationTurnEnvelope {
   return value !== null && typeof value === "object" && TURN_ENVELOPES.has(value as object);
 }
+
+/**
+ * Resolve an editable draft only from the exact follow-up object contained in
+ * a locally branded turn envelope. It never submits the question; the ordinary
+ * send path must still refresh progress and re-authorize evidence.
+ */
+export function resolveHoidConversationFollowUpDraft(
+  turnInput: unknown,
+  suggestionInput: unknown,
+  canEdit: boolean,
+): string | null {
+  if (!canEdit || !isHoidConversationTurnEnvelope(turnInput)) return null;
+  const suggestion = turnInput.followUpQuestions?.find(item => item === suggestionInput);
+  return suggestion?.question ?? null;
+}

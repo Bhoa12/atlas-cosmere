@@ -39,7 +39,6 @@ import {
   createHoidCharacterEvolutionExplanationAdapter,
   createHoidCharacterEvolutionIndex,
   HOID_CHARACTER_EVOLUTION_ANNOTATIONS,
-  resolveHoidCharacterInvestigationDraft,
   type HoidCharacterInvestigationSuggestion,
 } from '../hoid/entityEvolutionExplanation';
 import { classifyHoidCharacterEvolutionIntent } from '../hoid/entityEvolutionExplanationIntent';
@@ -60,6 +59,7 @@ import {
   createHoidConversationTurnEnvelope,
   type HoidConversationTurnEnvelope,
   type HoidConversationTurnFollowUp,
+  resolveHoidConversationFollowUpDraft,
 } from '../hoid/conversationTurnEnvelope';
 import {
   type HoidDisplayCitation,
@@ -3282,7 +3282,8 @@ export const HoidScreen: React.FC<{
                       accessibilityHint="Rellena el cuadro de texto sin enviar la pregunta."
                       disabled={cargando || progresoPersistenciaEstado !== 'ready'}
                       onPress={() => {
-                        const draft = resolveHoidCharacterInvestigationDraft(
+                        const draft = resolveHoidConversationFollowUpDraft(
+                          item.turnEnvelope,
                           suggestion,
                           !cargando && progresoPersistenciaEstado === 'ready',
                         );

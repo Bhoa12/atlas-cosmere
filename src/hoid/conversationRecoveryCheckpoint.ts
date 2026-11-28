@@ -73,7 +73,11 @@ export type HoidConversationRecoveryRestorePlan = Readonly<{
 }>;
 
 export type HoidConversationRecoveryStorePort = Readonly<{
-  /** Returns null when empty, otherwise an opaque { generation, payload } record. */
+  /**
+   * Returns null for a never-created store, a generation-bearing empty-payload
+   * tombstone after clear, or an opaque { generation, payload } record.
+   * Tombstone generations must be preserved for compare-and-swap safety.
+   */
   read(): Promise<unknown>;
   /** Must be atomic and local-only; never forward payloads to AI or recommendation providers. */
   compareAndSwap(
@@ -426,17 +430,24 @@ export function planHoidConversationRecovery(
 
 type CanonicalStoreRecord = Readonly<{ generation: number; payload: string }>;
 type StoreRead =
-  | Readonly<{ status: "empty" }>
+  | Readonly<{ status: "empty"; generation: number | null }>
   | Readonly<{ status: "invalid" }>
   | Readonly<{ status: "ready"; record: CanonicalStoreRecord }>;
 
 function canonicalStoreRead(value: unknown): StoreRead {
-  if (value === null) return Object.freeze({ status: "empty" });
+  if (value === null) return Object.freeze({ status: "empty", generation: null });
   const raw = exactRecord(value, ["generation", "payload"]);
   if (!raw || typeof raw.generation !== "number" ||
       !Number.isSafeInteger(raw.generation) || raw.generation < 0 ||
-      typeof raw.payload !== "string" || raw.payload.length > MAX_SERIALIZED_LENGTH) {
+      typeof raw.payload !== "string" ||
+      raw.payload.length > MAX_SERIALIZED_LENGTH ||
+      (raw.payload.length > 0 && raw.payload.length < 2)) {
     return Object.freeze({ status: "invalid" });
+  }
+  if (raw.payload === "") {
+    // SQLite keeps an empty-payload tombstone after clear. Preserve its
+    // generation for the next CAS while exposing it as logically empty.
+    return Object.freeze({ status: "empty", generation: raw.generation });
   }
   return Object.freeze({
     status: "ready",
@@ -460,7 +471,7 @@ export function createHoidConversationRecoveryCoordinator(
         if (current.status === "invalid") return "invalid-store-record" as const;
         const expectedGeneration = current.status === "ready"
           ? current.record.generation
-          : null;
+          : current.generation;
         const result = await store.compareAndSwap(expectedGeneration, payload);
         return result === "saved" || result === "conflict" || result === "unavailable"
           ? result

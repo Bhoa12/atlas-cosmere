@@ -59,9 +59,9 @@ const progressScope = Object.freeze({
   fingerprint: progressIdentity.sha256,
 });
 
-function answer() {
+function answer(domain: "character-evolution" | "magic-system" = "character-evolution") {
   const result = createHoidNarrativeAnswerEnvelope({
-    domain: "character-evolution",
+    domain,
     progressScope,
     bookScope,
     displayText: "Explicación sintética para pruebas.",
@@ -109,6 +109,33 @@ describe("Hoid atomic conversation turn envelope", () => {
     expect(envelope?.investigationContext?.links).toEqual([]);
     expect(Object.isFrozen(envelope)).toBe(true);
     expect(Object.isFrozen(envelope?.followUpQuestions)).toBe(true);
+  });
+
+  it("accepts only follow-up dimensions belonging to the answer domain", () => {
+    expect(createHoidConversationTurnEnvelope({
+      answer: answer("magic-system"),
+      followUpQuestions: [{
+        dimension: "rule",
+        question: "¿Qué reglas están documentadas para este sistema?",
+        citations: [citation],
+      }],
+    })).not.toBeNull();
+    expect(createHoidConversationTurnEnvelope({
+      answer: answer("magic-system"),
+      followUpQuestions: [{
+        dimension: "knowledge",
+        question: "Pregunta de personaje en una respuesta de magia.",
+        citations: [citation],
+      }],
+    })).toBeNull();
+    expect(createHoidConversationTurnEnvelope({
+      answer: answer(),
+      followUpQuestions: [{
+        dimension: "rule",
+        question: "Pregunta de magia en una respuesta de personaje.",
+        citations: [citation],
+      }],
+    })).toBeNull();
   });
 
   it("rejects a structurally forged or JSON-restored answer brand", () => {

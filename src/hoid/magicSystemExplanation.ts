@@ -24,6 +24,7 @@ import {
 import {
   projectHoidAnswerForDisplay,
   type HoidAnswerDisplayProjection,
+  type HoidDisplayCitation,
 } from "./answerDisplayProjection";
 import type {
   HoidAnswerPresentation,
@@ -91,6 +92,13 @@ export type HoidMagicSystemFactIndex = Readonly<{
   schemaVersion: 1;
 }>;
 
+/** A generic next-question candidate backed only by facets already shown in the same answer. */
+export type HoidMagicSystemFollowUpQuestion = Readonly<{
+  topic: HoidMagicSystemFacet;
+  question: string;
+  citations: readonly HoidDisplayCitation[];
+}>;
+
 export type HoidMagicSystemExplanationResult =
   | Readonly<{ status: "not-magic" }>
   | Readonly<{ status: "needs-name" }>
@@ -102,6 +110,7 @@ export type HoidMagicSystemExplanationResult =
       presentation: HoidAnswerDisplayProjection;
       progressRevision: number;
       progressFingerprint: string;
+      followUpQuestions: readonly HoidMagicSystemFollowUpQuestion[];
     }>
   | Readonly<{
       status: "unavailable";
@@ -155,6 +164,15 @@ const FACET_LABEL: Readonly<Record<HoidMagicSystemFacet, string>> = Object.freez
   application: "Aplicación",
   exception: "Excepción",
   interaction: "Interacción",
+});
+const FOLLOW_UP_QUESTION: Readonly<Record<HoidMagicSystemFacet, string>> = Object.freeze({
+  principle: "¿Qué principios están documentados para {system}?",
+  rule: "¿Qué reglas están documentadas para {system}?",
+  limitation: "¿Qué limitaciones están documentadas para {system}?",
+  cost: "¿Qué costes están documentados para {system}?",
+  application: "¿Qué aplicaciones están documentadas para {system}?",
+  exception: "¿Qué excepciones están documentadas para {system}?",
+  interaction: "¿Qué interacciones están documentadas para {system}?",
 });
 const TITLE_BY_ID = new Map(HOID_SOURCE_BIBLIOGRAPHY.map(work => [work.id, work.title] as const));
 const CITATION_KEYS = [
@@ -761,6 +779,52 @@ function buildPresentation(
   return projectHoidAnswerForDisplay(presentation);
 }
 
+/**
+ * Derive at most three deterministic follow-up questions from reviewed facets
+ * that are already present in this exact answer. Every citation is copied from
+ * the matching displayed segment; no new evidence or source is introduced.
+ */
+function buildFollowUpQuestions(
+  facts: readonly Readonly<{ annotation: CanonicalAnnotation; claim: CanonicalClaim }>[],
+  presentation: HoidAnswerDisplayProjection,
+  systemLabel: string,
+): readonly HoidMagicSystemFollowUpQuestion[] {
+  const segments = presentation.segments ?? [];
+  const result: HoidMagicSystemFollowUpQuestion[] = [];
+
+  for (const facet of FACETS) {
+    const claimIds = new Set(
+      facts
+        .filter(fact => fact.annotation.facet === facet)
+        .map(fact => fact.claim.claimId),
+    );
+    if (claimIds.size === 0) continue;
+
+    const citations: HoidDisplayCitation[] = [];
+    const seen = new Set<string>();
+    for (const segment of segments) {
+      if (!claimIds.has(segment.claimId)) continue;
+      for (const citation of segment.citations) {
+        const key = [citation.sourceBookId, citation.chapter, citation.chapterOrdinal].join(":");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        citations.push(citation);
+      }
+    }
+    // The turn envelope accepts a bounded citation set. Do not truncate a
+    // larger set because that could hide provenance needed by the follow-up.
+    if (citations.length === 0 || citations.length > 16) continue;
+
+    result.push(Object.freeze({
+      topic: facet,
+      question: FOLLOW_UP_QUESTION[facet].replace("{system}", systemLabel),
+      citations: Object.freeze(citations),
+    }));
+    if (result.length === 3) break;
+  }
+  return Object.freeze(result);
+}
+
 function canonicalRequest(value: unknown): Readonly<{
   question: string;
   progress: unknown;
@@ -951,6 +1015,7 @@ export function createHoidMagicSystemExplanationAdapter(
         presentation,
         progressRevision: after.revision,
         progressFingerprint: after.fingerprint,
+        followUpQuestions: buildFollowUpQuestions(selected, presentation, dossier.entity.label),
       });
     },
   });

@@ -28,6 +28,7 @@ import {
   createHoidMagicSystemExplanationAdapter,
   createHoidMagicSystemFactIndex,
   HOID_MAGIC_SYSTEM_FACT_ANNOTATIONS,
+  type HoidMagicSystemFollowUpQuestion,
 } from '../hoid/magicSystemExplanation';
 import { classifyHoidMagicSystemExplanationIntent } from '../hoid/magicSystemExplanationIntent';
 import {
@@ -58,6 +59,7 @@ import type { HoidInvestigationContextReadyPresentation } from '../hoid/investig
 import {
   createHoidConversationTurnEnvelope,
   type HoidConversationTurnEnvelope,
+  type HoidConversationTurnFollowUp,
 } from '../hoid/conversationTurnEnvelope';
 import {
   type HoidDisplayCitation,
@@ -1182,7 +1184,8 @@ export const HoidScreen: React.FC<{
       let segmentos: readonly HoidDisplaySegment[] | undefined;
       let formato: HoidNarrativeLayout | undefined;
       let evidenciaTransversal: HoidDisplayCrossBookEvidenceSummary | undefined;
-      let preguntasSugeridas: readonly HoidCharacterInvestigationSuggestion[] | undefined;
+      let preguntasSugeridas: readonly HoidConversationTurnFollowUp[] | undefined;
+      let magicFollowUpSuggestions: readonly HoidMagicSystemFollowUpQuestion[] | undefined;
       let investigationContextPresentation: HoidInvestigationContextReadyPresentation | undefined;
       // Even neutral fallback text is scoped to the request snapshot. Stale
       // results and cancelled work explicitly clear this scope below.
@@ -1653,6 +1656,7 @@ export const HoidScreen: React.FC<{
             citas = magicResult.presentation.citations;
             segmentos = magicResult.presentation.segments;
             formato = magicResult.presentation.layout;
+            magicFollowUpSuggestions = magicResult.followUpQuestions;
             completedInvestigation = {
               subjectLabel: magicResult.systemLabel,
               domain: 'magic-system',
@@ -1948,8 +1952,23 @@ export const HoidScreen: React.FC<{
             bookScope: investigationBookScope,
             suggestions: preguntasSugeridas ?? [],
           });
+        } else if (recorded && completedInvestigation.domain === 'magic-system') {
+          const visibleMagicFollowUps = investigationSession.filterSuggestions<HoidMagicSystemFollowUpQuestion>(investigationTicket, {
+            subjectLabel: completedInvestigation.subjectLabel,
+            domain: completedInvestigation.domain,
+            progressRevision: completedInvestigation.progressRevision,
+            progressFingerprint: completedInvestigation.progressFingerprint,
+            bookScope: investigationBookScope,
+            suggestions: magicFollowUpSuggestions ?? [],
+          });
+          preguntasSugeridas = visibleMagicFollowUps.map(suggestion => Object.freeze({
+            dimension: suggestion.topic,
+            question: suggestion.question,
+            citations: suggestion.citations,
+          }));
         } else if (!recorded) {
           preguntasSugeridas = undefined;
+          magicFollowUpSuggestions = undefined;
         }
         if (recorded && investigationContextConversation) {
           const contextPresentation = investigationContextConversation.present({

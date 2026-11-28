@@ -11,6 +11,7 @@ import {
   createHoidMagicSystemFactIndex,
   createHoidMagicSystemFactReview,
   getHoidMagicSystemFactRegistryStatus,
+  type HoidMagicSystemFacet,
 } from "./magicSystemExplanation";
 import { classifyHoidMagicSystemExplanationIntent } from "./magicSystemExplanationIntent";
 import { createHoidReadingCursor, getHoidReadingManifest } from "./readingManifest";
@@ -111,8 +112,10 @@ function fixture(options: Readonly<{
   cursor?: number;
   intent?: "explain" | "context" | "recommend";
   kind?: HoidKnowledgeKind;
+  facets?: readonly HoidMagicSystemFacet[];
 }> = {}) {
   let current = progress(options.cursor ?? 5);
+  const facets = options.facets ?? ["rule"];
   const system = makeEntry(
     "magic.system",
     "Sistema Alfa",
@@ -122,15 +125,15 @@ function fixture(options: Readonly<{
   );
   const evidence = makeEntry("evidence.rule", "Fuente de regla", "concept", 2, 3);
   const knowledge = Object.freeze([system, evidence]);
-  const claim = approvedClaim(
-    "claim.rule",
-    "El sistema sigue una regla sintética revisada.",
+  const claims = facets.map(facet => approvedClaim(
+    "claim." + facet,
+    "El sistema contiene una afirmación sintética revisada sobre " + facet + ".",
     knowledge,
     options.intent ?? "explain",
-  );
+  ));
   const gateway = createHoidEntityDossierGateway({
     knowledge,
-    claims: Object.freeze([claim]),
+    claims: Object.freeze(claims),
     aliasEvidence: Object.freeze([aliasRecord(system)]),
     getCurrentProgress: () => current,
   });
@@ -144,25 +147,26 @@ function fixture(options: Readonly<{
       bookScope: SINGLE_SCOPE,
     },
   });
-  const dossierClaim = dossierResult.status === "ready"
-    ? dossierResult.dossier.claims[0]
-    : undefined;
-
-  const core = Object.freeze({
-    id: "fact.rule",
-    magicSystemId: "magic.system",
-    claimId: "claim.rule",
-    facet: "rule" as const,
+  const dossierClaims = dossierResult.status === "ready"
+    ? dossierResult.dossier.claims
+    : [];
+  const annotations = facets.flatMap(facet => {
+    const claimId = "claim." + facet;
+    const dossierClaim = dossierClaims.find(item => item.claimId === claimId);
+    if (!dossierClaim) return [];
+    const core = Object.freeze({
+      id: "fact." + facet,
+      magicSystemId: "magic.system",
+      claimId,
+      facet,
+    });
+    const review = createHoidMagicSystemFactReview(core, dossierClaim, {
+      reviewerId: "reviewer.alpha",
+      reviewedAt: NOW,
+    });
+    return review ? [Object.freeze({ ...core, review })] : [];
   });
-  const review = dossierClaim
-    ? createHoidMagicSystemFactReview(core, dossierClaim, {
-        reviewerId: "reviewer.alpha",
-        reviewedAt: NOW,
-      })
-    : null;
-  const index = createHoidMagicSystemFactIndex(
-    review ? [Object.freeze({ ...core, review })] : [],
-  );
+  const index = createHoidMagicSystemFactIndex(annotations);
   if (!index) throw new Error("Expected a fact index");
   const adapter = createHoidMagicSystemExplanationAdapter({
     gateway,
@@ -170,6 +174,16 @@ function fixture(options: Readonly<{
     refreshCurrentProgress: async () => current,
   });
   if (!adapter) throw new Error("Expected a magic-system explanation adapter");
+
+  const firstFacet = facets[0] ?? "rule";
+  const dossierClaim = dossierClaims.find(item => item.claimId === "claim." + firstFacet);
+  const core = Object.freeze({
+    id: "fact." + firstFacet,
+    magicSystemId: "magic.system",
+    claimId: "claim." + firstFacet,
+    facet: firstFacet,
+  });
+  const review = annotations.find(item => item.id === core.id)?.review ?? null;
 
   return {
     adapter,
@@ -260,6 +274,31 @@ describe("Hoid progress-bound magic-system explanations", () => {
     expect(JSON.stringify(result)).not.toContain("evidenceId");
     expect(JSON.stringify(result)).not.toContain("unlockChapter");
     expect(JSON.stringify(result)).not.toContain("providerEgress");
+  });
+
+  it("offers only deterministic follow-ups backed by facets already shown in the same answer", async () => {
+    const { adapter } = fixture({ facets: ["principle", "rule", "limitation", "cost"] });
+    const result = await adapter.answer({
+      question: "Explícame el sistema de magia de Sistema Alfa",
+      progress: progress(),
+      bookScope: SINGLE_SCOPE,
+      depth: "detailed",
+    });
+    expect(result.status).toBe("ready");
+    if (result.status !== "ready") return;
+    expect(result.followUpQuestions.map(item => item.topic)).toEqual([
+      "principle", "rule", "limitation",
+    ]);
+    for (const suggestion of result.followUpQuestions) {
+      expect(suggestion.question).toContain("Sistema Alfa");
+      expect(suggestion.citations.length).toBeGreaterThan(0);
+      for (const citation of suggestion.citations) {
+        expect(result.presentation.citations).toContainEqual(citation);
+      }
+    }
+    expect(JSON.stringify(result.followUpQuestions)).not.toContain("evidenceId");
+    expect(JSON.stringify(result.followUpQuestions)).not.toContain("locatorId");
+    expect(JSON.stringify(result.followUpQuestions)).not.toContain("unlockChapter");
   });
 
   it("returns the same neutral result for an unknown system and a locked fact", async () => {

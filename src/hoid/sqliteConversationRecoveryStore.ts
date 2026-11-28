@@ -123,8 +123,10 @@ implements HoidConversationRecoveryStorePort {
 
     try {
       await this.ensureInitialized();
-    } catch {
-      return "unavailable";
+    } catch (error) {
+      // A busy/locked database is transient even when it blocks lazy DDL.
+      // Report a conflict so the coordinator can retry after the lock clears.
+      return isSqliteBusyError(error) ? "conflict" : "unavailable";
     }
 
     let outcome: "saved" | "conflict" | "unavailable" = "conflict";
@@ -208,8 +210,10 @@ implements HoidConversationRecoveryStorePort {
 
     try {
       await this.ensureInitialized();
-    } catch {
-      return "unavailable";
+    } catch (error) {
+      // A busy/locked database is transient even when it blocks lazy DDL.
+      // Report a conflict so the coordinator can retry after the lock clears.
+      return isSqliteBusyError(error) ? "conflict" : "unavailable";
     }
 
     let outcome: "cleared" | "conflict" | "unavailable" = "conflict";

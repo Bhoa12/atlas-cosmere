@@ -137,6 +137,21 @@ describe("Hoid conversation recovery checkpoint", () => {
     expect(plan?.investigationIntent).toBeUndefined();
   });
 
+  it("drops a singular reading focus when restoring a cross-work comparison", () => {
+    const crossWork = createHoidConversationRecoveryCheckpoint(input({
+      readingFocusBookId: firstBook,
+      answerScope: { mode: "cross-work", bookIds: [firstBook, secondBook] },
+    }));
+    const plan = planHoidConversationRecovery(crossWork, activeContext());
+    expect(plan?.status).toBe("scope-pruned");
+    expect(plan?.readingFocusBookId).toBeUndefined();
+    expect(plan?.answerScope).toEqual({
+      mode: "cross-work",
+      bookIds: [firstBook, secondBook].sort(),
+    });
+    expect(plan?.investigationIntent).toBeUndefined();
+  });
+
   it("rejects malformed restore contexts and invalid active-book collections", () => {
     const checkpoint = createHoidConversationRecoveryCheckpoint(input());
     expect(planHoidConversationRecovery(checkpoint, {

@@ -402,8 +402,13 @@ export function planHoidConversationRecovery(
     answerScope = Object.freeze({ mode: "automatic", bookIds: Object.freeze([]) });
   }
 
-  const focusIsActive = checkpoint.readingFocusBookId !== undefined &&
-    active.has(checkpoint.readingFocusBookId);
+  const focusIsCompatibleWithScope =
+    checkpoint.readingFocusBookId !== undefined &&
+    active.has(checkpoint.readingFocusBookId) &&
+    (checkpoint.answerScope.mode === "automatic" ||
+      (checkpoint.answerScope.mode === "single-work" &&
+        checkpoint.answerScope.bookIds[0] === checkpoint.readingFocusBookId));
+  const focusIsActive = focusIsCompatibleWithScope;
   const focusChanged = checkpoint.readingFocusBookId !== undefined && !focusIsActive;
   const pruned = bookScopeChanged || focusChanged;
   return Object.freeze({

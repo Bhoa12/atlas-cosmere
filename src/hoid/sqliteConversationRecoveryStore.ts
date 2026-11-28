@@ -36,11 +36,6 @@ const UPDATE_SQL = `
   SET generation = ?, payload = ?
   WHERE id = 1 AND schema_version = 1 AND generation = ?
 `;
-const DELETE_SQL = `
-  DELETE FROM hoid_conversation_recovery_v1
-  WHERE id = 1 AND schema_version = 1 AND generation = ?
-`;
-
 function isValidRow(row: RecoveryRow): row is Readonly<{
   schema_version: 1;
   generation: number;
@@ -51,8 +46,8 @@ function isValidRow(row: RecoveryRow): row is Readonly<{
     Number.isSafeInteger(row.generation) &&
     row.generation >= 0 &&
     typeof row.payload === "string" &&
-    row.payload.length >= 2 &&
-    row.payload.length <= MAX_PAYLOAD_LENGTH;
+    (row.payload.length === 0 ||
+      (row.payload.length >= 2 && row.payload.length <= MAX_PAYLOAD_LENGTH));
 }
 
 function isSqliteBusyError(error: unknown): boolean {
@@ -104,6 +99,9 @@ implements HoidConversationRecoveryStorePort {
         payload: row.payload,
       });
     }
+    // An empty payload is a tombstone. It keeps the generation monotonic
+    // across logical clears while appearing empty to the recovery coordinator.
+    if (row.payload === "") return null;
 
     return Object.freeze({
       generation: row.generation,
@@ -150,6 +148,28 @@ implements HoidConversationRecoveryStorePort {
           outcome = "unavailable";
           return;
         }
+
+        // A tombstone is logically empty, but its generation must survive so
+        // a delayed writer from before clear cannot win an ABA race.
+        if (current.payload === "") {
+          if (expectedGeneration !== null) {
+            outcome = "conflict";
+            return;
+          }
+          if (current.generation >= Number.MAX_SAFE_INTEGER) {
+            outcome = "unavailable";
+            return;
+          }
+          const revived = await transaction.runAsync(
+            UPDATE_SQL,
+            current.generation + 1,
+            nextPayload,
+            current.generation,
+          );
+          outcome = revived.changes === 1 ? "saved" : "conflict";
+          return;
+        }
+
         if (
           expectedGeneration === null ||
           current.generation !== expectedGeneration
@@ -180,7 +200,7 @@ implements HoidConversationRecoveryStorePort {
     if (
       !Number.isSafeInteger(expectedGeneration) ||
       expectedGeneration < 0 ||
-      expectedGeneration > MAX_GENERATION + 1
+      expectedGeneration > MAX_GENERATION
     ) return "unavailable";
 
     try {
@@ -201,13 +221,22 @@ implements HoidConversationRecoveryStorePort {
           outcome = "unavailable";
           return;
         }
-        if (current.generation !== expectedGeneration) {
+        if (current.payload === "" || current.generation !== expectedGeneration) {
           outcome = "conflict";
           return;
         }
+        if (expectedGeneration >= Number.MAX_SAFE_INTEGER) {
+          outcome = "unavailable";
+          return;
+        }
 
-        const deleted = await transaction.runAsync(DELETE_SQL, expectedGeneration);
-        outcome = deleted.changes === 1 ? "cleared" : "conflict";
+        const tombstoned = await transaction.runAsync(
+          UPDATE_SQL,
+          expectedGeneration + 1,
+          "",
+          expectedGeneration,
+        );
+        outcome = tombstoned.changes === 1 ? "cleared" : "conflict";
       });
     } catch (error) {
       return isSqliteBusyError(error) ? "conflict" : "unavailable";

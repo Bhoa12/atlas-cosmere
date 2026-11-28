@@ -110,7 +110,7 @@ describe("Expo SQLite conversation recovery store", () => {
     expect(fake.inspect()?.generation).toBe(1);
   });
 
-  it("uses a generation-checked delete and refuses to clear a newer checkpoint", async () => {
+  it("uses a generation-checked logical clear and prevents the ABA race after a new save", async () => {
     const fake = createFakeDatabase();
     const store = createExpoSqliteHoidConversationRecoveryStore(fake.database);
 
@@ -120,6 +120,16 @@ describe("Expo SQLite conversation recovery store", () => {
     expect(fake.inspect()?.payload).toBe(payloadB);
     expect(await store.clear(1)).toBe("cleared");
     expect(await store.read()).toBeNull();
+    expect(fake.inspect()).toEqual({
+      schema_version: 1,
+      generation: 2,
+      payload: "",
+    });
+
+    expect(await store.compareAndSwap(null, payloadA)).toBe("saved");
+    expect(await store.read()).toEqual({ generation: 3, payload: payloadA });
+    expect(await store.clear(1)).toBe("conflict");
+    expect(await store.read()).toEqual({ generation: 3, payload: payloadA });
   });
 
   it("rejects invalid generations and oversized payloads before touching SQLite", async () => {

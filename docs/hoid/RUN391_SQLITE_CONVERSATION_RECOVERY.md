@@ -14,8 +14,12 @@ restore choice in HoidScreen.
   `getExpoHoidDatabase()`; it does not open or close another connection.
 - The adapter uses a dedicated singleton row in
   `hoid_conversation_recovery_v1`.
-- Writes, compare-and-swap and generation-checked deletion run inside the
-  shared database's exclusive transaction.
+- Writes, compare-and-swap and generation-checked logical deletion run inside
+  the shared database's exclusive transaction.
+- Clear writes an empty-payload tombstone at the next generation instead of
+  deleting the row. A later save advances from that tombstone, preventing a
+  delayed generation-N clear/write from matching a newly recreated generation-0
+  row (the ABA problem). The tombstone reads as an empty store to the core.
 - SQLite busy/locked errors are reported as conflicts, never successful writes.
 - Unsupported schema versions, malformed rows and corrupt payloads fail closed
   and are never replaced with an empty default.

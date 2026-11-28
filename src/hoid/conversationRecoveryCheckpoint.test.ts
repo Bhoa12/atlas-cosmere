@@ -26,7 +26,10 @@ function input(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function activeContext(scope = progressScope, books = [firstBook, secondBook]) {
+function activeContext(
+  scope: Readonly<{ revision: number; fingerprint: string }> = progressScope,
+  books: string[] = [firstBook, secondBook],
+) {
   return { currentProgressScope: scope, activeBookIds: books };
 }
 

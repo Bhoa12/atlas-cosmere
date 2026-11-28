@@ -286,7 +286,7 @@ describe("Hoid session-scoped investigation history", () => {
   it("filters magic-system follow-ups by the exact completed facet", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    const completed = context({ domain: "magic-system", topic: "rule" });
+    const completed = context({ subjectLabel: "Sistema Alfa", domain: "magic-system", topic: "rule" });
     expect(session.recordCompleted(ticket, completed)).toBe(true);
 
     const visible = session.filterSuggestions(ticket, {

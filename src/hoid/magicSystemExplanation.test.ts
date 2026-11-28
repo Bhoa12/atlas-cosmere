@@ -127,7 +127,9 @@ function fixture(options: Readonly<{
   const knowledge = Object.freeze([system, evidence]);
   const claims = facets.map(facet => approvedClaim(
     "claim." + facet,
-    "El sistema contiene una afirmación sintética revisada sobre " + facet + ".",
+    facet === "rule"
+      ? "El sistema sigue una regla sintética revisada."
+      : "El sistema contiene una afirmación sintética revisada sobre " + facet + ".",
     knowledge,
     options.intent ?? "explain",
   ));

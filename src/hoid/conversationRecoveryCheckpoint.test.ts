@@ -51,6 +51,7 @@ describe("Hoid conversation recovery checkpoint", () => {
 
   it("rejects unknown fields, unsupported books, unknown topics and invalid domain/topic pairs", () => {
     expect(createHoidConversationRecoveryCheckpoint(input({ provider: "remote" }))).toBeNull();
+    expect(createHoidConversationRecoveryCheckpoint(input({ digest: "0".repeat(64) }))).toBeNull();
     expect(createHoidConversationRecoveryCheckpoint(input({
       readingFocusBookId: "unknown-work",
     }))).toBeNull();

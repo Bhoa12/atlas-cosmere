@@ -261,7 +261,7 @@ function canonicalPayload(value: unknown): RecoveryPayload | null {
   const raw = exactRecord(
     value,
     ["schemaVersion", "progressScope", "answerScope", "selectedTopicIds"],
-    ["readingFocusBookId", "investigationIntent", "digest"],
+    ["readingFocusBookId", "investigationIntent"],
   );
   if (!raw || raw.schemaVersion !== 1) return null;
   const progressScope = canonicalProgressScope(raw.progressScope);

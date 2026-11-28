@@ -95,18 +95,21 @@ export function createHoidConversationContinuitySnapshot(
     ["progressScope"],
     ["turn", "recommendations"],
   );
-  if (!record || !isHoidConversationProgressScope(record.progressScope)) return null;
+  if (!record) return null;
+  const rawProgressScope = record.progressScope;
+  if (!isHoidConversationProgressScope(rawProgressScope)) return null;
 
   const progressScope = Object.freeze({
-    revision: record.progressScope.revision,
-    fingerprint: record.progressScope.fingerprint,
+    revision: rawProgressScope.revision,
+    fingerprint: rawProgressScope.fingerprint,
   });
 
   let turn: HoidConversationTurnEnvelope | undefined;
   if (Object.prototype.hasOwnProperty.call(record, "turn")) {
-    if (!isHoidConversationTurnEnvelope(record.turn) ||
-        !sameHoidConversationProgressScope(record.turn.progressScope, progressScope)) return null;
-    turn = record.turn;
+    const candidateTurn = record.turn;
+    if (!isHoidConversationTurnEnvelope(candidateTurn) ||
+        !sameHoidConversationProgressScope(candidateTurn.progressScope, progressScope)) return null;
+    turn = candidateTurn;
   }
 
   let recommendations: readonly HoidNarrativeRecommendationEnvelope[] | undefined;

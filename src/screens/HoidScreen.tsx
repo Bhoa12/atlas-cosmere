@@ -677,6 +677,11 @@ export const HoidScreen: React.FC<{
       recoverySettledScopeRef.current.fingerprint !== liveProgressScope.fingerprint
     ) return;
 
+    const hasReaderIntent =
+      selectedReadingFocusBookId !== null ||
+      selectedTopicIds.length > 0 ||
+      (answerScopeMode === "single-work" && answerScopeBookIds.length === 1) ||
+      (answerScopeMode === "cross-work" && answerScopeBookIds.length >= 2);
     const checkpointInput = Object.freeze({
       schemaVersion: 1,
       progressScope: liveProgressScope,
@@ -691,7 +696,13 @@ export const HoidScreen: React.FC<{
     });
     recoverySaveQueueRef.current = recoverySaveQueueRef.current
       .then(async () => {
-        await conversationRecoveryCoordinator.save(checkpointInput);
+        // Do not create a meaningless checkpoint on first launch. Returning to
+        // a fully default state clears the previous intent instead.
+        if (hasReaderIntent) {
+          await conversationRecoveryCoordinator.save(checkpointInput);
+        } else {
+          await conversationRecoveryCoordinator.clear();
+        }
       })
       .catch(() => undefined);
   }, [

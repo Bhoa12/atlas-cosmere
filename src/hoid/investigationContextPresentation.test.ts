@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createHoidInvestigationContextPresenter,
   isHoidInvestigationContextPresenter,
+  isHoidInvestigationContextPresentation,
 } from "./investigationContextPresentation";
 import {
   resolveHoidAuthorizedEntityAliasDisclosures,
@@ -170,6 +171,8 @@ describe("Hoid spoiler-safe investigation context presentation", () => {
       bookScope: CROSS_SCOPE,
     });
     expect(result.status).toBe("ready");
+    expect(isHoidInvestigationContextPresentation(result)).toBe(true);
+    expect(isHoidInvestigationContextPresentation(JSON.parse(JSON.stringify(result)))).toBe(false);
     if (result.status !== "ready") return;
     expect(result.links).toHaveLength(1);
     expect(result.links[0].leftLabel).toBe("Entidad Alfa");

@@ -1,0 +1,109 @@
+name: Hoid Run 387 — atomic conversation turn envelope
+
+on:
+  pull_request:
+    paths:
+      - "src/hoid/conversationTurnEnvelope.ts"
+      - "src/hoid/conversationTurnEnvelope.test.ts"
+      - "src/hoid/narrativeAnswerEnvelope.ts"
+      - "src/hoid/narrativeAnswerEnvelope.test.ts"
+      - "src/hoid/investigationContextPresentation.ts"
+      - "src/hoid/investigationContextPresentation.test.ts"
+      - "src/hoid/investigationContextConversation.ts"
+      - "src/hoid/investigationContextConversation.test.ts"
+      - "src/hoid/investigationSession.ts"
+      - "src/hoid/investigationIdentity.ts"
+      - "src/hoid/knowledgeGraph.ts"
+      - "src/hoid/bibliography.ts"
+      - "src/hoid/readingManifest.ts"
+      - "src/hoid/answerScope.ts"
+      - "src/hoid/answerDisplayProjection.ts"
+      - "src/hoid/claimEpistemicKind.ts"
+      - "src/hoid/narrativeComposition.ts"
+      - "src/hoid/conversationHistoryPolicy.ts"
+      - "src/hoid/sha256.ts"
+      - "src/hoid/trustedScreenIntegration.test.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN387_CONVERSATION_TURN_ENVELOPE.md"
+      - ".github/workflows/hoid-run387-conversation-turn-envelope.yml"
+  push:
+    branches:
+      - "feat/hoid-ia-core-run387"
+    paths:
+      - "src/hoid/conversationTurnEnvelope.ts"
+      - "src/hoid/conversationTurnEnvelope.test.ts"
+      - "src/hoid/narrativeAnswerEnvelope.ts"
+      - "src/hoid/narrativeAnswerEnvelope.test.ts"
+      - "src/hoid/investigationContextPresentation.ts"
+      - "src/hoid/investigationContextPresentation.test.ts"
+      - "src/hoid/investigationContextConversation.ts"
+      - "src/hoid/investigationContextConversation.test.ts"
+      - "src/hoid/investigationSession.ts"
+      - "src/hoid/investigationIdentity.ts"
+      - "src/hoid/knowledgeGraph.ts"
+      - "src/hoid/bibliography.ts"
+      - "src/hoid/readingManifest.ts"
+      - "src/hoid/answerScope.ts"
+      - "src/hoid/answerDisplayProjection.ts"
+      - "src/hoid/claimEpistemicKind.ts"
+      - "src/hoid/narrativeComposition.ts"
+      - "src/hoid/conversationHistoryPolicy.ts"
+      - "src/hoid/sha256.ts"
+      - "src/hoid/trustedScreenIntegration.test.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN387_CONVERSATION_TURN_ENVELOPE.md"
+      - ".github/workflows/hoid-run387-conversation-turn-envelope.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  conversation-turn-envelope:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run turn, answer, context and screen integration tests
+        run: >-
+          npx vitest run
+          src/hoid/conversationTurnEnvelope.test.ts
+          src/hoid/narrativeAnswerEnvelope.test.ts
+          src/hoid/investigationContextPresentation.test.ts
+          src/hoid/investigationContextConversation.test.ts
+          src/hoid/trustedScreenIntegration.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          --esModuleInterop
+          --jsx react-native
+          src/hoid/conversationTurnEnvelope.ts
+          src/hoid/conversationTurnEnvelope.test.ts
+          src/hoid/narrativeAnswerEnvelope.ts
+          src/hoid/narrativeAnswerEnvelope.test.ts
+          src/hoid/investigationContextPresentation.ts
+          src/hoid/investigationContextPresentation.test.ts
+          src/hoid/investigationContextConversation.ts
+          src/hoid/investigationContextConversation.test.ts
+          src/hoid/investigationSession.ts
+          src/hoid/investigationIdentity.ts
+          src/hoid/knowledgeGraph.ts
+          src/hoid/bibliography.ts
+          src/hoid/readingManifest.ts
+          src/hoid/answerScope.ts
+          src/hoid/answerDisplayProjection.ts
+          src/hoid/claimEpistemicKind.ts
+          src/hoid/narrativeComposition.ts
+          src/hoid/conversationHistoryPolicy.ts
+          src/hoid/sha256.ts
+          src/hoid/trustedScreenIntegration.test.ts
+          src/screens/HoidScreen.tsx

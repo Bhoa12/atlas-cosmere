@@ -6,6 +6,7 @@ import { getHoidReadingManifest } from "./readingManifest";
 import {
   createHoidNarrativeAbstentionEnvelope,
   createHoidNarrativeAnswerEnvelope,
+  isHoidNarrativeAnswerEnvelope,
   resolveHoidNarrativeDomain,
 } from "./narrativeAnswerEnvelope";
 
@@ -102,6 +103,8 @@ describe("Hoid narrative answer envelope", () => {
     const envelope = createHoidNarrativeAnswerEnvelope(validInput());
     expect(envelope).not.toBeNull();
     expect(envelope?.status).toBe("ready");
+    expect(isHoidNarrativeAnswerEnvelope(envelope)).toBe(true);
+    expect(isHoidNarrativeAnswerEnvelope(JSON.parse(JSON.stringify(envelope)))).toBe(false);
     expect(envelope?.progressScope).toEqual(progressScope);
     expect(envelope?.bookScope).toEqual(bookScope);
     expect(envelope?.citations[0]).toEqual(firstCitation);

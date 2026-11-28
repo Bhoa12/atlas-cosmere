@@ -48,6 +48,11 @@ describe("Hoid screen trusted presentation wiring", () => {
     expect(screen).toContain("createHoidNarrativeAnswerEnvelope({");
     expect(screen).toContain("answerEnvelope");
     expect(screen).toContain("if (!answerEnvelope && hasAnyProvenance)");
+    expect(screen).toContain("createHoidConversationTurnEnvelope({");
+    expect(screen).toContain("turnEnvelope");
+    expect(screen).not.toContain("item.answerEnvelope");
+    expect(screen).not.toContain("item.contextLinks");
+    expect(screen).not.toContain("item.preguntasSugeridas");
     expect(screen).not.toContain("item.segmentos");
     expect(screen).not.toContain("item.citas");
     expect(screen).not.toContain("item.evidenciaTransversal");

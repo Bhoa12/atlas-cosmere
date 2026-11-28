@@ -1,0 +1,127 @@
+name: Hoid Run 388 — progress-bound conversation continuity
+
+on:
+  pull_request:
+    paths:
+      - "src/hoid/conversationContinuitySnapshot.ts"
+      - "src/hoid/conversationContinuitySnapshot.test.ts"
+      - "src/hoid/conversationContinuityScreenIntegration.test.ts"
+      - "src/hoid/recommendationEnvelope.ts"
+      - "src/hoid/recommendationEnvelope.test.ts"
+      - "src/hoid/recommendationDisplayProjection.ts"
+      - "src/hoid/conversationTurnEnvelope.ts"
+      - "src/hoid/conversationTurnEnvelope.test.ts"
+      - "src/hoid/narrativeAnswerEnvelope.ts"
+      - "src/hoid/investigationContextPresentation.ts"
+      - "src/hoid/investigationContextConversation.ts"
+      - "src/hoid/investigationSession.ts"
+      - "src/hoid/investigationIdentity.ts"
+      - "src/hoid/knowledgeGraph.ts"
+      - "src/hoid/bibliography.ts"
+      - "src/hoid/readingManifest.ts"
+      - "src/hoid/answerScope.ts"
+      - "src/hoid/answerDisplayProjection.ts"
+      - "src/hoid/claimEpistemicKind.ts"
+      - "src/hoid/narrativeComposition.ts"
+      - "src/hoid/conversationHistoryPolicy.ts"
+      - "src/hoid/sha256.ts"
+      - "src/hoid/topicTaxonomy.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/trustedScreenIntegration.test.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN388_CONVERSATION_CONTINUITY_SNAPSHOT.md"
+      - ".github/workflows/hoid-run388-conversation-continuity.yml"
+  push:
+    branches:
+      - "feat/hoid-ia-core-run388"
+    paths:
+      - "src/hoid/conversationContinuitySnapshot.ts"
+      - "src/hoid/conversationContinuitySnapshot.test.ts"
+      - "src/hoid/conversationContinuityScreenIntegration.test.ts"
+      - "src/hoid/recommendationEnvelope.ts"
+      - "src/hoid/recommendationEnvelope.test.ts"
+      - "src/hoid/recommendationDisplayProjection.ts"
+      - "src/hoid/conversationTurnEnvelope.ts"
+      - "src/hoid/conversationTurnEnvelope.test.ts"
+      - "src/hoid/narrativeAnswerEnvelope.ts"
+      - "src/hoid/investigationContextPresentation.ts"
+      - "src/hoid/investigationContextConversation.ts"
+      - "src/hoid/investigationSession.ts"
+      - "src/hoid/investigationIdentity.ts"
+      - "src/hoid/knowledgeGraph.ts"
+      - "src/hoid/bibliography.ts"
+      - "src/hoid/readingManifest.ts"
+      - "src/hoid/answerScope.ts"
+      - "src/hoid/answerDisplayProjection.ts"
+      - "src/hoid/claimEpistemicKind.ts"
+      - "src/hoid/narrativeComposition.ts"
+      - "src/hoid/conversationHistoryPolicy.ts"
+      - "src/hoid/sha256.ts"
+      - "src/hoid/topicTaxonomy.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/trustedScreenIntegration.test.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN388_CONVERSATION_CONTINUITY_SNAPSHOT.md"
+      - ".github/workflows/hoid-run388-conversation-continuity.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  continuity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run continuity, recommendation and turn regressions
+        run: >-
+          npx vitest run
+          src/hoid/conversationContinuitySnapshot.test.ts
+          src/hoid/conversationContinuityScreenIntegration.test.ts
+          src/hoid/conversationTurnEnvelope.test.ts
+          src/hoid/recommendationEnvelope.test.ts
+          src/hoid/trustedScreenIntegration.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          --esModuleInterop
+          --jsx react-native
+          src/hoid/conversationContinuitySnapshot.ts
+          src/hoid/conversationContinuitySnapshot.test.ts
+          src/hoid/conversationContinuityScreenIntegration.test.ts
+          src/hoid/recommendationEnvelope.ts
+          src/hoid/recommendationEnvelope.test.ts
+          src/hoid/recommendationDisplayProjection.ts
+          src/hoid/conversationTurnEnvelope.ts
+          src/hoid/conversationTurnEnvelope.test.ts
+          src/hoid/narrativeAnswerEnvelope.ts
+          src/hoid/narrativeAnswerEnvelope.test.ts
+          src/hoid/investigationContextPresentation.ts
+          src/hoid/investigationContextPresentation.test.ts
+          src/hoid/investigationContextConversation.ts
+          src/hoid/investigationContextConversation.test.ts
+          src/hoid/investigationSession.ts
+          src/hoid/investigationIdentity.ts
+          src/hoid/knowledgeGraph.ts
+          src/hoid/bibliography.ts
+          src/hoid/readingManifest.ts
+          src/hoid/answerScope.ts
+          src/hoid/answerDisplayProjection.ts
+          src/hoid/claimEpistemicKind.ts
+          src/hoid/narrativeComposition.ts
+          src/hoid/conversationHistoryPolicy.ts
+          src/hoid/sha256.ts
+          src/hoid/topicTaxonomy.ts
+          src/hoid/curatedPathRecommendationDisplayProjection.ts
+          src/hoid/trustedScreenIntegration.test.ts
+          src/screens/HoidScreen.tsx

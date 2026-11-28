@@ -29,7 +29,7 @@ function createFakeDatabase() {
       if (!source.includes("SELECT schema_version, generation, payload")) {
         throw new Error("Unexpected query");
       }
-      return row === null ? null : ({ ...row } as T);
+      return row === null ? null : ({ ...row } as unknown as T);
     },
     async runAsync(source, ...params) {
       if (source.includes("INSERT INTO hoid_conversation_recovery_v1")) {

@@ -439,7 +439,9 @@ function canonicalStoreRead(value: unknown): StoreRead {
   const raw = exactRecord(value, ["generation", "payload"]);
   if (!raw || typeof raw.generation !== "number" ||
       !Number.isSafeInteger(raw.generation) || raw.generation < 0 ||
-      typeof raw.payload !== "string" || raw.payload.length > MAX_SERIALIZED_LENGTH) {
+      typeof raw.payload !== "string" ||
+      raw.payload.length > MAX_SERIALIZED_LENGTH ||
+      (raw.payload.length > 0 && raw.payload.length < 2)) {
     return Object.freeze({ status: "invalid" });
   }
   if (raw.payload === "") {

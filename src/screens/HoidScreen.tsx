@@ -154,6 +154,7 @@ import {
   type HoidResumeReadingRecommendationEnvelope,
   type HoidTopicInterestRecommendationEnvelope,
 } from '../hoid/recommendationEnvelope';
+import { createHoidConversationContinuitySnapshot } from '../hoid/conversationContinuitySnapshot';
 import {
   rankHoidCuratedPathRecommendationsForReader,
   getDefaultHoidReaderRecommendationPreferences,
@@ -2280,6 +2281,45 @@ export const HoidScreen: React.FC<{
     topicRecommendationBinding.fingerprint === liveProgressScope.fingerprint &&
     topicRecommendationBinding.selectionKey === selectedTopicIds.join('\n') &&
     topicRecommendationBinding.trustPort === trustedAnswerPort;
+  const latestVisibleTurn = [...visibleMessages].reverse().find(
+    message => message.emisor === 'hoid' && message.turnEnvelope !== undefined,
+  )?.turnEnvelope;
+  const continuityRecommendationCandidates = [
+    ...(recommendationsAreCurrent && recommendationPresentation
+      ? [recommendationPresentation]
+      : []),
+    ...(topicRecommendationsAreCurrent && topicRecommendations
+      ? [topicRecommendations]
+      : []),
+    ...(curatedPathProjection !== null &&
+        liveProgressScope !== null &&
+        curatedPathProjection.progressScope.revision === liveProgressScope.revision &&
+        curatedPathProjection.progressScope.fingerprint === liveProgressScope.fingerprint
+      ? [curatedPathProjection]
+      : []),
+  ];
+  // This ephemeral snapshot is the shared render gate; it is never persisted.
+  const conversationContinuitySnapshot = liveProgressScope
+    ? createHoidConversationContinuitySnapshot({
+        progressScope: liveProgressScope,
+        ...(latestVisibleTurn ? { turn: latestVisibleTurn } : {}),
+        ...(continuityRecommendationCandidates.length > 0
+          ? { recommendations: continuityRecommendationCandidates }
+          : {}),
+      })
+    : null;
+  const resumeRecommendationInContinuity =
+    conversationContinuitySnapshot?.recommendations?.some(
+      recommendation => recommendation === recommendationPresentation,
+    ) ?? false;
+  const topicRecommendationInContinuity =
+    conversationContinuitySnapshot?.recommendations?.some(
+      recommendation => recommendation === topicRecommendations,
+    ) ?? false;
+  const curatedPathInContinuity =
+    conversationContinuitySnapshot?.recommendations?.some(
+      recommendation => recommendation === curatedPathProjection,
+    ) ?? false;
   const activeConversationScopeBinding = conversationScopeBindingRef.current;
 
   return (
@@ -2458,7 +2498,7 @@ export const HoidScreen: React.FC<{
             <Text style={styles.readerCancelButtonText}>Cancelar apertura</Text>
           </TouchableOpacity>
         )}
-        {recommendationsAreCurrent && recommendationPresentation?.display.status === 'selection-required' && (
+        {resumeRecommendationInContinuity && recommendationPresentation?.display.status === 'selection-required' && (
           <View style={styles.recommendationSelection}>
             <Text style={styles.recommendationItemText}>{recommendationPresentation.display.heading}</Text>
             <Text style={styles.recommendationItemMeta}>{recommendationPresentation.display.detail}</Text>
@@ -2479,7 +2519,7 @@ export const HoidScreen: React.FC<{
             ))}
           </View>
         )}
-        {recommendationsAreCurrent && recommendationPresentation?.display.status === 'ready' && recommendationPresentation.display.items.map(item => (
+        {resumeRecommendationInContinuity && recommendationPresentation?.display.status === 'ready' && recommendationPresentation.display.items.map(item => (
           <View key={item.sourceId} style={styles.recommendationItem}>
             <Text style={styles.recommendationItemText}>{item.heading}</Text>
             <Text style={styles.recommendationItemMeta}>{item.detail}</Text>
@@ -2565,12 +2605,12 @@ export const HoidScreen: React.FC<{
             </TouchableOpacity>
           </View>
         )}
-        {curatedPathProjection?.status === 'withheld' && (
+        {curatedPathInContinuity && curatedPathProjection?.status === 'withheld' && (
           <Text style={styles.recommendationNote}>
             {curatedPathProjection.text}
           </Text>
         )}
-        {curatedPathIsCurrent &&
+        {curatedPathInContinuity &&
           rankedCuratedPathProjection?.status === 'ready' &&
           rankedCuratedPathProjection.items.map(item => (
             <View key={item.key} style={styles.curatedPathItem}>
@@ -2582,7 +2622,7 @@ export const HoidScreen: React.FC<{
               </Text>
             </View>
           ))}
-        {curatedPathIsCurrent &&
+        {curatedPathInContinuity &&
           rankedCuratedPathProjection?.status === 'withheld' && (
             <Text style={styles.recommendationMessage}>
               No se han podido aplicar las preferencias. Se han ocultado las recomendaciones de esta vista.
@@ -2722,7 +2762,7 @@ export const HoidScreen: React.FC<{
         {topicRecommendationMessage.length > 0 && (
           <Text style={styles.recommendationMessage}>{topicRecommendationMessage}</Text>
         )}
-        {topicRecommendationsAreCurrent && topicRecommendations?.status === 'ready' && topicRecommendations.display.map(item => (
+        {topicRecommendationInContinuity && topicRecommendations?.status === 'ready' && topicRecommendations.display.map(item => (
           <View key={item.sourceId} style={styles.topicRecommendationItem}>
             <Text style={styles.recommendationItemText}>{item.title}</Text>
             {item.matches.map(match => (

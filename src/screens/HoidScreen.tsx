@@ -54,9 +54,11 @@ import {
 import {
   createProductionHoidInvestigationContextConversationAdapter,
 } from '../hoid/investigationContextConversation';
-import type {
-  HoidPresentedInvestigationContextLink,
-} from '../hoid/investigationContextPresentation';
+import type { HoidInvestigationContextReadyPresentation } from '../hoid/investigationContextPresentation';
+import {
+  createHoidConversationTurnEnvelope,
+  type HoidConversationTurnEnvelope,
+} from '../hoid/conversationTurnEnvelope';
 import {
   type HoidDisplayCitation,
   type HoidDisplayCrossBookEvidenceSummary,
@@ -183,9 +185,7 @@ interface Mensaje {
   texto: string;
   kind?: typeof HOID_STATIC_GREETING_KIND;
   progressScope?: HoidConversationProgressScope;
-  answerEnvelope?: HoidNarrativeAnswerEnvelope;
-  preguntasSugeridas?: readonly HoidCharacterInvestigationSuggestion[];
-  contextLinks?: readonly HoidPresentedInvestigationContextLink[];
+  turnEnvelope?: HoidConversationTurnEnvelope;
 }
 
 function formatHoidCitationLocation(
@@ -843,7 +843,7 @@ export const HoidScreen: React.FC<{
       let formato: HoidNarrativeLayout | undefined;
       let evidenciaTransversal: HoidDisplayCrossBookEvidenceSummary | undefined;
       let preguntasSugeridas: readonly HoidCharacterInvestigationSuggestion[] | undefined;
-      let contextLinks: readonly HoidPresentedInvestigationContextLink[] | undefined;
+      let investigationContextPresentation: HoidInvestigationContextReadyPresentation | undefined;
       // Even neutral fallback text is scoped to the request snapshot. Stale
       // results and cancelled work explicitly clear this scope below.
       let responseScope: HoidConversationProgressScope | null = requestScope;
@@ -1612,7 +1612,7 @@ export const HoidScreen: React.FC<{
             bookScope: investigationBookScope,
           });
           if (contextPresentation.status === 'ready' && contextPresentation.links.length > 0) {
-            contextLinks = contextPresentation.links;
+            investigationContextPresentation = contextPresentation;
           }
         }
       }
@@ -1655,10 +1655,37 @@ export const HoidScreen: React.FC<{
         formato = undefined;
         evidenciaTransversal = undefined;
         preguntasSugeridas = undefined;
-        contextLinks = undefined;
+        investigationContextPresentation = undefined;
         conversationContextRef.current = null;
         typedConversationContextRef.current = null;
         conversationScopeBindingRef.current = null;
+      }
+
+      let turnEnvelope: HoidConversationTurnEnvelope | undefined;
+      if (answerEnvelope) {
+        turnEnvelope = createHoidConversationTurnEnvelope({
+          answer: answerEnvelope,
+          ...(preguntasSugeridas && preguntasSugeridas.length > 0
+            ? { followUpQuestions: preguntasSugeridas }
+            : {}),
+          ...(investigationContextPresentation
+            ? { investigationContext: investigationContextPresentation }
+            : {}),
+        }) ?? undefined;
+        if (!turnEnvelope) {
+          respuesta = 'No puedo validar la coherencia de procedencia, progreso y contexto de esta respuesta. He descartado el turno completo.';
+          responseScope = requestScope;
+          answerEnvelope = undefined;
+          citas = undefined;
+          segmentos = undefined;
+          formato = undefined;
+          evidenciaTransversal = undefined;
+          preguntasSugeridas = undefined;
+          investigationContextPresentation = undefined;
+          conversationContextRef.current = null;
+          typedConversationContextRef.current = null;
+          conversationScopeBindingRef.current = null;
+        }
       }
 
       setMensajes(prev => [...prev, {
@@ -1666,9 +1693,7 @@ export const HoidScreen: React.FC<{
         emisor: 'hoid',
         texto: respuesta,
         ...(responseScope ? { progressScope: responseScope } : {}),
-        ...(answerEnvelope ? { answerEnvelope } : {}),
-        ...(preguntasSugeridas && preguntasSugeridas.length > 0 ? { preguntasSugeridas } : {}),
-        ...(contextLinks && contextLinks.length > 0 ? { contextLinks } : {}),
+        ...(turnEnvelope ? { turnEnvelope } : {}),
       }]);
     } catch {
       if (!conversationTurnSession.isCurrent(ticket)) return;
@@ -2724,40 +2749,40 @@ export const HoidScreen: React.FC<{
         renderItem={({ item }) => (
           <View style={[styles.bubble, item.emisor === 'usuario' ? styles.userBubble : styles.hoidBubble]}>
             <Text style={styles.bubbleAuthor}>{item.emisor === 'usuario' ? 'TÚ' : 'HOID'}</Text>
-            {item.answerEnvelope?.crossBookEvidence && (
+            {item.turnEnvelope?.answer.crossBookEvidence && (
               <View style={styles.citationBlock}>
                 <Text style={styles.citationHeading}>
-                  EVIDENCIA TRANSVERSAL · {item.answerEnvelope.crossBookEvidence.workCount} OBRAS
+                  EVIDENCIA TRANSVERSAL · {item.turnEnvelope?.answer.crossBookEvidence.workCount} OBRAS
                 </Text>
-                {item.answerEnvelope.crossBookEvidence.works.map(work => (
+                {item.turnEnvelope?.answer.crossBookEvidence.works.map(work => (
                   <Text key={work.sourceBookId} style={styles.citationText}>
                     {work.title} · capítulos {work.chapters.join(', ')}
                   </Text>
                 ))}
               </View>
             )}
-            {item.answerEnvelope?.segments && item.answerEnvelope.layout ? (
+            {item.turnEnvelope?.answer.segments && item.turnEnvelope?.answer.layout ? (
               <View>
-                {item.answerEnvelope.segments.map((segmento, index) => (
+                {item.turnEnvelope?.answer.segments.map((segmento, index) => (
                   <View key={segmento.claimId} style={styles.provenanceSegment}>
-                    {item.answerEnvelope?.layout === 'grouped' && index % 3 === 0 && (
+                    {item.turnEnvelope?.answer.layout === 'grouped' && index % 3 === 0 && (
                       <Text style={styles.provenanceHeading}>Bloque {Math.floor(index / 3) + 1}</Text>
                     )}
                     {segmento.epistemicLabel && (
                       <Text style={styles.recommendationItemMeta}>{segmento.epistemicLabel}</Text>
                     )}
                     <Text style={styles.bubbleText}>
-                      {item.answerEnvelope?.layout === 'numbered' ? `${index + 1}. ` : item.answerEnvelope?.layout === 'grouped' ? '• ' : ''}
+                      {item.turnEnvelope?.answer.layout === 'numbered' ? `${index + 1}. ` : item.turnEnvelope?.answer.layout === 'grouped' ? '• ' : ''}
                       {segmento.text}
                     </Text>
                     <View style={styles.segmentCitationBlock}>
                       <Text style={styles.citationHeading}>
-                        {item.answerEnvelope?.crossBookEvidence
+                        {item.turnEnvelope?.answer.crossBookEvidence
                           ? 'OBRAS Y CAPÍTULOS DE ESTA AFIRMACIÓN'
                           : 'FUENTES DE ESTE SEGMENTO'}
                       </Text>
                       {(() => {
-                        const trace = item.answerEnvelope?.crossBookEvidence?.segments.find(
+                        const trace = item.turnEnvelope?.answer.crossBookEvidence?.segments.find(
                           entry => entry.claimId === segmento.claimId,
                         );
                         return trace
@@ -2776,12 +2801,12 @@ export const HoidScreen: React.FC<{
                   </View>
                 ))}
               </View>
-            ) : item.answerEnvelope ? (
+            ) : item.turnEnvelope?.answer ? (
               <View>
-                <Text style={styles.bubbleText}>{item.answerEnvelope.displayText}</Text>
+                <Text style={styles.bubbleText}>{item.turnEnvelope?.answer.displayText}</Text>
                 <View style={styles.segmentCitationBlock}>
                   <Text style={styles.citationHeading}>FUENTES DE LA RESPUESTA</Text>
-                  {item.answerEnvelope.citations.map((citation, index) => (
+                  {item.turnEnvelope?.answer.citations.map((citation, index) => (
                     <Text key={`${citation.sourceBookId}:${citation.chapterOrdinal}:${index}`} style={styles.citationText}>
                       {formatHoidCitationLocation(citation.title, citation.chapter, citation.chapterOrdinal, citation.chapterLabelAmbiguous)}
                     </Text>
@@ -2791,10 +2816,10 @@ export const HoidScreen: React.FC<{
             ) : (
               <Text style={styles.bubbleText}>{item.texto}</Text>
             )}
-            {item.preguntasSugeridas && item.preguntasSugeridas.length > 0 && (
+            {item.turnEnvelope?.followUpQuestions && item.turnEnvelope?.followUpQuestions.length > 0 && (
               <View style={styles.citationBlock}>
                 <Text style={styles.citationHeading}>PREGUNTAS DE SEGUIMIENTO DISPONIBLES</Text>
-                {item.preguntasSugeridas.map((suggestion, suggestionIndex) => (
+                {item.turnEnvelope?.followUpQuestions.map((suggestion, suggestionIndex) => (
                   <View key={suggestion.dimension + ':' + suggestionIndex} style={{ marginBottom: 10 }}>
                     <TouchableOpacity
                       accessibilityRole="button"
@@ -2833,10 +2858,10 @@ export const HoidScreen: React.FC<{
                 ))}
               </View>
             )}
-            {item.contextLinks && item.contextLinks.length > 0 && (
+            {item.turnEnvelope?.investigationContext?.links && item.turnEnvelope?.investigationContext?.links.length > 0 && (
               <View style={styles.citationBlock}>
                 <Text style={styles.citationHeading}>CONEXIONES ENTRE INVESTIGACIONES</Text>
-                {item.contextLinks.map((link, linkIndex) => {
+                {item.turnEnvelope?.investigationContext?.links.map((link, linkIndex) => {
                   const contextIsCurrent = item.progressScope !== undefined &&
                     liveProgressScope !== null &&
                     item.progressScope.revision === liveProgressScope.revision &&

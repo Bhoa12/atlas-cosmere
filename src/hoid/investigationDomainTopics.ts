@@ -62,16 +62,21 @@ const TOPICS_BY_DOMAIN: Readonly<
   ] as const),
 });
 
+/** One canonical domain guard shared by all investigation boundaries. */
+export function isHoidInvestigationDomain(
+  value: unknown,
+): value is HoidInvestigationDomain {
+  return typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(TOPICS_BY_DOMAIN, value);
+}
+
 /** One canonical taxonomy shared by the conversation envelope and session history. */
 export function isHoidInvestigationTopic(
   domain: unknown,
   topic: unknown,
 ): topic is HoidInvestigationTopic {
-  if (
-    typeof domain !== "string" ||
-    !Object.prototype.hasOwnProperty.call(TOPICS_BY_DOMAIN, domain)
-  ) return false;
-  return TOPICS_BY_DOMAIN[domain as HoidInvestigationDomain]
+  if (!isHoidInvestigationDomain(domain)) return false;
+  return TOPICS_BY_DOMAIN[domain]
     .includes(topic as HoidInvestigationTopic);
 }
 

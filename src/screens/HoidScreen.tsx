@@ -156,6 +156,11 @@ import {
 } from '../hoid/recommendationEnvelope';
 import { createHoidConversationContinuitySnapshot } from '../hoid/conversationContinuitySnapshot';
 import {
+  createHoidCuratedPathProjectionBinding,
+  isHoidCuratedPathProjectionBindingCurrent,
+  type HoidCuratedPathProjectionBinding,
+} from '../hoid/curatedPathProjectionBinding';
+import {
   rankHoidCuratedPathRecommendationsForReader,
   getDefaultHoidReaderRecommendationPreferences,
   type HoidReaderRecommendationPreferences,
@@ -500,6 +505,8 @@ export const HoidScreen: React.FC<{
   const [curatedPathProjection, setCuratedPathProjection] = useState<
     HoidCuratedPathRecommendationEnvelope | HoidRecommendationAbstentionEnvelope | null
   >(null);
+  // The trusted capability stays in a private WeakMap-backed binding, never in React state.
+  const curatedPathProjectionBindingRef = useRef<HoidCuratedPathProjectionBinding | null>(null);
   const [readerPreferences, setReaderPreferences] = useState<HoidReaderRecommendationPreferences>(
     getDefaultHoidReaderRecommendationPreferences(),
   );
@@ -507,6 +514,31 @@ export const HoidScreen: React.FC<{
   const [curatedPathMessage, setCuratedPathMessage] = useState('');
   const curatedPathAbortControllerRef = useRef<AbortController | null>(null);
   const curatedPathRequestGenerationRef = useRef(0);
+  const commitCuratedPathProjection = (
+    projection: HoidCuratedPathRecommendationEnvelope | HoidRecommendationAbstentionEnvelope | null,
+    port: HoidTrustedCuratedPathRecommendationScreenPort | null,
+    progressScope: HoidConversationProgressScope | null,
+    generation: number,
+  ): boolean => {
+    if (!projection || !port || !progressScope) {
+      curatedPathProjectionBindingRef.current = null;
+      setCuratedPathProjection(null);
+      return false;
+    }
+    const binding = createHoidCuratedPathProjectionBinding({
+      port,
+      progressScope,
+      generation,
+    });
+    if (!binding) {
+      curatedPathProjectionBindingRef.current = null;
+      setCuratedPathProjection(null);
+      return false;
+    }
+    curatedPathProjectionBindingRef.current = binding;
+    setCuratedPathProjection(projection);
+    return true;
+  };
   const handleReaderPortChange = useCallback((
     port: HoidRecommendationReaderPort | null,
     workId: string | null,
@@ -584,6 +616,7 @@ export const HoidScreen: React.FC<{
     curatedPathRequestGenerationRef.current += 1;
     curatedPathAbortControllerRef.current?.abort();
     curatedPathAbortControllerRef.current = null;
+    curatedPathProjectionBindingRef.current = null;
     setCuratedPathProjection(null);
     setCuratedPathLoading(false);
     setCuratedPathMessage('');
@@ -2128,6 +2161,7 @@ export const HoidScreen: React.FC<{
   const cargarItinerariosCurados = async () => {
     if (curatedPathLoading) return;
     if (!trustedCuratedPathRecommendationPort) {
+      curatedPathProjectionBindingRef.current = null;
       setCuratedPathProjection(null);
       setCuratedPathMessage(
         'Los itinerarios editoriales no están conectados. Hoid no inventará un orden de lectura.',
@@ -2135,6 +2169,7 @@ export const HoidScreen: React.FC<{
       return;
     }
     if (progresoPersistenciaEstado !== 'ready' || liveProgressScope === null) {
+      curatedPathProjectionBindingRef.current = null;
       setCuratedPathProjection(null);
       setCuratedPathMessage(
         'No se puede validar el progreso actual. Los itinerarios permanecen ocultos.',
@@ -2150,6 +2185,7 @@ export const HoidScreen: React.FC<{
     const controller = new AbortController();
     curatedPathAbortControllerRef.current = controller;
     const generation = ++curatedPathRequestGenerationRef.current;
+    curatedPathProjectionBindingRef.current = null;
     setCuratedPathLoading(true);
     setCuratedPathProjection(null);
     setCuratedPathMessage('');
@@ -2186,11 +2222,11 @@ export const HoidScreen: React.FC<{
         latestScope.revision !== requestScope.revision ||
         latestScope.fingerprint !== requestScope.fingerprint
       ) {
-        setCuratedPathProjection(createHoidRecommendationAbstentionEnvelope({
+        commitCuratedPathProjection(createHoidRecommendationAbstentionEnvelope({
           kind: 'curated-path',
           progressScope: requestScope,
           reason: 'progress-changed',
-        }));
+        }), trustedCuratedPathRecommendationPort, requestScope, generation);
         setCuratedPathMessage('Tu progreso ha cambiado. Los itinerarios anteriores se han descartado.');
         return;
       }
@@ -2201,22 +2237,30 @@ export const HoidScreen: React.FC<{
           progressScope: requestScope,
         });
         if (!envelope) {
-          setCuratedPathProjection(createHoidRecommendationAbstentionEnvelope({
+          commitCuratedPathProjection(createHoidRecommendationAbstentionEnvelope({
             kind: 'curated-path',
             progressScope: requestScope,
             reason: 'invalid-projection',
-          }));
+          }), trustedCuratedPathRecommendationPort, requestScope, generation);
           setCuratedPathMessage('No se pudo validar la presentación firmada. No se mostrará ninguna ruta parcial.');
           return;
         }
-        setCuratedPathProjection(envelope);
+        if (!commitCuratedPathProjection(
+          envelope,
+          trustedCuratedPathRecommendationPort,
+          requestScope,
+          generation,
+        )) {
+          setCuratedPathMessage('No se pudo vincular la presentación a la capacidad editorial vigente.');
+          return;
+        }
         setCuratedPathMessage('Itinerarios revalidados. La elección de una obra sigue siendo manual.');
       } else {
-        setCuratedPathProjection(createHoidRecommendationAbstentionEnvelope({
+        commitCuratedPathProjection(createHoidRecommendationAbstentionEnvelope({
           kind: 'curated-path',
           progressScope: requestScope,
           reason: 'trust-unavailable',
-        }));
+        }), trustedCuratedPathRecommendationPort, requestScope, generation);
         setCuratedPathMessage('No hay un itinerario que pueda mostrarse con seguridad. No se ha abierto ninguna obra.');
       }
     } catch {
@@ -2224,11 +2268,11 @@ export const HoidScreen: React.FC<{
         controller.signal.aborted ||
         generation !== curatedPathRequestGenerationRef.current
       ) return;
-      setCuratedPathProjection(createHoidRecommendationAbstentionEnvelope({
+      commitCuratedPathProjection(createHoidRecommendationAbstentionEnvelope({
         kind: 'curated-path',
         progressScope: requestScope,
         reason: 'unavailable',
-      }));
+      }), trustedCuratedPathRecommendationPort, requestScope, generation);
       setCuratedPathMessage(
         'No se pudo verificar el catálogo editorial. Las recomendaciones permanecen ocultas.',
       );
@@ -2241,21 +2285,34 @@ export const HoidScreen: React.FC<{
   };
 
   const cancelarItinerariosCurados = () => {
-    curatedPathRequestGenerationRef.current += 1;
+    const generation = ++curatedPathRequestGenerationRef.current;
     curatedPathAbortControllerRef.current?.abort();
     curatedPathAbortControllerRef.current = null;
     setCuratedPathLoading(false);
-    setCuratedPathProjection(liveProgressScope
-      ? createHoidRecommendationAbstentionEnvelope({
-          kind: 'curated-path',
-          progressScope: liveProgressScope,
-          reason: 'cancelled',
-        })
-      : null);
+    commitCuratedPathProjection(
+      liveProgressScope
+        ? createHoidRecommendationAbstentionEnvelope({
+            kind: 'curated-path',
+            progressScope: liveProgressScope,
+            reason: 'cancelled',
+          })
+        : null,
+      trustedCuratedPathRecommendationPort,
+      liveProgressScope,
+      generation,
+    );
     setCuratedPathMessage('Consulta cancelada. No se ha modificado el progreso.');
   };
 
+  const curatedPathBindingIsCurrent = progresoPersistenciaEstado === 'ready' &&
+    isHoidCuratedPathProjectionBindingCurrent(
+      curatedPathProjectionBindingRef.current,
+      trustedCuratedPathRecommendationPort,
+      liveProgressScope,
+      curatedPathRequestGenerationRef.current,
+    );
   const curatedPathIsCurrent =
+    curatedPathBindingIsCurrent &&
     curatedPathProjection?.status === 'ready' &&
     curatedPathProjection.kind === 'curated-path' &&
     liveProgressScope !== null &&
@@ -2291,10 +2348,7 @@ export const HoidScreen: React.FC<{
     ...(topicRecommendationsAreCurrent && topicRecommendations
       ? [topicRecommendations]
       : []),
-    ...(curatedPathProjection !== null &&
-        liveProgressScope !== null &&
-        curatedPathProjection.progressScope.revision === liveProgressScope.revision &&
-        curatedPathProjection.progressScope.fingerprint === liveProgressScope.fingerprint
+    ...(curatedPathProjection !== null && curatedPathBindingIsCurrent
       ? [curatedPathProjection]
       : []),
   ];

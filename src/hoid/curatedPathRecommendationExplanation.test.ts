@@ -6,7 +6,11 @@ import {
 } from "./curatedReadingPathCatalogue";
 import { projectHoidCuratedPathRecommendationsForDisplay } from "./curatedPathRecommendationDisplayProjection";
 import { emptyHoidUnitProgressSnapshot } from "./unitProgressLedger";
-import { explainHoidCuratedPathRecommendationOutcome } from "./curatedPathRecommendationExplanation";
+import {
+  explainHoidCuratedPathRecommendationOutcome,
+  projectHoidCuratedPathRecommendationScreenOutcome,
+} from "./curatedPathRecommendationExplanation";
+import { getDefaultHoidReaderRecommendationPreferences } from "./readerRecommendationPreferences";
 
 const NOW = "2026-11-29T12:00:00.000Z";
 const REPOSITORY = "Bhoa12/atlas-cosmere";
@@ -287,5 +291,65 @@ describe("Hoid spoiler-safe curated recommendation explanations", () => {
     ]) {
       expect(serialized).not.toContain(forbidden);
     }
+  });
+});
+
+
+describe("Hoid trusted screen recommendation outcome", () => {
+  it("presents only the exact items from a branded projection after local ranking", async () => {
+    const { projection } = await makeTrustedReadyPair();
+    const outcome = projectHoidCuratedPathRecommendationScreenOutcome(
+      projection,
+      getDefaultHoidReaderRecommendationPreferences(),
+    );
+    expect(outcome.status).toBe("available");
+    if (outcome.status === "available") {
+      expect(outcome.message).toContain("elige manualmente");
+      expect(outcome.items).toHaveLength(1);
+      expect(outcome.items[0].workId).toBe("tfe");
+      expect(outcome.items[0].selection).toBe("manual-reader-selection-required");
+    }
+  });
+
+  it("withholds forged, serialized and structurally similar projections", async () => {
+    const { projection } = await makeTrustedReadyPair();
+    const forged = Object.freeze({
+      status: "ready",
+      items: Object.freeze([{
+        key: "forged",
+        pathTitle: "Forged route",
+        workId: "tfe",
+        workTitle: "El Imperio Final",
+        whyNow: "Untrusted rationale",
+        selection: "manual-reader-selection-required",
+        rationaleAuthority: "signed-editorial-catalogue",
+      }]),
+    });
+    const serialized = JSON.parse(JSON.stringify(projection));
+    const results = [
+      projectHoidCuratedPathRecommendationScreenOutcome(forged, getDefaultHoidReaderRecommendationPreferences()),
+      projectHoidCuratedPathRecommendationScreenOutcome(serialized, getDefaultHoidReaderRecommendationPreferences()),
+      projectHoidCuratedPathRecommendationScreenOutcome(null, getDefaultHoidReaderRecommendationPreferences()),
+    ];
+    expect(results.every(result => result.status === "unavailable")).toBe(true);
+    expect(results.every(result => result.message === results[0].message)).toBe(true);
+  });
+
+  it("does not claim availability when reader preferences fail validation", async () => {
+    const { projection } = await makeTrustedReadyPair();
+    const outcome = projectHoidCuratedPathRecommendationScreenOutcome(
+      projection,
+      Object.freeze({
+        schemaVersion: 1,
+        revision: 0,
+        priorityWorkIds: Object.freeze([]),
+        deprioritizedWorkIds: Object.freeze([]),
+        maxItems: 2,
+      }),
+    );
+    expect(outcome).toEqual({
+      status: "unavailable",
+      message: "No puedo verificar una recomendación segura en este momento. No mostraré una ruta hasta comprobar de nuevo las evidencias y tu progreso.",
+    });
   });
 });

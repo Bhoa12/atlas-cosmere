@@ -318,6 +318,17 @@ describe("Hoid provider-neutral selector adapter", () => {
       selectionBudget: budget,
       reading: [{ bookId: "tfe", chapter: 4 }],
     });
+    const c1Control = createHoidClaimSelectionRequest({
+      question: "Pregunta sintética.",
+      intent: "explain",
+      candidates: [{
+        id: "claim.alpha",
+        text: "Texto\u0085oculto.",
+        evidenceIds: ["evidence.alpha"],
+      }],
+      selectionBudget: budget,
+      reading: [{ bookId: "tfe", chapter: 4 }],
+    });
     const decomposedQuestion = createHoidClaimSelectionRequest({
       question: "Cafe\u0301?",
       intent: "explain",
@@ -334,10 +345,13 @@ describe("Hoid provider-neutral selector adapter", () => {
 
     expect(inspectHoidProviderSelectionSnapshot(decomposed)).toBe("candidate-values");
     expect(inspectHoidProviderSelectionSnapshot(bidi)).toBe("candidate-values");
+    expect(inspectHoidProviderSelectionSnapshot(c1Control)).toBe("candidate-values");
     expect(inspectHoidProviderSelectionSnapshot(decomposedQuestion)).toBe("request-fields");
     await expect(adapter.selectClaims(decomposed, invocationContext(new AbortController().signal)))
       .rejects.toThrow("candidate-values");
     await expect(adapter.selectClaims(bidi, invocationContext(new AbortController().signal)))
+      .rejects.toThrow("candidate-values");
+    await expect(adapter.selectClaims(c1Control, invocationContext(new AbortController().signal)))
       .rejects.toThrow("candidate-values");
     await expect(adapter.selectClaims(decomposedQuestion, invocationContext(new AbortController().signal)))
       .rejects.toThrow("request-fields");

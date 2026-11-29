@@ -263,29 +263,32 @@ describe("Hoid cryptographic editorial review trust", () => {
       status: "revoked",
       revokedAt: "2026-11-10T00:00:00.000Z",
     });
-    expect((await verifyHoidApprovedClaimReviewSignature(
+    const revokedResult = await verifyHoidApprovedClaimReviewSignature(
       claim, knowledge, context, createClaimSignature(revoked), revoked,
       rootKey, createFakeVerifier(), now,
       3,
-    )).reason).toBe("key-revoked");
+    );
+    expect(revokedResult).toEqual({ status: "invalid", reason: "key-revoked" });
 
     const expired = createRegistry({
       validUntil: "2026-11-18T00:00:00.000Z",
     });
-    expect((await verifyHoidApprovedClaimReviewSignature(
+    const expiredResult = await verifyHoidApprovedClaimReviewSignature(
       claim, knowledge, context, createClaimSignature(expired), expired,
       rootKey, createFakeVerifier(), now,
       3,
-    )).reason).toBe("key-not-current");
+    );
+    expect(expiredResult).toEqual({ status: "invalid", reason: "key-not-current" });
 
     const otherRepository = createRegistry({
       allowedRepositoryFullNames: Object.freeze(["other/repository"]),
     });
-    expect((await verifyHoidApprovedClaimReviewSignature(
+    const repositoryResult = await verifyHoidApprovedClaimReviewSignature(
       claim, knowledge, context, createClaimSignature(otherRepository), otherRepository,
       rootKey, createFakeVerifier(), now,
       3,
-    )).reason).toBe("repository-not-authorized");
+    );
+    expect(repositoryResult).toEqual({ status: "invalid", reason: "repository-not-authorized" });
   });
 
   it("rejects a claim changed after its source-bound SHA-256 attestation", async () => {

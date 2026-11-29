@@ -19,6 +19,8 @@ export type HoidEd25519VerificationRequest = Readonly<{
   publicKeyHex: string;
   message: string;
   signatureHex: string;
+  /** Optional cooperative cancellation signal supplied by the orchestration host. */
+  signal?: AbortSignal;
 }>;
 
 export type HoidEd25519VerificationPort = Readonly<{
@@ -97,6 +99,7 @@ export type HoidReviewerTrustRegistryVerification =
         | "invalid-minimum-revision"
         | "registry-signature-invalid"
         | "verifier-unavailable"
+        | "verification-aborted"
         | "cryptographic-verification-failed";
     }>;
 
@@ -131,6 +134,7 @@ export type HoidApprovedClaimSignatureVerification =
         | "repository-not-authorized"
         | "signature-invalid"
         | "verifier-unavailable"
+        | "verification-aborted"
         | "cryptographic-verification-failed";
     }>;
 
@@ -504,11 +508,14 @@ function verifierMethod(value: unknown): ((request: HoidEd25519VerificationReque
 async function verifySignature(
   verifier: (request: HoidEd25519VerificationRequest) => Promise<boolean>,
   request: HoidEd25519VerificationRequest,
-): Promise<"valid" | "invalid" | "error"> {
+): Promise<"valid" | "invalid" | "error" | "aborted"> {
+  if (request.signal?.aborted) return "aborted";
   try {
-    return await verifier(request) === true ? "valid" : "invalid";
+    const valid = await verifier(request);
+    if (request.signal?.aborted) return "aborted";
+    return valid === true ? "valid" : "invalid";
   } catch {
-    return "error";
+    return request.signal?.aborted ? "aborted" : "error";
   }
 }
 
@@ -524,7 +531,9 @@ export async function verifyHoidReviewerTrustRegistry(
   verifierInput: unknown,
   nowInput: unknown,
   minimumRevisionInput: unknown,
+  signal?: AbortSignal,
 ): Promise<HoidReviewerTrustRegistryVerification> {
+  if (signal?.aborted) return invalidRegistry("verification-aborted");
   const registry = canonicalRegistry(registryInput);
   if (!registry) return invalidRegistry("invalid-registry");
   const rootKey = canonicalRootKey(rootKeyInput);
@@ -555,7 +564,9 @@ export async function verifyHoidReviewerTrustRegistry(
     publicKeyHex: rootKey.publicKeyHex,
     message: registryPayload(registry),
     signatureHex: registry.rootSignature.signatureHex,
+    signal,
   });
+  if (outcome === "aborted") return invalidRegistry("verification-aborted");
   if (outcome === "error") return invalidRegistry("cryptographic-verification-failed");
   if (outcome !== "valid") return invalidRegistry("registry-signature-invalid");
 
@@ -583,7 +594,9 @@ export async function verifyHoidApprovedClaimReviewSignature(
   verifierInput: unknown,
   nowInput: unknown,
   minimumRegistryRevisionInput: unknown,
+  signal?: AbortSignal,
 ): Promise<HoidApprovedClaimSignatureVerification> {
+  if (signal?.aborted) return invalidClaimSignature("verification-aborted");
   const claimValidation = validateHoidApprovedClaimAttestation(claimInput, knowledgeInput);
   if (claimValidation.status !== "valid") return invalidClaimSignature("invalid-claim");
   const claim: HoidApprovedClaim = claimValidation.claim;
@@ -598,10 +611,13 @@ export async function verifyHoidApprovedClaimReviewSignature(
     verifierInput,
     nowInput,
     minimumRegistryRevisionInput,
+    signal,
   );
   if (registryValidation.status !== "verified") {
     return invalidClaimSignature(
-      registryValidation.reason === "verifier-unavailable"
+      registryValidation.reason === "verification-aborted"
+        ? "verification-aborted"
+        : registryValidation.reason === "verifier-unavailable"
         ? "verifier-unavailable"
         : registryValidation.reason === "cryptographic-verification-failed"
           ? "cryptographic-verification-failed"
@@ -647,7 +663,9 @@ export async function verifyHoidApprovedClaimReviewSignature(
     publicKeyHex: key.publicKeyHex,
     message,
     signatureHex: signature.signatureHex,
+    signal,
   });
+  if (outcome === "aborted") return invalidClaimSignature("verification-aborted");
   if (outcome === "error") return invalidClaimSignature("cryptographic-verification-failed");
   if (outcome !== "valid") return invalidClaimSignature("signature-invalid");
 
@@ -687,6 +705,7 @@ export function createHoidWebCryptoEd25519VerificationPort(
   return Object.freeze({
     async verify(request: HoidEd25519VerificationRequest): Promise<boolean> {
       if (
+        request.signal?.aborted ||
         !/^[a-f0-9]{64}$/.test(request.publicKeyHex) ||
         !/^[a-f0-9]{128}$/.test(request.signatureHex) ||
         typeof request.message !== "string"
@@ -699,12 +718,14 @@ export function createHoidWebCryptoEd25519VerificationPort(
           false,
           ["verify"],
         );
-        return await subtle.verify(
+        if (request.signal?.aborted) return false;
+        const valid = await subtle.verify(
           { name: "Ed25519" },
           publicKey,
           hexBytes(request.signatureHex),
           encodeUtf8(request.message),
         );
+        return !request.signal?.aborted && valid;
       } catch {
         return false;
       }
@@ -750,7 +771,8 @@ export type HoidReviewerBoundPayloadSignatureBatchVerification =
         | "repository-not-authorized"
         | "signature-invalid";
       index?: number;
-    }>;
+    }>
+  | Readonly<{ status: "aborted" }>;
 
 const BOUND_PAYLOAD_REQUEST_KEYS = Object.freeze([
   "repositoryFullName", "reviewerId", "reviewedAt", "keyId", "message", "signatureHex",
@@ -798,7 +820,9 @@ export async function verifyHoidReviewerBoundPayloadSignatures(
   verifierInput: unknown,
   nowInput: unknown,
   minimumRevisionInput: unknown,
+  signal?: AbortSignal,
 ): Promise<HoidReviewerBoundPayloadSignatureBatchVerification> {
+  if (signal?.aborted) return Object.freeze({ status: "aborted" });
   const rawRequests = denseValues(requestsInput, 2_048);
   if (!rawRequests || rawRequests.length === 0) {
     return Object.freeze({ status: "invalid", reason: "invalid-requests" });
@@ -843,7 +867,9 @@ export async function verifyHoidReviewerBoundPayloadSignatures(
     publicKeyHex: rootKey.publicKeyHex,
     message: registryPayload(registry),
     signatureHex: registry.rootSignature.signatureHex,
+    signal,
   });
+  if (rootOutcome === "aborted") return Object.freeze({ status: "aborted" });
   if (rootOutcome === "error") {
     return Object.freeze({ status: "invalid", reason: "cryptographic-verification-failed" });
   }
@@ -853,6 +879,7 @@ export async function verifyHoidReviewerBoundPayloadSignatures(
 
   const messageFingerprints: string[] = [];
   for (let index = 0; index < requests.length; index += 1) {
+    if (signal?.aborted) return Object.freeze({ status: "aborted" });
     const request = requests[index];
     const key = registry.keys.find(candidate => candidate.keyId === request.keyId);
     if (!key) return Object.freeze({ status: "invalid", reason: "key-not-found", index });
@@ -878,13 +905,16 @@ export async function verifyHoidReviewerBoundPayloadSignatures(
       publicKeyHex: key.publicKeyHex,
       message: request.message,
       signatureHex: request.signatureHex,
+      signal,
     });
+    if (outcome === "aborted") return Object.freeze({ status: "aborted" });
     if (outcome === "error") {
       return Object.freeze({ status: "invalid", reason: "cryptographic-verification-failed", index });
     }
     if (outcome !== "valid") {
       return Object.freeze({ status: "invalid", reason: "signature-invalid", index });
     }
+    if (signal?.aborted) return Object.freeze({ status: "aborted" });
     messageFingerprints.push(sha256Hex(request.message));
   }
 

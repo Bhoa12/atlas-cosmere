@@ -20,6 +20,7 @@ on:
     paths:
       - "src/hoid/readingScopeBoundarySnapshot.ts"
       - "src/hoid/readingScopeBoundarySnapshot.test.ts"
+      - "src/hoid/readingScopeBoundaryPanelIntegration.test.ts"
       - "src/components/HoidReadingScopeBoundaryPanel.tsx"
       - "src/components/HoidReadingCataloguePanel.tsx"
       - "src/hoid/readingCatalogueOverview.test.ts"

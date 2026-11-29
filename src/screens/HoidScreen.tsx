@@ -127,6 +127,7 @@ import { createHoidApprovedClaimAnswerPort } from '../hoid/topicApprovedClaimAns
 import { HoidEpubImportPanel } from '../components/HoidEpubImportPanel';
 import { HoidEpubEditorialSourceAccessPanel } from '../components/HoidEpubEditorialSourceAccessPanel';
 import { HoidSourceCoveragePanel } from '../components/HoidSourceCoveragePanel';
+import { HoidReadingCataloguePanel } from '../components/HoidReadingCataloguePanel';
 import { HoidEditorialSummaryReviewQueuePanel } from '../components/HoidEditorialSummaryReviewQueuePanel';
 import { HoidEditorialReviewWorkspacePanel } from '../components/HoidEditorialReviewWorkspacePanel';
 import {
@@ -2853,6 +2854,12 @@ export const HoidScreen: React.FC<{
               ? readingFocusResolution.focus.bookId
               : null
         }
+      />
+
+      <HoidReadingCataloguePanel
+        progressSnapshot={liveProgress}
+        progressScope={liveProgressScope}
+        progressAvailable={progresoPersistenciaEstado === 'ready'}
       />
 
       <HoidEditorialSummaryReviewQueuePanel

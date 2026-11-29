@@ -218,7 +218,7 @@ function canonicalPresentationSegments(
       const segmentEvidenceIds = canonicalIds(segment.evidenceIds, MAX_EVIDENCE);
       if (
         typeof claimId !== "string" || claimId !== claimIds[index] ||
-        !isHoidCanonicalNarrativeText(text, 4_000) || !segmentEvidenceIds
+        !isHoidCanonicalNarrativeText(text, 4_000, true) || !segmentEvidenceIds
       ) return null;
 
       const segmentCitations: HoidPresentedCitation[] = [];
@@ -307,7 +307,7 @@ export function presentHoidEvidenceAnswer(
   ) return withheld("invalid-answer");
 
   const text = authorized.text;
-  if (!isHoidCanonicalNarrativeText(text, MAX_TEXT_LENGTH)) {
+  if (!isHoidCanonicalNarrativeText(text, MAX_TEXT_LENGTH, true)) {
     return withheld("invalid-answer");
   }
 

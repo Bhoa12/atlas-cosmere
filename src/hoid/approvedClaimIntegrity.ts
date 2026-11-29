@@ -168,7 +168,7 @@ function canonicalCore(value: unknown): HoidApprovedClaimCore | null {
     id.length < 1 ||
     id.length > 128 ||
     !ID_PATTERN.test(id) ||
-    !isHoidCanonicalNarrativeText(text, MAX_TEXT) ||
+    !isHoidCanonicalNarrativeText(text, MAX_TEXT, true) ||
     typeof intent !== "string" ||
     !INTENTS.has(intent as HoidApprovedClaimIntent) ||
     !evidenceIds
@@ -329,7 +329,7 @@ function evidenceBinding(evidenceId: string, entryInput: unknown): EvidenceBindi
   if (provenance !== undefined && (typeof provenance !== "string" || !PROVENANCE.has(provenance))) {
     return Object.freeze({ status: "invalid", reason: "invalid-provenance" });
   }
-  if (!isHoidCanonicalNarrativeText(summary, MAX_TEXT)) {
+  if (!isHoidCanonicalNarrativeText(summary, MAX_TEXT, true)) {
     return Object.freeze({ status: "invalid", reason: "invalid-summary" });
   }
 

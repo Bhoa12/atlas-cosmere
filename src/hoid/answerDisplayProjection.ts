@@ -157,7 +157,7 @@ export function projectHoidCrossBookEvidenceForDisplay(
 export function projectHoidAnswerForDisplay(
   presentation: Extract<HoidAnswerPresentation, { status: "ready" }>,
 ): HoidAnswerDisplayProjection | null {
-  if (!isHoidCanonicalNarrativeText(presentation.text, 32_000)) return null;
+  if (!isHoidCanonicalNarrativeText(presentation.text, 32_000, true)) return null;
   const hasSegments = presentation.segments !== undefined;
   const hasLayout = presentation.layout !== undefined;
   if (hasSegments !== hasLayout) return null;
@@ -169,7 +169,7 @@ export function projectHoidAnswerForDisplay(
   if (presentation.segments) {
     const projectedSegments: HoidDisplaySegment[] = [];
     for (const segment of presentation.segments) {
-      if (!isHoidCanonicalNarrativeText(segment.text, 4_000)) return null;
+      if (!isHoidCanonicalNarrativeText(segment.text, 4_000, true)) return null;
       const segmentCitations = projectCitationList(segment.citations);
       if (!segmentCitations) return null;
       projectedSegments.push(Object.freeze({
@@ -370,7 +370,7 @@ export function projectHoidExactUnitAnswerForDisplay(
   ]);
   if (
     !answer ||
-    !isHoidCanonicalNarrativeText(answer.text, 32_000) ||
+    !isHoidCanonicalNarrativeText(answer.text, 32_000, true) ||
     (answer.layout !== "plain" && answer.layout !== "grouped")
   ) return null;
 
@@ -421,7 +421,7 @@ export function projectHoidExactUnitAnswerForDisplay(
     if (
       !segment ||
       segment.claimId !== claimIds[index] ||
-      !isHoidCanonicalNarrativeText(segment.text, 4_000)
+      !isHoidCanonicalNarrativeText(segment.text, 4_000, true)
     ) return null;
 
     const segmentEvidenceIds = exactIds(segment.evidenceIds, 1, 16);

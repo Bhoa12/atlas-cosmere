@@ -8,8 +8,14 @@ describe("Hoid canonical narrative text", () => {
   it("rejects decomposed Unicode instead of silently normalizing signed text", () => {
     expect(isHoidCanonicalNarrativeText("Cafe\u0301", 128)).toBe(false);
   });
+  it("allows only TAB/LF layout separators in reader-facing mode", () => {
+    expect(isHoidCanonicalNarrativeText("Línea uno\nLínea dos\t", 128, true)).toBe(true);
+    expect(isHoidCanonicalNarrativeText("Línea uno\nLínea dos", 128)).toBe(false);
+    expect(isHoidCanonicalNarrativeText("Texto\rcon retorno", 128, true)).toBe(false);
+  });
+
   it("rejects C0, C1 and invisible formatting controls", () => {
-    for (const value of ["Texto\u0007oculto","Texto\u0085oculto","Texto\u202eoculto","Texto\u2066oculto","Texto\u200doculto"]) {
+    for (const value of ["Texto\u0007oculto","Texto\u0085oculto","Texto\u202eoculto","Texto\u2066oculto","Texto\u200doculto","Texto\u034foculto"]) {
       expect(isHoidCanonicalNarrativeText(value, 128)).toBe(false);
     }
   });

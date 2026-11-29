@@ -201,7 +201,7 @@ function denseArray(
 }
 
 function safeText(value: unknown, maximum: number): value is string {
-  return isHoidCanonicalNarrativeText(value, maximum);
+  return isHoidCanonicalNarrativeText(value, maximum, true);
 }
 
 function canonicalDomain(value: unknown): HoidNarrativeDomain | null {

@@ -199,7 +199,7 @@ function canonicalCore(value: unknown): HoidExactApprovedClaimCore | null {
     id.length < 1 ||
     id.length > 128 ||
     !ID_PATTERN.test(id) ||
-    !isHoidCanonicalNarrativeText(text, MAX_TEXT) ||
+    !isHoidCanonicalNarrativeText(text, MAX_TEXT, true) ||
     typeof intent !== "string" ||
     !INTENTS.has(intent as HoidExactApprovedClaimIntent) ||
     !evidenceIds
@@ -261,7 +261,7 @@ function canonicalEvidence(value: unknown): HoidExactEvidenceRecord | null {
     !ID_PATTERN.test(record.id) ||
     !isHoidKnowledgeKind(record.kind) ||
     record.provenance !== "verified" ||
-    !isHoidCanonicalNarrativeText(record.summary, MAX_TEXT)
+    !isHoidCanonicalNarrativeText(record.summary, MAX_TEXT, true)
   ) return null;
   const aliases = canonicalAliases(record.aliases);
   if (!aliases) return null;

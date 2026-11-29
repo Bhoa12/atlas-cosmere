@@ -6,7 +6,9 @@ Use one provider-neutral text contract at the boundaries where editorial prose i
 
 ## Canonical text rule
 
-`isHoidCanonicalNarrativeText(value, maximum)` accepts text only when it is non-empty, within the caller's existing length budget, already trimmed, already Unicode NFC, and contains no Unicode General Category `Cc` or `Cf` characters (including C1 controls and bidirectional/invisible format controls).
+`isHoidCanonicalNarrativeText(value, maximum)` accepts text only when it is non-empty, within the caller's existing length budget, already trimmed, already Unicode NFC, and contains no Unicode General Category `Cc` or `Cf` characters by default; reader-facing mode permits only TAB/LF layout separators while continuing to reject C1 and formatting controls.
+
+Provider egress uses the strict default and rejects every Cc/Cf character. Editorial and reader-facing prose may opt into TAB/LF layout separators only; CR remains rejected. U+034F is also rejected because it is an invisible combining grapheme joiner.
 
 The helper never normalizes, strips, or rewrites input. A mismatch is rejected so claim hashes, review attestations and request fingerprints continue to identify exactly the text that was reviewed.
 

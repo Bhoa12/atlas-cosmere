@@ -290,7 +290,7 @@ function normalizeCore(value: unknown):
     return Object.freeze({ status: "invalid", reason: "invalid-shape" });
   }
   if (
-    !isHoidCanonicalNarrativeText(raw.statement, MAX_STATEMENT_LENGTH) ||
+    !isHoidCanonicalNarrativeText(raw.statement, MAX_STATEMENT_LENGTH, true) ||
     raw.statement.length < 20
   ) return Object.freeze({ status: "invalid", reason: "invalid-shape" });
 

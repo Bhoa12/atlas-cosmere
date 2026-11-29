@@ -262,7 +262,7 @@ function canonicalCore(value: unknown): ClaimCore | null {
 
   if (
     statement.length < 20 ||
-    !isHoidCanonicalNarrativeText(statement, MAX_CLAIM_LENGTH)
+    !isHoidCanonicalNarrativeText(statement, MAX_CLAIM_LENGTH, true)
   ) return null;
 
   const rawEvidence = canonicalArray(raw.evidence, 1, MAX_EVIDENCE);

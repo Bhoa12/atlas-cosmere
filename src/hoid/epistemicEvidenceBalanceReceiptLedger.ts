@@ -457,13 +457,17 @@ function noEffect(status: "conflict" | "unavailable" | "aborted"): HoidEvidenceB
   });
 }
 
+type ReviewSignatureWithMessage = HoidEvidenceBalanceReviewSignatureEnvelope & Readonly<{
+  message: string | null;
+}>;
+
 function buildRecord(
   sequence: number,
   previousDigest: string,
   context: HoidEvidenceBalanceReviewSignatureContext,
   verification: Extract<HoidAuthenticatedEvidenceBalanceReviewVerification, { status: "verified" }>,
   metadata: NonNullable<ReturnType<typeof getHoidEvidenceBalanceReviewSigningMetadata>>,
-  signatures: readonly HoidEvidenceBalanceReviewSignatureEnvelope[],
+  signatures: readonly ReviewSignatureWithMessage[],
   trustRegistry: HoidReviewerTrustRegistry,
   verifiedAt: string,
 ): HoidEvidenceBalanceReceiptRecord | null {
@@ -471,19 +475,11 @@ function buildRecord(
     .sort((left, right) => left.reviewerId.localeCompare(right.reviewerId))
     .map(signature => {
       const reviewer = metadata.reviewers.find(item => item.reviewerId === signature.reviewerId);
-      const message = buildHoidEvidenceBalanceReviewSigningMessage(
-        // The exact in-memory result is used by the caller to build messages.
-        // This placeholder is replaced by the caller's prebuilt messages.
-        null as unknown as HoidEvidenceBalanceReviewResult,
-        context,
-        signature.reviewerId,
-        signature.keyId,
-      );
-      return reviewer && message ? Object.freeze({
+      return reviewer && typeof signature.message === "string" ? Object.freeze({
         reviewerId: signature.reviewerId,
         keyId: signature.keyId,
         reviewedAt: reviewer.reviewedAt,
-        message,
+        message: signature.message,
         signatureHex: signature.signatureHex,
       }) : null;
     });
@@ -673,7 +669,7 @@ export async function appendHoidEvidenceBalanceReceipt(
     context,
     verification,
     metadata,
-    reviewerMessages as HoidEvidenceBalanceReviewSignatureEnvelope[],
+    reviewerMessages,
     trustRegistry,
     verifiedAt,
   );

@@ -5,7 +5,6 @@ import {
 } from "./investigationDomainTopics";
 import {
   isHoidTopicDimensionAllowed,
-  type HoidTopicDimensionId,
   type HoidTopicId,
 } from "./topicTaxonomy";
 
@@ -37,7 +36,7 @@ const DOMAIN_BY_TOPIC: Readonly<Partial<Record<HoidTopicId, HoidInvestigationDom
 export type HoidInvestigationTopicAssignmentDimension = Readonly<{
   domain: HoidInvestigationDomain;
   topicId: HoidTopicId;
-  dimensionId: HoidTopicDimensionId;
+  dimensionId: HoidConversationFollowUpDimension;
 }>;
 
 export type HoidInvestigationDimensionResolution = Readonly<{
@@ -57,7 +56,7 @@ export function resolveHoidInvestigationTopicAssignmentDimension(
 
   const domain = domainInput as HoidInvestigationDomain;
   const topicId = HOID_INVESTIGATION_TOPIC_BY_DOMAIN[domain];
-  const dimensionId = dimensionInput as HoidTopicDimensionId;
+  const dimensionId = dimensionInput;
   if (!isHoidTopicDimensionAllowed(topicId, dimensionId)) return null;
 
   return Object.freeze({ domain, topicId, dimensionId });
@@ -80,6 +79,6 @@ export function resolveHoidInvestigationDimensionForTopic(
 
   return Object.freeze({
     domain,
-    dimension: dimensionInput as HoidConversationFollowUpDimension,
+    dimension: dimensionInput,
   });
 }

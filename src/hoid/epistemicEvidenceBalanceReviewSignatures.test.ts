@@ -329,7 +329,7 @@ describe("Hoid authenticated epistemic evidence-balance receipts", () => {
       "reviewer-a",
       "reviewer-key-a",
     )).toBeNull();
-    expect(await verify(clone)).toMatchObject({
+    expect(await verify(clone, [])).toMatchObject({
       status: "invalid",
       reason: "review-not-signable",
     });

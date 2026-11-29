@@ -298,16 +298,66 @@ function canonicalReviewer(value: unknown): HoidEvidenceBalanceReceiptReviewer |
 
 function canonicalRegistry(value: unknown): HoidReviewerTrustRegistry | null {
   try {
-    if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
-    const raw = value as Record<string, unknown>;
-    if (raw.schemaVersion !== 1 || !Number.isSafeInteger(raw.revision) ||
+    const serialized = JSON.stringify(value);
+    if (typeof serialized !== "string" || serialized.length > 32_768) return null;
+    const copied: unknown = JSON.parse(serialized);
+    const raw = exactRecord(copied, new Set([
+      "schemaVersion", "revision", "issuedAt", "expiresAt", "keys", "rootSignature",
+    ]));
+    if (!raw || raw.schemaVersion !== 1 || !Number.isSafeInteger(raw.revision) ||
         (raw.revision as number) < 1 || !isoTimestamp(raw.issuedAt) ||
-        !isoTimestamp(raw.expiresAt) || !Array.isArray(raw.keys) ||
-        raw.rootSignature === null || typeof raw.rootSignature !== "object") return null;
-    const root = raw.rootSignature as Record<string, unknown>;
-    if (root.algorithm !== "Ed25519" || typeof root.keyId !== "string" ||
-        typeof root.signatureHex !== "string") return null;
-    return value as HoidReviewerTrustRegistry;
+        !isoTimestamp(raw.expiresAt)) return null;
+    const rawKeys = denseArray(raw.keys, 64);
+    if (!rawKeys || rawKeys.length === 0) return null;
+    const keys: HoidReviewerTrustRegistry["keys"][number][] = [];
+    const keyIds = new Set<string>();
+    const publicKeys = new Set<string>();
+    for (const item of rawKeys) {
+      const key = exactRecord(item, new Set([
+        "keyId", "reviewerId", "algorithm", "publicKeyHex", "status",
+        "validFrom", "validUntil", "revokedAt", "allowedRepositoryFullNames",
+      ]));
+      if (!key || typeof key.keyId !== "string" || !ID_PATTERN.test(key.keyId) ||
+          typeof key.reviewerId !== "string" || !ID_PATTERN.test(key.reviewerId) ||
+          key.algorithm !== "Ed25519" ||
+          typeof key.publicKeyHex !== "string" || !/^[a-f0-9]{64}$/u.test(key.publicKeyHex) ||
+          (key.status !== "active" && key.status !== "revoked") ||
+          !isoTimestamp(key.validFrom) || !isoTimestamp(key.validUntil) ||
+          !(key.revokedAt === null || isoTimestamp(key.revokedAt))) return null;
+      const repositories = denseArray(key.allowedRepositoryFullNames, 32);
+      if (!repositories || repositories.length === 0 ||
+          repositories.some(item => typeof item !== "string" || !REPOSITORY_PATTERN.test(item))) return null;
+      if (keyIds.has(key.keyId) || publicKeys.has(key.publicKeyHex)) return null;
+      keyIds.add(key.keyId);
+      publicKeys.add(key.publicKeyHex);
+      keys.push(Object.freeze({
+        keyId: key.keyId,
+        reviewerId: key.reviewerId,
+        algorithm: "Ed25519",
+        publicKeyHex: key.publicKeyHex,
+        status: key.status,
+        validFrom: key.validFrom,
+        validUntil: key.validUntil,
+        revokedAt: key.revokedAt as string | null,
+        allowedRepositoryFullNames: Object.freeze(repositories as string[]),
+      }));
+    }
+    const root = exactRecord(raw.rootSignature, new Set(["algorithm", "keyId", "signatureHex"]));
+    if (!root || root.algorithm !== "Ed25519" ||
+        typeof root.keyId !== "string" || !ID_PATTERN.test(root.keyId) ||
+        typeof root.signatureHex !== "string" || !/^[a-f0-9]{128}$/u.test(root.signatureHex)) return null;
+    return Object.freeze({
+      schemaVersion: 1,
+      revision: raw.revision as number,
+      issuedAt: raw.issuedAt,
+      expiresAt: raw.expiresAt,
+      keys: Object.freeze(keys),
+      rootSignature: Object.freeze({
+        algorithm: "Ed25519",
+        keyId: root.keyId,
+        signatureHex: root.signatureHex,
+      }),
+    });
   } catch {
     return null;
   }

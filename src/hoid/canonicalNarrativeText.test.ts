@@ -5,11 +5,15 @@ describe("Hoid canonical narrative text", () => {
   it("accepts trimmed NFC Spanish prose", () => {
     expect(isHoidCanonicalNarrativeText("Explicación del Cosmere: información verificada.", 128)).toBe(true);
   });
+  it("does not confuse ordinary letters or literal backslash sequences with control syntax", () => {
+    expect(isHoidCanonicalNarrativeText("La protección contextual mantiene el progreso y las referencias.", 128)).toBe(true);
+    expect(isHoidCanonicalNarrativeText("Texto literal \\t sin separador", 128, true)).toBe(true);
+  });
   it("rejects decomposed Unicode instead of silently normalizing signed text", () => {
     expect(isHoidCanonicalNarrativeText("Cafe\u0301", 128)).toBe(false);
   });
   it("allows only TAB/LF layout separators in reader-facing mode", () => {
-    expect(isHoidCanonicalNarrativeText("Línea uno\nLínea dos\t", 128, true)).toBe(true);
+    expect(isHoidCanonicalNarrativeText("Línea uno\nLínea\tdos", 128, true)).toBe(true);
     expect(isHoidCanonicalNarrativeText("Línea uno\nLínea dos", 128)).toBe(false);
     expect(isHoidCanonicalNarrativeText("Texto\rcon retorno", 128, true)).toBe(false);
   });

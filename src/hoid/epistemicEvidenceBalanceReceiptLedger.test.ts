@@ -417,17 +417,20 @@ describe("Hoid append-only authenticated evidence-balance receipt ledger", () =>
     expect(local.inspect().headSequence).toBe(0);
   });
 
-  it("does not append when the anchor digest differs at the same sequence", async () => {
+  it("does not append when the anchor digest differs at the current sequence", async () => {
     const balance = createBalance();
     const local = createMemoryStore();
     const anchor = createMemoryAnchor();
+    const deps = dependencies(local.store, anchor.anchor);
+    await appendHoidEvidenceBalanceReceipt(
+      balance, context, signaturesFor(balance), trustRegistry, now, 7, deps,
+    );
     anchor.set({ sequence: 1, digest: "c".repeat(64) });
     const result = await appendHoidEvidenceBalanceReceipt(
-      balance, context, signaturesFor(balance), trustRegistry, now, 7,
-      dependencies(local.store, anchor.anchor),
+      balance, context, signaturesFor(balance), trustRegistry, now, 7, deps,
     );
     expect(result).toMatchObject({ status: "invalid", reason: "anchor-mismatch" });
-    expect(local.inspect().headSequence).toBe(0);
+    expect(local.inspect().headSequence).toBe(1);
   });
 
   it("reports an anchor-pending commit and recovers the single unanchored tail after a crash", async () => {
@@ -471,7 +474,7 @@ describe("Hoid append-only authenticated evidence-balance receipt ledger", () =>
     expect(anchor.inspect()).toBeNull();
   });
 
-  it("rejects a multi-record anchor gap instead of silently anchoring an unknown history", async () => {
+  it("rejects an anchor ahead of an empty local ledger during reconciliation", async () => {
     const local = createMemoryStore();
     const anchor = createMemoryAnchor();
     anchor.set({ sequence: 1, digest: "a".repeat(64) });

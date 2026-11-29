@@ -311,8 +311,8 @@ export async function verifyHoidEvidenceBalanceReviewSignatures(
     signatures.push(signature);
   }
 
-  const expectedReviewerIds = metadata.reviewers.map(item => item.reviewerId).sort();
-  const actualReviewerIds = signatures.map(item => item.reviewerId).sort();
+  const expectedReviewerIds = metadata.reviewers.map(item => item.reviewerId).sort((left, right) => left.localeCompare(right));
+  const actualReviewerIds = signatures.map(item => item.reviewerId).sort((left, right) => left.localeCompare(right));
   const keyIds = signatures.map(item => item.keyId);
   if (
     new Set(actualReviewerIds).size !== 2 ||

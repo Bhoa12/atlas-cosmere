@@ -179,8 +179,8 @@ const MAX_RECORD_LENGTH = 65_536;
 const SHA_PATTERN = /^[a-f0-9]{64}$/u;
 const COMMIT_PATTERN = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/u;
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,126}$/u;
-const REPOSITORY_PATTERN = /^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/u;
-const REF_PATTERN = /^(?!.*\\.\\.)(?!.*\\/\\/)(?!.*\\/$)(?!.*\\.$)[A-Za-z0-9_./-]{1,255}$/u;
+const REPOSITORY_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
+const REF_PATTERN = /^(?!.*\.\.)(?!.*\/\/)(?!.*\/$)(?!.*\.$)[A-Za-z0-9_./-]{1,255}$/u;
 
 const RECORD_KEYS = new Set([
   "schemaVersion", "sequence", "previousDigest", "recordDigest", "context",

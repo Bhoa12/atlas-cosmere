@@ -74,6 +74,23 @@ describe("Hoid atomic editorial claim drafts", () => {
     expect(validateHoidEditorialClaimDraft(value).status).toBe("valid");
   });
 
+  it("accepts a theory as a separately classified pending editorial assertion", () => {
+    const result = createHoidEditorialClaimDraft({
+      id: "synthetic.theory-claim",
+      subjectId: "synthetic-subject",
+      subjectKind: "concept",
+      assertionKind: "theory",
+      intent: "explain",
+      statement: "Hipótesis editorial sintética pendiente de confirmación independiente.",
+      evidence: [evidence("twok")],
+    });
+    expect(result.status).toBe("valid");
+    if (result.status !== "valid") return;
+    expect(result.draft.assertionKind).toBe("theory");
+    expect(result.draft.review.status).toBe("pending-review");
+    expect(validateHoidEditorialClaimDraft(result.draft).status).toBe("valid");
+  });
+
   it("accepts phenomenon as a distinct atomic-claim subject kind", () => {
     const value = draft("synthetic.phenomenon-claim", [evidence("twok")], "phenomenon");
     expect(value.subjectKind).toBe("phenomenon");

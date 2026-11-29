@@ -28,6 +28,18 @@ const CLAIM_ID_PATTERN = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 const FINGERPRINT_PATTERN = /^[a-f0-9]{64}$/;
 const MAX_CLAIM_ID_LENGTH = 128;
 
+const TRUSTED_SELECTION_REQUESTS = new WeakSet<object>();
+
+/**
+ * True only for snapshots minted by this module's canonical request factory.
+ * Serialization, cloning and structural lookalikes deliberately lose this capability.
+ */
+export function isHoidClaimSelectionRequestSnapshot(
+  value: unknown,
+): value is HoidClaimSelectionRequest {
+  return value !== null && typeof value === "object" && TRUSTED_SELECTION_REQUESTS.has(value as object);
+}
+
 type CreateRequestInput = Readonly<{
   question: string;
   intent: HoidApprovedClaimIntent;
@@ -89,7 +101,7 @@ export function createHoidClaimSelectionRequest(
     })),
   }));
 
-  return Object.freeze({
+  const request: HoidClaimSelectionRequest = Object.freeze({
     schemaVersion: 1,
     requestFingerprint,
     question: input.question,
@@ -97,6 +109,8 @@ export function createHoidClaimSelectionRequest(
     candidates,
     selectionBudget,
   });
+  TRUSTED_SELECTION_REQUESTS.add(request);
+  return request;
 }
 
 export function createHoidClaimSelectionResponse(

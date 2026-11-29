@@ -167,7 +167,7 @@ describe("Hoid local reader recommendation preferences", () => {
   it("rejects unknown work identifiers", () => {
     expect(validateHoidReaderRecommendationPreferences(preferences({
       priorityWorkIds: ["unverified-work"],
-    })).toEqual({ status: "invalid", reason: "invalid-work" });
+    }))).toEqual({ status: "invalid", reason: "invalid-work" });
   });
 
   it("rejects a work assigned conflicting priority and deprioritization", () => {

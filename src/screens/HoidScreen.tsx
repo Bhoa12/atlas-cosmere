@@ -128,6 +128,7 @@ import { HoidEpubImportPanel } from '../components/HoidEpubImportPanel';
 import { HoidEpubEditorialSourceAccessPanel } from '../components/HoidEpubEditorialSourceAccessPanel';
 import { HoidSourceCoveragePanel } from '../components/HoidSourceCoveragePanel';
 import { HoidReadingCataloguePanel } from '../components/HoidReadingCataloguePanel';
+import { HoidReadingScopeBoundaryPanel } from '../components/HoidReadingScopeBoundaryPanel';
 import { HoidEditorialSummaryReviewQueuePanel } from '../components/HoidEditorialSummaryReviewQueuePanel';
 import { HoidEditorialReviewWorkspacePanel } from '../components/HoidEditorialReviewWorkspacePanel';
 import {
@@ -2845,6 +2846,13 @@ export const HoidScreen: React.FC<{
           </Text>
         )}
       </View>
+
+      <HoidReadingScopeBoundaryPanel
+        progressSnapshot={liveProgress}
+        progressAvailable={progresoPersistenciaEstado === 'ready'}
+        answerScopeMode={answerScopeMode}
+        answerScopeBookIds={answerScopeBookIds}
+      />
 
       <HoidSourceCoveragePanel
         selectedBookId={

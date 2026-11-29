@@ -25,7 +25,7 @@ Los temas preexistentes (investiture-system, organization, artifact, phenomenon,
 - `resolveHoidInvestigationTopicAssignmentDimension(domain, dimension)`: resuelve una dimensión de seguimiento a su tema editorial.
 - `resolveHoidInvestigationDimensionForTopic(topicId, dimensionId)`: resuelve una asignación editorial a su dominio conversacional.
 
-Ambas conversiones rechazan estados raíz (`overview`, `timeline`), dominios desconocidos, dimensiones cruzadas y temas editoriales no mapeados. La conversión es uno-a-uno para las cinco familias.
+Ambas conversiones rechazan estados raíz (`overview`, `timeline`), dominios desconocidos, dimensiones cruzadas y temas editoriales no mapeados. La conversión es uno-a-uno para las cinco familias. `conversationTurnEnvelope.ts` usa el puente al canonizar cada seguimiento, por lo que una dimensión no solo debe pertenecer al dominio conversacional: también debe existir en la taxonomía editorial correspondiente.
 
 ## Límites de seguridad
 

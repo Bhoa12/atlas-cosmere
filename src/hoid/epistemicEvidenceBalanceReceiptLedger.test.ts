@@ -19,7 +19,7 @@ import {
   type HoidExactEvidenceRecord,
 } from "./exactUnitClaimIntegrity";
 import type { HoidExactUnitEvidencePolicy } from "./unitEvidenceAuthorizationV2";
-import { createHoidChapterReference } from "./chapterReferences";
+import { createHoidChapterReference } from "./chapterReference";
 import {
   reviewHoidEpistemicEvidenceBalance,
   type HoidEvidenceBalanceReviewerSubmission,

@@ -1,0 +1,86 @@
+name: Hoid Run 405 — cooperative Ed25519 cancellation and real signatures
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run405
+    paths:
+      - "src/hoid/dependencyBoundClaimPromotion.ts"
+      - "src/hoid/dependencyBoundClaimPromotion.test.ts"
+      - "src/hoid/dependencyBoundClaimPromotion.integration.test.ts"
+      - "src/hoid/editorialClaimDependencyAuthorization.ts"
+      - "src/hoid/editorialReviewSignatures.ts"
+      - "src/hoid/editorialReviewBundleQuorum.ts"
+      - "src/hoid/nobleEd25519VerificationAdapter.ts"
+      - "src/hoid/nobleEd25519VerificationAdapter.test.ts"
+      - "src/hoid/editorialReviewSignatures.test.ts"
+      - "src/hoid/editorialClaimDependencyAuthorization.test.ts"
+      - "src/hoid/editorialReviewBundleQuorum.test.ts"
+      - "docs/hoid/RUN405_COOPERATIVE_CRYPTO_CANCELLATION.md"
+      - ".github/workflows/hoid-run405-cooperative-crypto-cancellation.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run404
+    paths:
+      - "src/hoid/dependencyBoundClaimPromotion.ts"
+      - "src/hoid/dependencyBoundClaimPromotion.test.ts"
+      - "src/hoid/dependencyBoundClaimPromotion.integration.test.ts"
+      - "src/hoid/editorialClaimDependencyAuthorization.ts"
+      - "src/hoid/editorialReviewSignatures.ts"
+      - "src/hoid/editorialReviewBundleQuorum.ts"
+      - "src/hoid/nobleEd25519VerificationAdapter.ts"
+      - "src/hoid/nobleEd25519VerificationAdapter.test.ts"
+      - "src/hoid/editorialReviewSignatures.test.ts"
+      - "src/hoid/editorialClaimDependencyAuthorization.test.ts"
+      - "src/hoid/editorialReviewBundleQuorum.test.ts"
+      - "docs/hoid/RUN405_COOPERATIVE_CRYPTO_CANCELLATION.md"
+      - ".github/workflows/hoid-run405-cooperative-crypto-cancellation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run405-cooperative-crypto-cancellation-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cooperative-crypto-cancellation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run cancellation and cryptographic suites
+        run: >-
+          npx vitest run
+          src/hoid/dependencyBoundClaimPromotion.test.ts
+          src/hoid/dependencyBoundClaimPromotion.integration.test.ts
+          src/hoid/editorialClaimDependencyAuthorization.test.ts
+          src/hoid/editorialClaimPromotionPreflight.test.ts
+          src/hoid/editorialClaimDependencyReview.test.ts
+          src/hoid/editorialReviewBundleQuorum.test.ts
+          src/hoid/trustedHostPromotionAuthority.test.ts
+          src/hoid/trustRegistryRevisionStore.test.ts
+          src/hoid/editorialReviewSignatures.test.ts
+          src/hoid/nobleEd25519VerificationAdapter.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          src/hoid/dependencyBoundClaimPromotion.ts
+          src/hoid/dependencyBoundClaimPromotion.test.ts
+          src/hoid/dependencyBoundClaimPromotion.integration.test.ts
+          src/hoid/editorialClaimDependencyAuthorization.ts
+          src/hoid/editorialReviewSignatures.ts
+          src/hoid/editorialReviewBundleQuorum.ts
+          src/hoid/nobleEd25519VerificationAdapter.ts
+          src/hoid/nobleEd25519VerificationAdapter.test.ts
+      - name: Diff whitespace check
+        run: git diff --check

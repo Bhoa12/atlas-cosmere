@@ -11,7 +11,7 @@ Run 406 restored exact chapter anchors from the immediately preceding approved a
 - Recheck each retained context against the current authoritative progress revision and fingerprint.
 - Aggregate chapter anchors from source, first-safe-appearance and unlock references, deduplicated by edition-bound work/unit identity.
 - Reject conflicting identities for the same work/unit and omit optional chapter narrowing if the aggregate exceeds 64 references or cannot be canonicalized.
-- Send at most 12 unique prior claim IDs, newest first, to the existing selector context.
+- Select at most 12 unique prior claim IDs by scanning recent contexts newest first. The exact-unit runtime then canonicalizes identifier arrays deterministically before provider egress; recency affects membership, not the serialized ordering.
 - When a follow-up narrows a cross-work context to one work, retain only chapter anchors from that work. Do not send prior claim IDs from a claim whose prior answer depended on works outside the narrowed scope.
 - Clear the entire ring on progress invalidation, context reset, or session disposal.
 

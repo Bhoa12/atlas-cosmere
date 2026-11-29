@@ -13,7 +13,7 @@ Run 406 restored exact chapter anchors from the immediately preceding approved a
 - Reject conflicting identities for the same work/unit and omit optional chapter narrowing if the aggregate exceeds 64 references or cannot be canonicalized.
 - Select at most 12 unique prior claim IDs by scanning recent contexts newest first. The exact-unit runtime then canonicalizes identifier arrays deterministically before provider egress; recency affects membership, not the serialized ordering.
 - When a follow-up narrows a cross-work context to one work, retain only chapter anchors from that work. Do not send prior claim IDs from a claim whose prior answer depended on works outside the narrowed scope.
-- Clear the entire ring on progress invalidation, context reset, or session disposal.
+- Clear the entire ring on progress invalidation, context reset, or session disposal. If the trusted host retracts a presented answer, purge the accumulated context for that exact entity set before another follow-up can reuse it.
 
 ## Spoiler and provider boundaries
 
@@ -31,6 +31,7 @@ Run 406 restored exact chapter anchors from the immediately preceding approved a
 - Prior claim IDs are ordered newest first and bounded.
 - Switching entities does not mix prior claim IDs or chapter anchors.
 - Narrowing a cross-work follow-up to one work removes anchors from other works and omits cross-work prior claim IDs.
+- Retracting a presented answer purges its entity's accumulated context and forces clarification on a pronoun-only follow-up.
 - Existing progress-change invalidation, cancellation, stale-turn and chapter-scope tests remain in the suite.
 
 ## Authority and source boundary

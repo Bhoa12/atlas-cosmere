@@ -66,6 +66,24 @@ function input(options: {
 }
 
 describe("authorizeHoidDependencyBoundClaimPromotion", () => {
+  it("honors a pre-aborted caller signal before reading the trusted-host bootstrap", async () => {
+    const fixture = input();
+    const controller = new AbortController();
+    controller.abort();
+
+    const result = await authorizeHoidDependencyBoundClaimPromotion(fixture.value, controller.signal);
+
+    expect(result).toMatchObject({
+      status: "blocked",
+      reason: "dependency-authorization-aborted",
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
+    expect(fixture.readPinnedConfiguration).not.toHaveBeenCalled();
+    expect(fixture.readMinimumRevision).not.toHaveBeenCalled();
+    expect(fixture.inspectChapter).not.toHaveBeenCalled();
+  });
+
   it("rejects malformed top-level input without touching host ports", async () => {
     const fixture = input({ extra: { unexpected: true } });
     const result = await authorizeHoidDependencyBoundClaimPromotion(fixture.value);

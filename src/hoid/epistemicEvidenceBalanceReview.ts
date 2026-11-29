@@ -87,6 +87,33 @@ export type HoidEvidenceBalanceReviewResult =
       productionAuthority: "none";
     }>;
 
+/**
+ * Private, runtime-only metadata used to bind detached reviewer signatures.
+ * It is deliberately absent from the serializable review result.
+ */
+export type HoidEvidenceBalanceReviewSigningMetadata = Readonly<{
+  assessmentDigest: string;
+  claimSha256: string;
+  evidenceSha256: string;
+  reviewers: readonly Readonly<{
+    reviewerId: string;
+    reviewedAt: string;
+  }>[];
+}>;
+
+const SIGNING_METADATA = new WeakMap<object, HoidEvidenceBalanceReviewSigningMetadata>();
+
+/**
+ * Returns signing metadata only for a result produced by this module in the
+ * current runtime. Structural copies and JSON-restored results are rejected.
+ */
+export function getHoidEvidenceBalanceReviewSigningMetadata(
+  value: unknown,
+): HoidEvidenceBalanceReviewSigningMetadata | null {
+  if (value === null || typeof value !== "object") return null;
+  return SIGNING_METADATA.get(value) ?? null;
+}
+
 const ID_PATTERN = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/u;
 const SHA_PATTERN = /^[a-f0-9]{64}$/u;
 const ROLES = new Set<HoidEvidenceBalanceRole>(["supports", "challenges", "context"]);
@@ -354,13 +381,23 @@ export function reviewHoidEpistemicEvidenceBalance(
   }
 
   if (disputedEvidenceCount > 0) {
-    return Object.freeze({
+    const result = Object.freeze({
       ...common,
-      status: "disputed",
+      status: "disputed" as const,
       disputedEvidenceCount,
-      counterevidenceSearchCompleted: true,
+      counterevidenceSearchCompleted: true as const,
       note: "Los revisores discrepan en la valoración de una o más evidencias. No se publica un balance agregado hasta resolver esas discrepancias.",
     });
+    SIGNING_METADATA.set(result, Object.freeze({
+      assessmentDigest,
+      claimSha256: claim.integrity.claimSha256,
+      evidenceSha256: claim.integrity.evidenceSha256,
+      reviewers: Object.freeze(sortedReviews.map(review => Object.freeze({
+        reviewerId: review.reviewerId,
+        reviewedAt: review.reviewedAt,
+      }))),
+    }));
+    return result;
   }
 
   const note = claim.assertionKind === "theory"
@@ -371,11 +408,21 @@ export function reviewHoidEpistemicEvidenceBalance(
       ? "Los revisores no registraron indicios contrarios en el conjunto examinado. Esto no demuestra que no existan otras fuentes o contraejemplos."
       : "Los roles reflejan una valoración editorial de la relación de cada evidencia con la afirmación; no son una medida automática de verdad.";
 
-  return Object.freeze({
+  const result = Object.freeze({
     ...common,
-    status: "consensus",
+    status: "consensus" as const,
     counts: Object.freeze({ ...counts }),
-    counterevidenceSearchCompleted: true,
+    counterevidenceSearchCompleted: true as const,
     note,
   });
+  SIGNING_METADATA.set(result, Object.freeze({
+    assessmentDigest,
+    claimSha256: claim.integrity.claimSha256,
+    evidenceSha256: claim.integrity.evidenceSha256,
+    reviewers: Object.freeze(sortedReviews.map(review => Object.freeze({
+      reviewerId: review.reviewerId,
+      reviewedAt: review.reviewedAt,
+    }))),
+  }));
+  return result;
 }

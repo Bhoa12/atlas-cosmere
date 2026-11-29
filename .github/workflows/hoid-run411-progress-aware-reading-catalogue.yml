@@ -71,6 +71,7 @@ jobs:
           --module es2020
           --moduleResolution node
           --jsx react
+          --allowSyntheticDefaultImports
           --skipLibCheck
           src/hoid/readingCatalogueOverview.ts
           src/components/HoidReadingCataloguePanel.tsx

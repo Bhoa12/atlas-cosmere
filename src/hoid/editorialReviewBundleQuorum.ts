@@ -561,7 +561,9 @@ export async function verifyHoidEditorialKnowledgeBundleReviewQuorum(
     return Object.freeze({
       status: "invalid",
       reason: "trust-verification-failed",
-      trustReason: verification.reason,
+      trustReason: verification.status === "aborted"
+        ? "verification-aborted"
+        : verification.reason,
       promotionAllowed: false,
       productionWritePerformed: false,
     });

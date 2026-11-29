@@ -110,7 +110,7 @@ function harness() {
 }
 
 describe("Hoid trusted conversation gateway v3", () => {
-  it("carries only approved claim/entity/work IDs across a follow-up", async () => {
+  it("carries approved IDs and exact prior-answer chapter anchors across a follow-up", async () => {
     const h = harness();
     expect((await h.session.send({ question: "¿Quién es Entidad Alfa?", intent: "explain", depth: "detailed" })).status).toBe("presented");
     expect((await h.session.send({ question: "¿Y qué relación tiene con ella?", intent: "explain" })).status).toBe("presented");

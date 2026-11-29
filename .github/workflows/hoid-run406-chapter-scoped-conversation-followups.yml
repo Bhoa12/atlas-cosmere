@@ -1,0 +1,68 @@
+name: Hoid Run 406 — chapter-scoped conversation follow-ups
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run406
+    paths:
+      - "src/hoid/trustedConversationGatewayV3.ts"
+      - "src/hoid/trustedConversationGatewayV3.test.ts"
+      - "src/hoid/exactUnitEvidenceRuntime.ts"
+      - "src/hoid/exactUnitEvidenceRuntime.test.ts"
+      - "src/hoid/chapterEvidenceScope.ts"
+      - "docs/hoid/RUN406_CHAPTER_SCOPED_CONVERSATION_FOLLOWUPS.md"
+      - ".github/workflows/hoid-run406-chapter-scoped-conversation-followups.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run405
+    paths:
+      - "src/hoid/trustedConversationGatewayV3.ts"
+      - "src/hoid/trustedConversationGatewayV3.test.ts"
+      - "src/hoid/exactUnitEvidenceRuntime.ts"
+      - "src/hoid/exactUnitEvidenceRuntime.test.ts"
+      - "src/hoid/chapterEvidenceScope.ts"
+      - "docs/hoid/RUN406_CHAPTER_SCOPED_CONVERSATION_FOLLOWUPS.md"
+      - ".github/workflows/hoid-run406-chapter-scoped-conversation-followups.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run406-chapter-scoped-conversation-followups-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chapter-scoped-followups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run conversation and exact-unit runtime suites
+        run: >-
+          npx vitest run
+          src/hoid/trustedConversationGatewayV3.test.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+          src/hoid/trustedExactUnitAnswerHost.test.ts
+          src/hoid/exactUnitSpoilerDependencyGate.test.ts
+          src/hoid/unitProgressLedger.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          src/hoid/trustedConversationGatewayV3.ts
+          src/hoid/trustedConversationGatewayV3.test.ts
+          src/hoid/exactUnitEvidenceRuntime.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+          src/hoid/trustedExactUnitAnswerHost.ts
+          src/hoid/exactUnitSpoilerDependencyGate.ts
+          src/hoid/chapterEvidenceScope.ts
+      - name: Diff whitespace check
+        run: git diff --check

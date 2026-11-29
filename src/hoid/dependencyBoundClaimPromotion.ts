@@ -54,6 +54,7 @@ export type HoidDependencyBoundClaimPromotionResult =
         | "trust-registry-revision-blocked"
         | "dependency-review-not-authorized"
         | "dependency-authorization-timeout"
+        | "dependency-authorization-aborted"
         | "trusted-host-promotion-blocked"
         | "trusted-host-context-changed";
       dependencyStatus?: "blocked";
@@ -123,37 +124,100 @@ function ownDataString(value: unknown, key: string): string | null {
 type DependencyAuthorizationOutcome =
   | Readonly<{ status: "value"; value: HoidEditorialClaimDependencyReviewAuthorizationResult }>
   | Readonly<{ status: "timeout" }>
+  | Readonly<{ status: "aborted" }>
   | Readonly<{ status: "unavailable" }>;
 
-/**
- * Bound the dependency-signature stage. A timeout never advances to source
- * inspection or the trusted-host promotion adapter. The verifier port has no
- * cancellation contract yet, so a timed-out implementation may finish its
- * own read-only verification work in the background; its result is discarded.
- */
-async function verifyDependencyAuthorizationWithTimeout(
-  input: unknown,
-): Promise<DependencyAuthorizationOutcome> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const work = Promise.resolve()
-    .then(() => verifyHoidEditorialClaimDependencyReviewAuthorization(input))
-    .then<DependencyAuthorizationOutcome, DependencyAuthorizationOutcome>(
-      value => Object.freeze({ status: "value", value }),
-      () => Object.freeze({ status: "unavailable" }),
-    );
-  const timeout = new Promise<DependencyAuthorizationOutcome>(resolve => {
-    timer = setTimeout(
-      () => resolve(Object.freeze({ status: "timeout" })),
-      HOID_DEPENDENCY_AUTHORIZATION_TIMEOUT_MS,
-    );
-  });
+function signalIsAborted(signal?: AbortSignal): boolean {
   try {
-    return await Promise.race([work, timeout]);
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
+    return signal?.aborted === true;
+  } catch {
+    return true;
   }
 }
 
+/**
+ * Bound dependency verification and propagate cooperative cancellation to
+ * every Ed25519 verification call. The caller also races the abort signal so
+ * it can return promptly when an adapter ignores cancellation.
+ */
+async function verifyDependencyAuthorizationWithTimeout(
+  input: unknown,
+  externalSignal?: AbortSignal,
+): Promise<DependencyAuthorizationOutcome> {
+  if (typeof AbortController !== "function") {
+    return Object.freeze({ status: "unavailable" });
+  }
+
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
+  let externalAbortListener: (() => void) | undefined;
+  let internalAbortListener: (() => void) | undefined;
+
+  try {
+    if (externalSignal) {
+      if (signalIsAborted(externalSignal)) {
+        controller.abort();
+      } else {
+        externalAbortListener = () => controller.abort();
+        externalSignal.addEventListener("abort", externalAbortListener, { once: true });
+        if (signalIsAborted(externalSignal)) controller.abort();
+      }
+    }
+  } catch {
+    return Object.freeze({ status: "unavailable" });
+  }
+
+  const work = Promise.resolve()
+    .then(() => verifyHoidEditorialClaimDependencyReviewAuthorization(input, controller.signal))
+    .then<DependencyAuthorizationOutcome, DependencyAuthorizationOutcome>(
+      value => {
+        if (timedOut) return Object.freeze({ status: "timeout" });
+        if (
+          controller.signal.aborted ||
+          (value.status === "blocked" && value.reason === "verification-aborted")
+        ) return Object.freeze({ status: "aborted" });
+        return Object.freeze({ status: "value", value });
+      },
+      () => controller.signal.aborted
+        ? Object.freeze({ status: "aborted" })
+        : Object.freeze({ status: "unavailable" }),
+    );
+
+  const aborted = new Promise<DependencyAuthorizationOutcome>(resolve => {
+    internalAbortListener = () => resolve(
+      timedOut
+        ? Object.freeze({ status: "timeout" })
+        : Object.freeze({ status: "aborted" }),
+    );
+    if (controller.signal.aborted) internalAbortListener();
+    else controller.signal.addEventListener("abort", internalAbortListener, { once: true });
+  });
+
+  const timeout = new Promise<DependencyAuthorizationOutcome>(resolve => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      resolve(Object.freeze({ status: "timeout" }));
+    }, HOID_DEPENDENCY_AUTHORIZATION_TIMEOUT_MS);
+  });
+
+  try {
+    return await Promise.race([work, aborted, timeout]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    if (internalAbortListener) {
+      controller.signal.removeEventListener("abort", internalAbortListener);
+    }
+    if (externalSignal && externalAbortListener) {
+      try {
+        externalSignal.removeEventListener("abort", externalAbortListener);
+      } catch {
+        // Cancellation cleanup must not replace the authorization result.
+      }
+    }
+  }
+}
 function blocked(
   reason: Extract<HoidDependencyBoundClaimPromotionResult, { status: "blocked" }>["reason"],
   extras: Partial<Extract<HoidDependencyBoundClaimPromotionResult, { status: "blocked" }>> = {},
@@ -181,6 +245,7 @@ function blocked(
  */
 export async function authorizeHoidDependencyBoundClaimPromotion(
   input: unknown,
+  signal?: AbortSignal,
 ): Promise<HoidDependencyBoundClaimPromotionResult> {
   const raw = exactRecord(input, INPUT_KEYS);
   if (!raw) {
@@ -191,6 +256,8 @@ export async function authorizeHoidDependencyBoundClaimPromotion(
       productionWritePerformed: false,
     });
   }
+
+  if (signalIsAborted(signal)) return blocked("dependency-authorization-aborted");
 
   const trustedHostInput = raw.trustedHostInput;
   const expectedRepositoryFullName = ownDataString(
@@ -250,8 +317,13 @@ export async function authorizeHoidDependencyBoundClaimPromotion(
     verifier,
     now,
     minimumRegistryRevision: revisionCheck.persistedMinimumRevision,
-  });
+  }, signal);
 
+  if (dependencyOutcome.status === "aborted") {
+    return blocked("dependency-authorization-aborted", {
+      dependencyStatus: "blocked",
+    });
+  }
   if (dependencyOutcome.status === "timeout") {
     return blocked("dependency-authorization-timeout", {
       dependencyStatus: "blocked",
@@ -268,6 +340,11 @@ export async function authorizeHoidDependencyBoundClaimPromotion(
   }
 
   const dependencyAuthorization = dependencyOutcome.value;
+  if (signalIsAborted(signal)) {
+    return blocked("dependency-authorization-aborted", {
+      dependencyStatus: "blocked",
+    });
+  }
   if (dependencyAuthorization.status === "invalid") {
     return Object.freeze({
       status: "invalid",
@@ -298,6 +375,7 @@ export async function authorizeHoidDependencyBoundClaimPromotion(
     return blocked("trusted-host-promotion-blocked");
   }
 
+  if (signalIsAborted(signal)) return blocked("dependency-authorization-aborted");
   if (claimPromotion.status !== "ready-for-maintainer-commit") {
     return blocked("trusted-host-promotion-blocked", {
       claimPromotionReason: claimPromotion.reason,

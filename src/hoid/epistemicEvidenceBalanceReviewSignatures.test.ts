@@ -362,7 +362,8 @@ describe("Hoid authenticated epistemic evidence-balance receipts", () => {
         return 1;
       },
     });
-    expect(await verify(balance, [accessor])).toMatchObject({
+    const validSignatures = signaturesFor(balance);
+    expect(await verify(balance, [accessor, validSignatures[1]])).toMatchObject({
       status: "invalid",
       reason: "invalid-signatures",
     });

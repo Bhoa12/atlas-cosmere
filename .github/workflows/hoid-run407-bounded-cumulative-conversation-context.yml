@@ -1,0 +1,68 @@
+name: Hoid Run 407 — bounded cumulative conversation context
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run407
+    paths:
+      - "src/hoid/trustedConversationGatewayV3.ts"
+      - "src/hoid/trustedConversationGatewayV3.test.ts"
+      - "src/hoid/exactUnitEvidenceRuntime.ts"
+      - "src/hoid/exactUnitEvidenceRuntime.test.ts"
+      - "src/hoid/chapterEvidenceScope.ts"
+      - "docs/hoid/RUN407_BOUNDED_CUMULATIVE_CONVERSATION_CONTEXT.md"
+      - ".github/workflows/hoid-run407-bounded-cumulative-conversation-context.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run406
+    paths:
+      - "src/hoid/trustedConversationGatewayV3.ts"
+      - "src/hoid/trustedConversationGatewayV3.test.ts"
+      - "src/hoid/exactUnitEvidenceRuntime.ts"
+      - "src/hoid/exactUnitEvidenceRuntime.test.ts"
+      - "src/hoid/chapterEvidenceScope.ts"
+      - "docs/hoid/RUN407_BOUNDED_CUMULATIVE_CONVERSATION_CONTEXT.md"
+      - ".github/workflows/hoid-run407-bounded-cumulative-conversation-context.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run407-bounded-cumulative-conversation-context-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cumulative-conversation-context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run conversation and exact-unit regression suites
+        run: >-
+          npx vitest run
+          src/hoid/trustedConversationGatewayV3.test.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+          src/hoid/trustedExactUnitAnswerHost.test.ts
+          src/hoid/exactUnitSpoilerDependencyGate.test.ts
+          src/hoid/unitProgressLedger.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          src/hoid/trustedConversationGatewayV3.ts
+          src/hoid/trustedConversationGatewayV3.test.ts
+          src/hoid/exactUnitEvidenceRuntime.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+          src/hoid/trustedExactUnitAnswerHost.ts
+          src/hoid/exactUnitSpoilerDependencyGate.ts
+          src/hoid/chapterEvidenceScope.ts
+      - name: Diff whitespace check
+        run: git diff --check

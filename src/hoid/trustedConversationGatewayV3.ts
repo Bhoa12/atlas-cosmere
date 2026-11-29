@@ -96,6 +96,8 @@ const INPUT_KEYS = new Set(["question", "intent", "depth", "entityIds", "bookSco
 const MAX_ENTITY_IDS = 8;
 const MAX_CONTEXT_BOOKS = 4;
 const MAX_CONTEXT_CLAIMS = 12;
+const MAX_CONTEXT_TURNS = 4;
+const MAX_CONTEXT_CHAPTER_REFERENCES = 64;
 
 function exactRecord(value: unknown, allowed: ReadonlySet<string>, required: readonly string[]): Record<string, unknown> | null {
   try {
@@ -190,24 +192,92 @@ function sourceReferences(answer: HoidExactEvidenceAnswer): readonly HoidConvers
  * independently checks every source, first-safe-appearance and unlock
  * prerequisite against the live progress ledger before selecting a claim.
  */
-function chapterScopeFromPreviousContext(
-  previous: HoidConversationLocalContextV3,
+function sameChapterReference(left: HoidChapterReference, right: HoidChapterReference): boolean {
+  return left.bookId === right.bookId &&
+    left.unitId === right.unitId &&
+    left.ordinal === right.ordinal &&
+    left.chapterNumber === right.chapterNumber &&
+    left.identityFingerprint === right.identityFingerprint;
+}
+
+/**
+ * Merge only recent, approved contexts for the exact resolved entity set.
+ * A narrowed single-work scope may reuse chapter anchors from a cross-work
+ * answer, but it must not export that cross-work claim ID into the selector.
+ */
+function conversationContextFromPreviousContexts(
+  contexts: readonly HoidConversationLocalContextV3[],
+  entityIds: readonly string[],
+  bookScope: HoidAnswerBookScope | undefined,
+): Readonly<{ schemaVersion: 1; priorClaimIds: readonly string[]; entityIds: readonly string[]; bookIds: readonly string[] }> | undefined {
+  const priorClaimIds: string[] = [];
+  const seenClaims = new Set<string>();
+  const bookIds = new Set<string>();
+
+  for (let index = contexts.length - 1; index >= 0; index -= 1) {
+    const context = contexts[index];
+    const wholeContextFitsScope = !bookScope ||
+      context.bookIds.every(bookId => bookScope.bookIds.includes(bookId));
+    if (!wholeContextFitsScope) continue;
+
+    for (const claimId of context.claimIds) {
+      if (seenClaims.has(claimId)) continue;
+      seenClaims.add(claimId);
+      if (priorClaimIds.length < MAX_CONTEXT_CLAIMS) priorClaimIds.push(claimId);
+    }
+    for (const bookId of context.bookIds) {
+      if (!bookScope || bookScope.bookIds.includes(bookId)) bookIds.add(bookId);
+    }
+  }
+
+  if (priorClaimIds.length === 0 || bookIds.size > MAX_CONTEXT_BOOKS) return undefined;
+  return Object.freeze({
+    schemaVersion: 1,
+    priorClaimIds: Object.freeze(priorClaimIds),
+    entityIds: Object.freeze([...entityIds]),
+    bookIds: Object.freeze([...bookIds].sort()),
+  });
+}
+
+/** Exact chapter references are local retrieval constraints, never grants. */
+function chapterScopeFromPreviousContexts(
+  contexts: readonly HoidConversationLocalContextV3[],
   bookScope: HoidAnswerBookScope | undefined,
 ): readonly HoidChapterReference[] | undefined {
   if (!bookScope) return undefined;
   const references = new Map<string, HoidChapterReference>();
-  for (const citation of previous.sourceReferences) {
-    for (const reference of [citation.source, citation.firstSafeAppearance, citation.unlock]) {
-      if (!bookScope.bookIds.includes(reference.bookId)) continue;
-      references.set(reference.bookId + "\n" + reference.unitId, reference);
+  for (const context of contexts) {
+    for (const citation of context.sourceReferences) {
+      for (const reference of [citation.source, citation.firstSafeAppearance, citation.unlock]) {
+        if (!bookScope.bookIds.includes(reference.bookId)) continue;
+        const identity = reference.bookId + "\n" + reference.unitId;
+        const existing = references.get(identity);
+        if (existing && !sameChapterReference(existing, reference)) return undefined;
+        references.set(identity, reference);
+        if (references.size > MAX_CONTEXT_CHAPTER_REFERENCES) return undefined;
+      }
     }
   }
-  if (references.size < bookScope.bookIds.length || references.size > 64) return undefined;
+  if (references.size < bookScope.bookIds.length) return undefined;
   const canonical = canonicalizeHoidChapterEvidenceScope(
     Object.freeze([...references.values()]),
     bookScope,
   );
   return canonical ?? undefined;
+}
+
+function relevantPreviousContexts(
+  history: readonly HoidConversationLocalContextV3[],
+  entityIds: readonly string[],
+  bookScope: HoidAnswerBookScope | undefined,
+  progress: ProgressRead,
+): readonly HoidConversationLocalContextV3[] {
+  return Object.freeze(history.filter(context =>
+    sameIds(context.entityIds, entityIds) &&
+    context.progressRevision === progress.snapshot.revision &&
+    context.progressFingerprint === progress.fingerprint &&
+    (!bookScope || context.bookIds.some(bookId => bookScope.bookIds.includes(bookId)))
+  ));
 }
 
 function answerBookIds(answer: HoidExactEvidenceAnswer): readonly string[] {
@@ -221,6 +291,8 @@ function progressRead(snapshot: HoidUnitProgressSnapshot): ProgressRead {
 
 export class HoidTrustedConversationSessionV3 {
   private memory: HoidConversationLocalContextV3 | null = null;
+  /** Bounded ring of approved turns; cleared atomically with progress invalidation. */
+  private contextHistory: HoidConversationLocalContextV3[] = [];
   private activeController: AbortController | null = null;
   private generation = 0;
   private turnSequence = 0;
@@ -249,6 +321,7 @@ export class HoidTrustedConversationSessionV3 {
     if (this.disposed) return;
     this.generation += 1;
     this.memory = null;
+    this.contextHistory = [];
     this.activeController?.abort();
     this.activeController = null;
     for (const sink of [...this.turnSinks]) this.config.host.clearSink(sink, reason);
@@ -309,21 +382,26 @@ export class HoidTrustedConversationSessionV3 {
         return Object.freeze({ status: "cancelled", turnId: `${this.config.sessionId}:${this.turnSequence + 1}` });
       }
       if (this.memory && (this.memory.progressRevision !== before.snapshot.revision ||
-        this.memory.progressFingerprint !== before.fingerprint)) this.memory = null;
+        this.memory.progressFingerprint !== before.fingerprint)) {
+        this.memory = null;
+        this.contextHistory = [];
+      }
       const resolved = this.resolveReferences(turn, this.memory);
       if (resolved.status === "ambiguous") return Object.freeze({ status: "needs-clarification", reason: resolved.reason });
       const previous = resolved.usePreviousContext ? this.memory : null;
-      const contextualBookIds = previous
-        ? previous.bookIds.filter(id => !resolved.bookScope || resolved.bookScope.bookIds.includes(id))
-        : [];
-      const conversationContext = previous ? Object.freeze({
-        schemaVersion: 1 as const,
-        priorClaimIds: previous.claimIds.slice(0, MAX_CONTEXT_CLAIMS),
-        entityIds: resolved.entityIds,
-        bookIds: Object.freeze(contextualBookIds),
-      }) : undefined;
+      const previousContexts = previous
+        ? relevantPreviousContexts(
+          this.contextHistory.slice(-MAX_CONTEXT_TURNS),
+          resolved.entityIds,
+          resolved.bookScope,
+          before,
+        )
+        : Object.freeze([] as HoidConversationLocalContextV3[]);
+      const conversationContext = previous
+        ? conversationContextFromPreviousContexts(previousContexts, resolved.entityIds, resolved.bookScope)
+        : undefined;
       const chapterScope = previous
-        ? chapterScopeFromPreviousContext(previous, resolved.bookScope)
+        ? chapterScopeFromPreviousContexts(previousContexts, resolved.bookScope)
         : undefined;
       const request = Object.freeze({
         question: turn.question, intent: turn.intent, depth: turn.depth,
@@ -357,7 +435,15 @@ export class HoidTrustedConversationSessionV3 {
           try { this.config.sink.clear(turnId, reason); }
           finally {
             this.turnSinks.delete(turnSink);
-            if (this.memory?.turnId === turnId) this.memory = null;
+            const retractedContext = this.contextHistory.find(context => context.turnId === turnId);
+            if (retractedContext) {
+              this.contextHistory = this.contextHistory.filter(context =>
+                !sameIds(context.entityIds, retractedContext.entityIds)
+              );
+              if (this.memory && sameIds(this.memory.entityIds, retractedContext.entityIds)) this.memory = null;
+            } else if (this.memory?.turnId === turnId) {
+              this.memory = null;
+            }
           }
         },
       });
@@ -393,6 +479,13 @@ export class HoidTrustedConversationSessionV3 {
         readingPositions: readingPositions(after.snapshot),
       });
       this.memory = nextMemory;
+      this.contextHistory = [
+        ...this.contextHistory.filter(context =>
+          context.progressRevision === after.snapshot.revision &&
+          context.progressFingerprint === after.fingerprint
+        ),
+        nextMemory,
+      ].slice(-MAX_CONTEXT_TURNS);
       return Object.freeze({
         status: "presented", turnId, registryRevision: presentation.registryRevision,
         progressRevision: presentation.progressRevision,
@@ -417,6 +510,7 @@ export class HoidTrustedConversationSessionV3 {
     this.activeController?.abort();
     this.activeController = null;
     this.memory = null;
+    this.contextHistory = [];
     this.unsubscribeLocal();
     this.unsubscribeExternal();
     for (const sink of [...this.turnSinks]) this.config.host.clearSink(sink, "invalid-host");

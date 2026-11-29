@@ -1,4 +1,7 @@
-import type { HoidClaimSelectionRequest } from "./selectionProtocol";
+import {
+  isHoidClaimSelectionRequestSnapshot,
+  type HoidClaimSelectionRequest,
+} from "./selectionProtocol";
 
 /**
  * Minimal transport context passed to provider-specific HTTP/SDK code.
@@ -147,6 +150,7 @@ function isFrozenDenseUniqueEvidenceArray(value: unknown): value is readonly str
 
 export type HoidProviderSelectionSnapshotIssue =
   | "request-shape"
+  | "request-origin"
   | "request-fields"
   | "budget-shape"
   | "budget-values"
@@ -253,6 +257,7 @@ export function inspectHoidProviderSelectionSnapshot(
     ) return "candidate-extra-key";
   }
 
+  if (!isHoidClaimSelectionRequestSnapshot(value)) return "request-origin";
   return null;
 }
 

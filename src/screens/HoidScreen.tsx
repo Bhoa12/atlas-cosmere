@@ -72,7 +72,10 @@ import {
   type HoidNarrativeAnswerEnvelope,
 } from '../hoid/narrativeAnswerEnvelope';
 import type { HoidExplanationDepth } from '../hoid/explanationDepth';
-import { projectHoidEpistemicGuideForDisplay } from '../hoid/epistemicSummaryPresentation';
+import {
+  labelHoidSegmentCitationHeading,
+  projectHoidEpistemicGuideForDisplay,
+} from '../hoid/epistemicSummaryPresentation';
 import {
   isHoidTrustedScreenAnswerPort,
   type HoidTrustedScreenAnswerPort,
@@ -3269,9 +3272,7 @@ export const HoidScreen: React.FC<{
                     </Text>
                     <View style={styles.segmentCitationBlock}>
                       <Text style={styles.citationHeading}>
-                        {item.turnEnvelope?.answer.crossBookEvidence
-                          ? 'OBRAS Y CAPÍTULOS DE ESTA AFIRMACIÓN'
-                          : 'FUENTES DE ESTE SEGMENTO'}
+                        {labelHoidSegmentCitationHeading(segmento.epistemicKind)}
                       </Text>
                       {(() => {
                         const trace = item.turnEnvelope?.answer.crossBookEvidence?.segments.find(

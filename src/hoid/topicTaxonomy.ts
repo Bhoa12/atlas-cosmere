@@ -76,6 +76,63 @@ const RAW_TOPIC_TAXONOMY = [
       { id: "contrast", label: "Contraste documentado" },
     ],
   },
+  {
+    id: "character-evolution",
+    label: "Evolución de personaje",
+    dimensions: [
+      { id: "perspective", label: "Perspectiva" },
+      { id: "knowledge", label: "Conocimiento" },
+      { id: "capability", label: "Capacidad" },
+      { id: "affiliation", label: "Afiliación" },
+      { id: "relationship", label: "Relación" },
+      { id: "status", label: "Estado" },
+      { id: "motivation", label: "Motivación" },
+      { id: "cause", label: "Causa" },
+    ],
+  },
+  {
+    id: "magic-system",
+    label: "Sistema de magia",
+    dimensions: [
+      { id: "principle", label: "Principio" },
+      { id: "rule", label: "Regla" },
+      { id: "limitation", label: "Limitación" },
+      { id: "cost", label: "Coste" },
+      { id: "application", label: "Aplicación" },
+      { id: "exception", label: "Excepción" },
+      { id: "interaction", label: "Interacción" },
+    ],
+  },
+  {
+    id: "entity-dossier",
+    label: "Expediente de entidad",
+    dimensions: [
+      { id: "knowledge", label: "Conocimiento" },
+      { id: "capability", label: "Capacidad" },
+      { id: "affiliation", label: "Afiliación" },
+      { id: "status", label: "Estado" },
+      { id: "motivation", label: "Motivación" },
+    ],
+  },
+  {
+    id: "entity-relationship",
+    label: "Relación entre entidades",
+    dimensions: [
+      { id: "relationship", label: "Relación" },
+      { id: "cause", label: "Causa" },
+      { id: "development", label: "Desarrollo" },
+      { id: "consequence", label: "Consecuencia" },
+    ],
+  },
+  {
+    id: "entity-timeline",
+    label: "Cronología documental",
+    dimensions: [
+      { id: "event", label: "Acontecimiento" },
+      { id: "sequence", label: "Secuencia documental" },
+      { id: "evidence", label: "Evidencia" },
+    ],
+  },
 ] as const;
 
 export const HOID_TOPIC_TAXONOMY = Object.freeze(

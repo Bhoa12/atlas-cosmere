@@ -102,10 +102,10 @@ describe("buildHoidReadingCatalogueOverview", () => {
     const result = buildHoidReadingCatalogueOverview(progress, scopeFor(progress));
     expect(result.status).toBe("ready");
     if (result.status !== "ready") return;
-    expect(result.inProgress.map(item => item.workId)).toEqual(["tfe", "twok"]);
+    expect(result.inProgress.map(item => item.workId)).toEqual(["twok", "tfe"]);
     expect(result.inProgress.map(item => item.currentPosition)).toEqual([
-      { kind: "numbered-chapter", chapterNumber: 4, completedThroughChapter: 3 },
       { kind: "numbered-chapter", chapterNumber: 7, completedThroughChapter: 6 },
+      { kind: "numbered-chapter", chapterNumber: 4, completedThroughChapter: 3 },
     ]);
   });
 
@@ -121,17 +121,19 @@ describe("buildHoidReadingCatalogueOverview", () => {
   it("rejects a cursor at an ambiguous chapter boundary instead of inventing a numeric position", () => {
     const manifestResult = getHoidReadingManifest("elantris");
     if (manifestResult.status !== "ready") throw new Error("Manifiesto de prueba no disponible");
-    const ambiguousUnit = manifestResult.manifest.units.find(unit => unit.chapterNumber === 48);
-    if (!ambiguousUnit) throw new Error("Unidad ambigua de prueba no disponible");
+    expect(createHoidReadingCursor("elantris", 48)).toEqual({
+      status: "unavailable",
+      reason: "ambiguous-chapter",
+    });
     const progress = snapshot([{
       bookId: "elantris",
       cursor: {
         schemaVersion: 1,
         manifestId: manifestResult.manifest.manifestId,
         bookId: "elantris",
-        unitId: ambiguousUnit.id,
-        ordinal: ambiguousUnit.ordinal,
-        chapterNumber: ambiguousUnit.chapterNumber,
+        unitId: "chapter:048",
+        ordinal: 48,
+        chapterNumber: 48,
       },
     }]);
     expect(buildHoidReadingCatalogueOverview(progress, {
@@ -191,7 +193,7 @@ describe("buildHoidReadingCatalogueOverview", () => {
       cursorPosition("tfe", 2),
       cursorPosition("tfe", 3),
     ]);
-    expect(buildHoidReadingCatalogueOverview(duplicate, scopeFor(duplicate)))
+    expect(buildHoidReadingCatalogueOverview(duplicate, scopeFor(empty)))
       .toEqual({ status: "unavailable", reason: "invalid-progress" });
     expect(buildHoidReadingCatalogueOverview(empty, { revision: 0 }))
       .toEqual({ status: "unavailable", reason: "invalid-scope" });

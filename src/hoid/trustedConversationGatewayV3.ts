@@ -1,4 +1,5 @@
 import { canonicalizeHoidAnswerBookScope, type HoidAnswerBookScope } from "./answerScope";
+import { canonicalizeHoidChapterEvidenceScope } from "./chapterEvidenceScope";
 import { isKnownHoidSource } from "./bibliography";
 import type { HoidChapterReference } from "./chapterReference";
 import { isHoidExplanationDepth, type HoidExplanationDepth } from "./explanationDepth";
@@ -182,6 +183,33 @@ function sourceReferences(answer: HoidExactEvidenceAnswer): readonly HoidConvers
     firstSafeAppearance: item.firstSafeAppearance, unlock: item.unlock,
   })));
 }
+
+/**
+ * Restore exact chapter anchors from the preceding approved answer.
+ * This is a local retrieval constraint only. The exact-unit runtime still
+ * independently checks every source, first-safe-appearance and unlock
+ * prerequisite against the live progress ledger before selecting a claim.
+ */
+function chapterScopeFromPreviousContext(
+  previous: HoidConversationLocalContextV3,
+  bookScope: HoidAnswerBookScope | undefined,
+): readonly HoidChapterReference[] | undefined {
+  if (!bookScope) return undefined;
+  const references = new Map<string, HoidChapterReference>();
+  for (const citation of previous.sourceReferences) {
+    for (const reference of [citation.source, citation.firstSafeAppearance, citation.unlock]) {
+      if (!bookScope.bookIds.includes(reference.bookId)) continue;
+      references.set(reference.bookId + "\n" + reference.unitId, reference);
+    }
+  }
+  if (references.size < bookScope.bookIds.length || references.size > 64) return undefined;
+  const canonical = canonicalizeHoidChapterEvidenceScope(
+    Object.freeze([...references.values()]),
+    bookScope,
+  );
+  return canonical ?? undefined;
+}
+
 function answerBookIds(answer: HoidExactEvidenceAnswer): readonly string[] {
   return Object.freeze([...new Set(answer.sources.flatMap(item => [
     item.source.bookId, item.firstSafeAppearance.bookId, item.unlock.bookId,
@@ -294,10 +322,14 @@ export class HoidTrustedConversationSessionV3 {
         entityIds: resolved.entityIds,
         bookIds: Object.freeze(contextualBookIds),
       }) : undefined;
+      const chapterScope = previous
+        ? chapterScopeFromPreviousContext(previous, resolved.bookScope)
+        : undefined;
       const request = Object.freeze({
         question: turn.question, intent: turn.intent, depth: turn.depth,
         ...(resolved.entityIds.length > 0 ? { entityIds: resolved.entityIds } : {}),
         ...(resolved.bookScope ? { bookScope: resolved.bookScope } : {}),
+        ...(chapterScope ? { chapterScope } : {}),
         ...(conversationContext ? { conversationContext } : {}),
       });
       const preparation = await this.config.host.prepare(request, { signal: controller.signal });

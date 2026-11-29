@@ -1,0 +1,66 @@
+name: Hoid Run 409 — spoiler-safe recommendation explanations
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run409
+    paths:
+      - "src/hoid/curatedPathRecommendationExplanation.ts"
+      - "src/hoid/curatedPathRecommendationExplanation.test.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/curatedReadingPathCatalogue.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "docs/hoid/RUN409_SPOILER_SAFE_RECOMMENDATION_EXPLANATIONS.md"
+      - ".github/workflows/hoid-run409-spoiler-safe-recommendation-explanations.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run408
+    paths:
+      - "src/hoid/curatedPathRecommendationExplanation.ts"
+      - "src/hoid/curatedPathRecommendationExplanation.test.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/curatedReadingPathCatalogue.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "docs/hoid/RUN409_SPOILER_SAFE_RECOMMENDATION_EXPLANATIONS.md"
+      - ".github/workflows/hoid-run409-spoiler-safe-recommendation-explanations.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run409-spoiler-safe-recommendation-explanations-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  spoiler-safe-recommendation-explanations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run recommendation explanation and route regression suites
+        run: >-
+          npx vitest run
+          src/hoid/curatedPathRecommendationExplanation.test.ts
+          src/hoid/curatedReadingPathCatalogue.test.ts
+          src/hoid/curatedPathProjectionBinding.test.ts
+          src/hoid/readerRecommendationPreferences.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          src/hoid/curatedPathRecommendationExplanation.ts
+          src/hoid/curatedPathRecommendationExplanation.test.ts
+          src/hoid/curatedPathRecommendationDisplayProjection.ts
+          src/hoid/curatedReadingPathCatalogue.ts
+          src/hoid/readerRecommendationPreferences.ts
+          src/hoid/unitProgressLedger.ts
+      - name: Diff whitespace check
+        run: git diff --check

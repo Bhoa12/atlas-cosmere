@@ -188,6 +188,23 @@ describe("Hoid epistemic evidence balance review", () => {
       ]),
     });
     expect(run(first, duplicate)).toMatchObject({ status: "invalid", reason: "invalid-review" });
+
+    const foreign = Object.freeze({
+      ...review("reviewer-b", ["supports", "challenges"]),
+      entries: Object.freeze([
+        Object.freeze({
+          evidenceId: "evidence.alpha",
+          role: "supports" as const,
+          rationale: "Justificación original y sintética.",
+        }),
+        Object.freeze({
+          evidenceId: "evidence.foreign",
+          role: "context" as const,
+          rationale: "Justificación original y sintética.",
+        }),
+      ]),
+    });
+    expect(run(first, foreign)).toMatchObject({ status: "invalid", reason: "invalid-review" });
   });
 
   it("rejects non-canonical or malformed reviewer rationale", () => {

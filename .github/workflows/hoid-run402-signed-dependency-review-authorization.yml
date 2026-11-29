@@ -1,0 +1,84 @@
+name: Hoid Run 402 — signed dependency review authorization
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run402
+    paths:
+      - "src/hoid/editorialClaimDependencyAuthorization.ts"
+      - "src/hoid/editorialClaimDependencyAuthorization.test.ts"
+      - "src/hoid/editorialClaimDependencyReview.ts"
+      - "src/hoid/editorialClaimDependencyReview.test.ts"
+      - "src/hoid/editorialClaimDependencyGraph.ts"
+      - "src/hoid/editorialClaimDependencyGraph.test.ts"
+      - "src/hoid/editorialClaimReviewPackets.ts"
+      - "src/hoid/editorialClaimDrafts.ts"
+      - "src/hoid/editorialReviewSignatures.ts"
+      - "src/hoid/editorialReviewSignatures.test.ts"
+      - "src/hoid/editorialReviewKit.ts"
+      - "src/hoid/editorialReviewKit.test.ts"
+      - "docs/hoid/RUN402_SIGNED_DEPENDENCY_REVIEW_AUTHORIZATION.md"
+      - ".github/workflows/hoid-run402-signed-dependency-review-authorization.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run401
+    paths:
+      - "src/hoid/editorialClaimDependencyAuthorization.ts"
+      - "src/hoid/editorialClaimDependencyAuthorization.test.ts"
+      - "src/hoid/editorialClaimDependencyReview.ts"
+      - "src/hoid/editorialClaimDependencyReview.test.ts"
+      - "src/hoid/editorialClaimDependencyGraph.ts"
+      - "src/hoid/editorialClaimDependencyGraph.test.ts"
+      - "src/hoid/editorialClaimReviewPackets.ts"
+      - "src/hoid/editorialClaimDrafts.ts"
+      - "src/hoid/editorialReviewSignatures.ts"
+      - "src/hoid/editorialReviewSignatures.test.ts"
+      - "src/hoid/editorialReviewKit.ts"
+      - "src/hoid/editorialReviewKit.test.ts"
+      - "docs/hoid/RUN402_SIGNED_DEPENDENCY_REVIEW_AUTHORIZATION.md"
+      - ".github/workflows/hoid-run402-signed-dependency-review-authorization.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run402-signed-dependency-review-authorization-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  signed-dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test signed dependency review and regression suites
+        run: >-
+          npx vitest run
+          src/hoid/editorialClaimDependencyAuthorization.test.ts
+          src/hoid/editorialClaimDependencyReview.test.ts
+          src/hoid/editorialReviewSignatures.test.ts
+          src/hoid/editorialReviewKit.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module commonjs
+          --moduleResolution node
+          --skipLibCheck
+          src/hoid/editorialClaimDependencyAuthorization.ts
+          src/hoid/editorialClaimDependencyAuthorization.test.ts
+          src/hoid/editorialClaimDependencyReview.ts
+          src/hoid/editorialClaimDependencyReview.test.ts
+          src/hoid/editorialClaimDependencyGraph.ts
+          src/hoid/editorialClaimDependencyGraph.test.ts
+          src/hoid/editorialClaimReviewPackets.ts
+          src/hoid/editorialClaimDrafts.ts
+          src/hoid/editorialReviewSignatures.ts
+          src/hoid/editorialReviewSignatures.test.ts
+          src/hoid/editorialReviewKit.ts
+          src/hoid/editorialReviewKit.test.ts

@@ -245,6 +245,20 @@ describe("Hoid atomic conversation turn envelope", () => {
     })).toBeNull();
   });
 
+
+  it("rejects non-string follow-up dimensions at the untrusted envelope boundary", () => {
+    for (const dimension of [null, 1, true, {}, []] as const) {
+      expect(createHoidConversationTurnEnvelope({
+        answer: answer(),
+        followUpQuestions: [{
+          dimension,
+          question: "Pregunta sintética con dimensión malformada.",
+          citations: [citation],
+        }],
+      })).toBeNull();
+    }
+  });
+
   it("rejects duplicate dimensions, malformed questions and unknown fields", () => {
     const suggestion = {
       dimension: "knowledge",

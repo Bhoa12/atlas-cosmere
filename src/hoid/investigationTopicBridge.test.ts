@@ -74,6 +74,16 @@ describe("Hoid investigation/editorial topic bridge", () => {
     }
   });
 
+
+  it("returns a follow-up dimension type rather than a wider editorial dimension", () => {
+    const resolved = resolveHoidInvestigationTopicAssignmentDimension("magic-system", "rule");
+    expect(resolved).toEqual({
+      domain: "magic-system",
+      topicId: "magic-system",
+      dimensionId: "rule",
+    });
+  });
+
   it("rejects state roots, cross-domain dimensions and unmapped topic families", () => {
     expect(resolveHoidInvestigationTopicAssignmentDimension("entity-dossier", "overview")).toBeNull();
     expect(resolveHoidInvestigationTopicAssignmentDimension("entity-timeline", "timeline")).toBeNull();

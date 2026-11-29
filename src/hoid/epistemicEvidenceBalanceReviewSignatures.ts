@@ -323,7 +323,14 @@ export async function verifyHoidEvidenceBalanceReviewSignatures(
   const orderedSignatures = [...signatures].sort((left, right) =>
     left.reviewerId.localeCompare(right.reviewerId),
   );
-  const requests = [];
+  const requests: Array<{
+    repositoryFullName: string;
+    reviewerId: string;
+    reviewedAt: string;
+    keyId: string;
+    message: string;
+    signatureHex: string;
+  }> = [];
   const messages: string[] = [];
   for (const signature of orderedSignatures) {
     const message = signingMessage(metadata, context, signature.reviewerId, signature.keyId);

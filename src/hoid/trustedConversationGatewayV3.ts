@@ -435,7 +435,15 @@ export class HoidTrustedConversationSessionV3 {
           try { this.config.sink.clear(turnId, reason); }
           finally {
             this.turnSinks.delete(turnSink);
-            if (this.memory?.turnId === turnId) this.memory = null;
+            const retractedContext = this.contextHistory.find(context => context.turnId === turnId);
+            if (retractedContext) {
+              this.contextHistory = this.contextHistory.filter(context =>
+                !sameIds(context.entityIds, retractedContext.entityIds)
+              );
+              if (this.memory && sameIds(this.memory.entityIds, retractedContext.entityIds)) this.memory = null;
+            } else if (this.memory?.turnId === turnId) {
+              this.memory = null;
+            }
           }
         },
       });

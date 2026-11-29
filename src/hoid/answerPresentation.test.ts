@@ -318,6 +318,21 @@ describe("Hoid answer presentation", () => {
     expect(result.citations.map(item => item.sourceBookId)).toEqual(["tfe", "wor"]);
   });
 
+  it("withholds non-canonical Unicode in answer and claim segments", () => {
+    for (const text of ["Afirmación Cafe\u0301.", "Afirmación.\u0085", "Afirmación.\u202e"]) {
+      expect(presentHoidEvidenceAnswer(authorizedAnswer({ text }), progressAt(3)))
+        .toMatchObject({ status: "withheld", reason: "invalid-answer" });
+    }
+    expect(presentHoidEvidenceAnswer(
+      authorizedAnswer({
+        text: "Afirmación editorial original y revisada.",
+        layout: "plain",
+        segments: [{ claimId: "claim-vin", text: "Afirmación.\u0085", evidenceIds: ["evidence-vin-ch1"] }],
+      }),
+      progressAt(3),
+    )).toMatchObject({ status: "withheld", reason: "invalid-answer" });
+  });
+
   it("does not accept an arbitrary answer status", () => {
     expect(presentHoidEvidenceAnswer(
       authorizedAnswer({ status: "ready" }),

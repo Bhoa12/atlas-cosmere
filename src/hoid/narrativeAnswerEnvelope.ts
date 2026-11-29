@@ -17,6 +17,7 @@ import {
   labelHoidClaimEpistemicKind,
   type HoidClaimEpistemicKind,
 } from "./claimEpistemicKind";
+import { isHoidCanonicalNarrativeText } from "./canonicalNarrativeText";
 import type {
   HoidDisplayCitation,
   HoidDisplaySegment,
@@ -200,11 +201,7 @@ function denseArray(
 }
 
 function safeText(value: unknown, maximum: number): value is string {
-  return typeof value === "string" &&
-    value.length > 0 &&
-    value.length <= maximum &&
-    value === value.trim() &&
-    !/[\u0000-\u0008\u000B-\u001F\u007F\p{Cf}]/u.test(value);
+  return isHoidCanonicalNarrativeText(value, maximum);
 }
 
 function canonicalDomain(value: unknown): HoidNarrativeDomain | null {

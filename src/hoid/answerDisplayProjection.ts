@@ -18,6 +18,7 @@ import {
   labelHoidClaimEpistemicKind,
   type HoidClaimEpistemicKind,
 } from "./claimEpistemicKind";
+import { isHoidCanonicalNarrativeText } from "./canonicalNarrativeText";
 
 /**
  * Minimal citation metadata retained by the chat UI after the trusted
@@ -156,6 +157,7 @@ export function projectHoidCrossBookEvidenceForDisplay(
 export function projectHoidAnswerForDisplay(
   presentation: Extract<HoidAnswerPresentation, { status: "ready" }>,
 ): HoidAnswerDisplayProjection | null {
+  if (!isHoidCanonicalNarrativeText(presentation.text, 32_000)) return null;
   const hasSegments = presentation.segments !== undefined;
   const hasLayout = presentation.layout !== undefined;
   if (hasSegments !== hasLayout) return null;
@@ -167,6 +169,7 @@ export function projectHoidAnswerForDisplay(
   if (presentation.segments) {
     const projectedSegments: HoidDisplaySegment[] = [];
     for (const segment of presentation.segments) {
+      if (!isHoidCanonicalNarrativeText(segment.text, 4_000)) return null;
       const segmentCitations = projectCitationList(segment.citations);
       if (!segmentCitations) return null;
       projectedSegments.push(Object.freeze({
@@ -367,11 +370,7 @@ export function projectHoidExactUnitAnswerForDisplay(
   ]);
   if (
     !answer ||
-    typeof answer.text !== "string" ||
-    answer.text.length < 1 ||
-    answer.text.length > 32_000 ||
-    answer.text !== answer.text.trim() ||
-    /[\u0000-\u0008\u000B-\u001F\u007F]/u.test(answer.text) ||
+    !isHoidCanonicalNarrativeText(answer.text, 32_000) ||
     (answer.layout !== "plain" && answer.layout !== "grouped")
   ) return null;
 
@@ -422,11 +421,7 @@ export function projectHoidExactUnitAnswerForDisplay(
     if (
       !segment ||
       segment.claimId !== claimIds[index] ||
-      typeof segment.text !== "string" ||
-      segment.text.length < 1 ||
-      segment.text.length > 4_000 ||
-      segment.text !== segment.text.trim() ||
-      /[\u0000-\u0008\u000B-\u001F\u007F]/u.test(segment.text)
+      !isHoidCanonicalNarrativeText(segment.text, 4_000)
     ) return null;
 
     const segmentEvidenceIds = exactIds(segment.evidenceIds, 1, 16);

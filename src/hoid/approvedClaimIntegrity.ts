@@ -4,6 +4,7 @@ import { getHoidReadingManifest } from "./readingManifest";
 import { canonicalEvidenceScope } from "./evidenceScope";
 import { sha256Hex } from "./sha256";
 import { getVerifiedChapterDocumentSha256 } from "./verifiedChapterDocuments";
+import { isHoidCanonicalNarrativeText } from "./canonicalNarrativeText";
 
 export type HoidApprovedClaimIntent = "explain" | "recommend" | "context";
 
@@ -167,11 +168,7 @@ function canonicalCore(value: unknown): HoidApprovedClaimCore | null {
     id.length < 1 ||
     id.length > 128 ||
     !ID_PATTERN.test(id) ||
-    typeof text !== "string" ||
-    text !== text.trim() ||
-    text.length < 1 ||
-    text.length > MAX_TEXT ||
-    /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(text) ||
+    !isHoidCanonicalNarrativeText(text, MAX_TEXT) ||
     typeof intent !== "string" ||
     !INTENTS.has(intent as HoidApprovedClaimIntent) ||
     !evidenceIds
@@ -332,7 +329,7 @@ function evidenceBinding(evidenceId: string, entryInput: unknown): EvidenceBindi
   if (provenance !== undefined && (typeof provenance !== "string" || !PROVENANCE.has(provenance))) {
     return Object.freeze({ status: "invalid", reason: "invalid-provenance" });
   }
-  if (typeof summary !== "string" || summary.trim().length < 1 || summary.length > MAX_TEXT) {
+  if (!isHoidCanonicalNarrativeText(summary, MAX_TEXT)) {
     return Object.freeze({ status: "invalid", reason: "invalid-summary" });
   }
 

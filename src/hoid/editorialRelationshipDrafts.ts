@@ -9,6 +9,7 @@ import {
 import { getHoidReadingManifest } from "./readingManifest";
 import { getVerifiedChapterDocumentSha256 } from "./verifiedChapterDocuments";
 import { sha256Hex } from "./sha256";
+import { isHoidCanonicalNarrativeText } from "./canonicalNarrativeText";
 
 export type HoidEditorialRelationshipParticipant = Readonly<{
   id: string;
@@ -289,11 +290,8 @@ function normalizeCore(value: unknown):
     return Object.freeze({ status: "invalid", reason: "invalid-shape" });
   }
   if (
-    typeof raw.statement !== "string" ||
-    raw.statement !== raw.statement.trim() ||
-    raw.statement.length < 20 ||
-    raw.statement.length > MAX_STATEMENT_LENGTH ||
-    /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(raw.statement)
+    !isHoidCanonicalNarrativeText(raw.statement, MAX_STATEMENT_LENGTH) ||
+    raw.statement.length < 20
   ) return Object.freeze({ status: "invalid", reason: "invalid-shape" });
 
   const rawEvidence = canonicalDenseArray(raw.evidence, 1, MAX_EVIDENCE);

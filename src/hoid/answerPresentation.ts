@@ -3,6 +3,7 @@ import { projectHoidCursorProgressSnapshot } from "./cursorEvidenceRuntime";
 import { canonicalEvidenceScope, type HoidEvidenceCitation } from "./evidenceScope";
 import { composeHoidNarrative, type HoidNarrativeLayout } from "./narrativeComposition";
 import { validateHoidCursorAnswerProgressBinding } from "./cursorProgressFingerprint";
+import { isHoidCanonicalNarrativeText } from "./canonicalNarrativeText";
 
 export type HoidPresentedCitation = Readonly<{
   evidenceId: string;
@@ -217,8 +218,7 @@ function canonicalPresentationSegments(
       const segmentEvidenceIds = canonicalIds(segment.evidenceIds, MAX_EVIDENCE);
       if (
         typeof claimId !== "string" || claimId !== claimIds[index] ||
-        typeof text !== "string" || text.length < 1 || text.length > 4_000 ||
-        text !== text.trim() || !segmentEvidenceIds
+        !isHoidCanonicalNarrativeText(text, 4_000) || !segmentEvidenceIds
       ) return null;
 
       const segmentCitations: HoidPresentedCitation[] = [];
@@ -307,13 +307,9 @@ export function presentHoidEvidenceAnswer(
   ) return withheld("invalid-answer");
 
   const text = authorized.text;
-  if (
-    typeof text !== "string" ||
-    text.length < 1 ||
-    text.length > MAX_TEXT_LENGTH ||
-    text !== text.trim() ||
-    /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(text)
-  ) return withheld("invalid-answer");
+  if (!isHoidCanonicalNarrativeText(text, MAX_TEXT_LENGTH)) {
+    return withheld("invalid-answer");
+  }
 
   const claimIds = canonicalIds(authorized.claimIds, MAX_CLAIMS);
   const evidenceIds = canonicalIds(authorized.evidenceIds, MAX_EVIDENCE);

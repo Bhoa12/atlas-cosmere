@@ -432,6 +432,27 @@ describe("Hoid exact-unit answer display projection", () => {
     expect(projectHoidExactUnitAnswerForDisplay(hostile)).toBeNull();
   });
 
+  it("rejects non-canonical Unicode in legacy answer projections", () => {
+    expect(projectHoidAnswerForDisplay(readyPresentation({ text: "Explicación Cafe\u0301." }))).toBeNull();
+    expect(projectHoidAnswerForDisplay(readyPresentation({
+      segments: Object.freeze([Object.freeze({
+        claimId: "claim-one",
+        text: "Explicación.\u0085",
+        evidenceIds: Object.freeze(["evidence-one"]),
+        citations: Object.freeze([citation]),
+      })]),
+    }))).toBeNull();
+  });
+
+  it("rejects non-canonical Unicode in exact-unit answer projections", () => {
+    const answer = exactAnswer([exactCitation("evidence.exact-one", "elantris", 4)]);
+    expect(projectHoidExactUnitAnswerForDisplay(Object.freeze({ ...answer, text: "Explicación Cafe\u0301." }))).toBeNull();
+    expect(projectHoidExactUnitAnswerForDisplay(Object.freeze({
+      ...answer,
+      segments: Object.freeze([Object.freeze({ ...answer.segments[0], text: "Explicación.\u0085" })]),
+    }))).toBeNull();
+  });
+
   it("rejects altered narrative text and evidence/source mismatches", () => {
     const answer = exactAnswer([exactCitation("evidence.exact-one", "elantris", 4)]);
     expect(projectHoidExactUnitAnswerForDisplay(Object.freeze({

@@ -96,6 +96,16 @@ describe("Hoid approved-claim integrity", () => {
     expect(JSON.stringify(result.claim.integrity)).not.toContain(core.text);
   });
 
+  it("rejects non-canonical Unicode before approving a legacy claim", () => {
+    for (const text of [
+      "Afirmación editorial Cafe\u0301.",
+      "Afirmación editorial.\u0085",
+      "Afirmación editorial.\u202e",
+    ]) {
+      expect(createHoidApprovedClaimAttestation({ ...core, text }, knowledge, reviewer).status).toBe("invalid");
+    }
+  });
+
   it("rejects a statement changed after editorial attestation", () => {
     const claim = createAttestation();
     const tampered = { ...claim, text: "Texto sustituido después de la revisión." };

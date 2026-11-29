@@ -274,6 +274,15 @@ describe("Hoid narrative answer envelope", () => {
     })).toBeNull();
   });
 
+  it("rejects non-NFC, C1 and invisible formatting characters in the final UI envelope", () => {
+    expect(createHoidNarrativeAnswerEnvelope({ ...validInput(), displayText: "Respuesta Cafe\u0301." })).toBeNull();
+    expect(createHoidNarrativeAnswerEnvelope({ ...validInput(), displayText: "Respuesta.\u0085" })).toBeNull();
+    expect(createHoidNarrativeAnswerEnvelope({
+      ...validInput(),
+      segments: [{ ...validInput().segments[0], text: "Afirmación.\u202e" }],
+    })).toBeNull();
+  });
+
   it("rejects malformed text and empty evidence", () => {
     expect(createHoidNarrativeAnswerEnvelope({
       ...validInput(),

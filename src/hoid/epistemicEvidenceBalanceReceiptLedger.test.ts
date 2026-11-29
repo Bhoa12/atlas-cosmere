@@ -4,6 +4,7 @@ import {
   HOID_EVIDENCE_BALANCE_RECEIPT_GENESIS_DIGEST,
   reconcileHoidEvidenceBalanceReceiptLedgerAnchor,
   validateHoidEvidenceBalanceReceiptLedgerSnapshot,
+  type HoidEvidenceBalanceReceiptHead,
   type HoidEvidenceBalanceReceiptLedgerAnchorPort,
   type HoidEvidenceBalanceReceiptLedgerSnapshot,
   type HoidEvidenceBalanceReceiptLedgerStorePort,
@@ -252,7 +253,7 @@ function createMemoryStore() {
     corrupt: (transform: (record: unknown) => unknown) => {
       const records = [...snapshot.records];
       if (records.length === 0) return;
-      records[records.length - 1] = transform(records[records.length - 1]);
+      records[records.length - 1] = transform(records[records.length - 1]) as HoidEvidenceBalanceReceiptLedgerSnapshot["records"][number];
       snapshot = Object.freeze({ ...snapshot, records: Object.freeze(records) });
     },
     replace: (next: HoidEvidenceBalanceReceiptLedgerSnapshot) => { snapshot = next; },

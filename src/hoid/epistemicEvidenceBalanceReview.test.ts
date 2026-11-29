@@ -200,6 +200,23 @@ describe("Hoid epistemic evidence balance review", () => {
     expect(run(first, malformed)).toMatchObject({ status: "invalid", reason: "invalid-review" });
   });
 
+  it("rejects accessor-backed reviewer objects without invoking their getters", () => {
+    const first = review("reviewer-a", ["supports", "challenges"]);
+    const second = review("reviewer-b", ["supports", "challenges"]);
+    let invoked = false;
+    const accessorReview = Object.defineProperty({}, "schemaVersion", {
+      enumerable: true,
+      get() {
+        invoked = true;
+        return 1;
+      },
+    });
+    const result = run(first, accessorReview as unknown as HoidEvidenceBalanceReviewerSubmission);
+    expect(result).toMatchObject({ status: "invalid", reason: "invalid-review" });
+    expect(invoked).toBe(false);
+    expect(second.reviewerId).toBe("reviewer-b");
+  });
+
   it("rejects a tampered approved claim before producing a balance", () => {
     const tampered = Object.freeze({
       ...claim,

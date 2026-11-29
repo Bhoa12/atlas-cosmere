@@ -1,0 +1,89 @@
+name: Hoid Run 404 — bounded dependency authorization
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run404
+    paths:
+      - "src/hoid/dependencyBoundClaimPromotion.ts"
+      - "src/hoid/dependencyBoundClaimPromotion.test.ts"
+      - "src/hoid/dependencyBoundClaimPromotion.integration.test.ts"
+      - "src/hoid/editorialClaimDependencyAuthorization.ts"
+      - "src/hoid/editorialClaimDependencyAuthorization.test.ts"
+      - "src/hoid/editorialClaimPromotionPreflight.ts"
+      - "src/hoid/editorialClaimPromotionPreflight.test.ts"
+      - "src/hoid/editorialClaimDependencyReview.ts"
+      - "src/hoid/editorialClaimDependencyReview.test.ts"
+      - "src/hoid/editorialReviewBundleQuorum.ts"
+      - "src/hoid/editorialReviewBundleQuorum.test.ts"
+      - "src/hoid/trustedHostPromotionAuthority.ts"
+      - "src/hoid/trustedHostPromotionAuthority.test.ts"
+      - "src/hoid/trustRegistryRevisionStore.ts"
+      - "src/hoid/trustRegistryRevisionStore.test.ts"
+      - "src/hoid/trustedHostBootstrap.ts"
+      - "docs/hoid/RUN404_BOUNDED_DEPENDENCY_AUTHORIZATION.md"
+      - ".github/workflows/hoid-run404-bounded-dependency-authorization.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run403
+    paths:
+      - "src/hoid/dependencyBoundClaimPromotion.ts"
+      - "src/hoid/dependencyBoundClaimPromotion.test.ts"
+      - "src/hoid/dependencyBoundClaimPromotion.integration.test.ts"
+      - "src/hoid/editorialClaimDependencyAuthorization.ts"
+      - "src/hoid/editorialClaimDependencyAuthorization.test.ts"
+      - "src/hoid/editorialClaimPromotionPreflight.ts"
+      - "src/hoid/editorialClaimPromotionPreflight.test.ts"
+      - "src/hoid/editorialClaimDependencyReview.ts"
+      - "src/hoid/editorialClaimDependencyReview.test.ts"
+      - "src/hoid/editorialReviewBundleQuorum.ts"
+      - "src/hoid/editorialReviewBundleQuorum.test.ts"
+      - "src/hoid/trustedHostPromotionAuthority.ts"
+      - "src/hoid/trustedHostPromotionAuthority.test.ts"
+      - "src/hoid/trustRegistryRevisionStore.ts"
+      - "src/hoid/trustRegistryRevisionStore.test.ts"
+      - "src/hoid/trustedHostBootstrap.ts"
+      - "docs/hoid/RUN404_BOUNDED_DEPENDENCY_AUTHORIZATION.md"
+      - ".github/workflows/hoid-run404-bounded-dependency-authorization.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run404-bounded-dependency-authorization-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bounded-dependency-authorization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run composition and regression suites
+        run: >-
+          npx vitest run
+          src/hoid/dependencyBoundClaimPromotion.test.ts
+          src/hoid/dependencyBoundClaimPromotion.integration.test.ts
+          src/hoid/editorialClaimDependencyAuthorization.test.ts
+          src/hoid/editorialClaimPromotionPreflight.test.ts
+          src/hoid/editorialClaimDependencyReview.test.ts
+          src/hoid/editorialReviewBundleQuorum.test.ts
+          src/hoid/trustedHostPromotionAuthority.test.ts
+          src/hoid/trustRegistryRevisionStore.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          src/hoid/dependencyBoundClaimPromotion.ts
+          src/hoid/dependencyBoundClaimPromotion.test.ts
+          src/hoid/dependencyBoundClaimPromotion.integration.test.ts
+      - name: Diff whitespace check
+        run: git diff --check

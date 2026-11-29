@@ -25,6 +25,8 @@ const INPUT_KEYS = Object.freeze([
 ] as const);
 const REPOSITORY_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
 
+export const HOID_DEPENDENCY_AUTHORIZATION_TIMEOUT_MS = 15_000;
+
 export type HoidDependencyBoundClaimPromotionResult =
   | Readonly<{
       status: "ready-for-maintainer-commit";
@@ -51,6 +53,7 @@ export type HoidDependencyBoundClaimPromotionResult =
         | "trusted-host-bootstrap-blocked"
         | "trust-registry-revision-blocked"
         | "dependency-review-not-authorized"
+        | "dependency-authorization-timeout"
         | "trusted-host-promotion-blocked"
         | "trusted-host-context-changed";
       dependencyStatus?: "blocked";
@@ -114,6 +117,41 @@ function ownDataValue(value: unknown, key: string): unknown {
 function ownDataString(value: unknown, key: string): string | null {
   const result = ownDataValue(value, key);
   return typeof result === "string" ? result : null;
+}
+
+
+type DependencyAuthorizationOutcome =
+  | Readonly<{ status: "value"; value: HoidEditorialClaimDependencyReviewAuthorizationResult }>
+  | Readonly<{ status: "timeout" }>
+  | Readonly<{ status: "unavailable" }>;
+
+/**
+ * Bound the dependency-signature stage. A timeout never advances to source
+ * inspection or the trusted-host promotion adapter. The verifier port has no
+ * cancellation contract yet, so a timed-out implementation may finish its
+ * own read-only verification work in the background; its result is discarded.
+ */
+async function verifyDependencyAuthorizationWithTimeout(
+  input: unknown,
+): Promise<DependencyAuthorizationOutcome> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const work = Promise.resolve()
+    .then(() => verifyHoidEditorialClaimDependencyReviewAuthorization(input))
+    .then<DependencyAuthorizationOutcome, DependencyAuthorizationOutcome>(
+      value => Object.freeze({ status: "value", value }),
+      () => Object.freeze({ status: "unavailable" }),
+    );
+  const timeout = new Promise<DependencyAuthorizationOutcome>(resolve => {
+    timer = setTimeout(
+      () => resolve(Object.freeze({ status: "timeout" })),
+      HOID_DEPENDENCY_AUTHORIZATION_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 function blocked(
@@ -201,21 +239,25 @@ export async function authorizeHoidDependencyBoundClaimPromotion(
     return blocked("trust-registry-revision-blocked");
   }
 
-  let dependencyAuthorization: HoidEditorialClaimDependencyReviewAuthorizationResult;
-  try {
-    dependencyAuthorization = await verifyHoidEditorialClaimDependencyReviewAuthorization({
-      reviewKit: raw.reviewKit,
-      dependencyManifest: raw.dependencyManifest,
-      dependencyReviewManifest: raw.dependencyReviewManifest,
-      receiptBatch: raw.dependencyReceiptBatch,
-      signatures: raw.dependencySignatures,
-      registry: trustRegistry,
-      rootKey: bootstrap.configuration.rootKey,
-      verifier,
-      now,
-      minimumRegistryRevision: revisionCheck.persistedMinimumRevision,
+  const dependencyOutcome = await verifyDependencyAuthorizationWithTimeout({
+    reviewKit: raw.reviewKit,
+    dependencyManifest: raw.dependencyManifest,
+    dependencyReviewManifest: raw.dependencyReviewManifest,
+    receiptBatch: raw.dependencyReceiptBatch,
+    signatures: raw.dependencySignatures,
+    registry: trustRegistry,
+    rootKey: bootstrap.configuration.rootKey,
+    verifier,
+    now,
+    minimumRegistryRevision: revisionCheck.persistedMinimumRevision,
+  });
+
+  if (dependencyOutcome.status === "timeout") {
+    return blocked("dependency-authorization-timeout", {
+      dependencyStatus: "blocked",
     });
-  } catch {
+  }
+  if (dependencyOutcome.status === "unavailable") {
     return Object.freeze({
       status: "invalid",
       reason: "dependency-authorization-invalid",
@@ -225,6 +267,7 @@ export async function authorizeHoidDependencyBoundClaimPromotion(
     });
   }
 
+  const dependencyAuthorization = dependencyOutcome.value;
   if (dependencyAuthorization.status === "invalid") {
     return Object.freeze({
       status: "invalid",

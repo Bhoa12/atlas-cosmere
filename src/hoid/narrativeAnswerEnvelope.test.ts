@@ -131,6 +131,38 @@ describe("Hoid narrative answer envelope", () => {
     expect(envelope.epistemicSummary.byKind["evidence-backed-assertion"]).toBe(1);
   });
 
+  it("counts and preserves the explicit unconfirmed-theory classification", () => {
+    const input = validInput();
+    const envelope = createHoidNarrativeAnswerEnvelope({
+      ...input,
+      segments: [{
+        ...input.segments[0],
+        epistemicKind: "editorial-theory",
+      }],
+    });
+    expect(envelope?.status).toBe("ready");
+    if (envelope?.status !== "ready") return;
+    expect(envelope.segments?.[0].epistemicKind).toBe("editorial-theory");
+    expect(envelope.segments?.[0].epistemicLabel).toBe("TEORÍA EDITORIAL · NO CONFIRMADA");
+    expect(envelope.epistemicSummary.byKind["editorial-theory"]).toBe(1);
+  });
+
+  it("counts and preserves the explicit unconfirmed-theory classification", () => {
+    const input = validInput();
+    const envelope = createHoidNarrativeAnswerEnvelope({
+      ...input,
+      segments: [{
+        ...input.segments[0],
+        epistemicKind: "editorial-theory",
+      }],
+    });
+    expect(envelope?.status).toBe("ready");
+    if (envelope?.status !== "ready") return;
+    expect(envelope.segments?.[0].epistemicKind).toBe("editorial-theory");
+    expect(envelope.segments?.[0].epistemicLabel).toBe("TEORÍA EDITORIAL · NO CONFIRMADA");
+    expect(envelope.epistemicSummary.byKind["editorial-theory"]).toBe(1);
+  });
+
   it("rejects provider payloads and unknown extension fields", () => {
     expect(createHoidNarrativeAnswerEnvelope({
       ...validInput(),

@@ -94,6 +94,7 @@ const ID_PATTERN = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/u;
 const EPISTEMIC_KINDS = new Set<HoidClaimEpistemicKind>([
   "evidence-backed-assertion",
   "editorial-interpretation",
+  "editorial-theory",
   "reader-recommendation",
   "unclassified",
 ]);
@@ -314,6 +315,7 @@ function canonicalSegments(
   const counts: Record<HoidClaimEpistemicKind, number> = {
     "evidence-backed-assertion": 0,
     "editorial-interpretation": 0,
+    "editorial-theory": 0,
     "reader-recommendation": 0,
     unclassified: 0,
   };
@@ -591,6 +593,7 @@ export function createHoidNarrativeAnswerEnvelope(
   let epistemicCounts: Readonly<Record<HoidClaimEpistemicKind, number>> = Object.freeze({
     "evidence-backed-assertion": 0,
     "editorial-interpretation": 0,
+    "editorial-theory": 0,
     "reader-recommendation": 0,
     unclassified: 0,
   });

@@ -394,6 +394,30 @@ describe("Hoid exact-unit answer display projection", () => {
     expect(JSON.stringify(display)).not.toContain("assertionKind");
   });
 
+  it("projects an explicitly unconfirmed theory label from claim-hash-bound metadata", () => {
+    const answer = exactAnswer(
+      [exactCitation("evidence.exact-one", "elantris", 4)],
+      "plain",
+      { intent: "explain", assertionKind: "theory" },
+    );
+    const display = projectHoidExactUnitAnswerForDisplay(answer);
+    expect(display?.segments?.[0].epistemicKind).toBe("editorial-theory");
+    expect(display?.segments?.[0].epistemicLabel).toBe("TEORÍA EDITORIAL · NO CONFIRMADA");
+    expect(JSON.stringify(display)).not.toContain("assertionKind");
+  });
+
+  it("projects an explicitly unconfirmed theory label from claim-hash-bound metadata", () => {
+    const answer = exactAnswer(
+      [exactCitation("evidence.exact-one", "elantris", 4)],
+      "plain",
+      { intent: "explain", assertionKind: "theory" },
+    );
+    const display = projectHoidExactUnitAnswerForDisplay(answer);
+    expect(display?.segments?.[0].epistemicKind).toBe("editorial-theory");
+    expect(display?.segments?.[0].epistemicLabel).toBe("TEORÍA EDITORIAL · NO CONFIRMADA");
+    expect(JSON.stringify(display)).not.toContain("assertionKind");
+  });
+
   it("labels recommendations separately from explanatory assertions", () => {
     const answer = exactAnswer(
       [exactCitation("evidence.exact-one", "elantris", 4)],

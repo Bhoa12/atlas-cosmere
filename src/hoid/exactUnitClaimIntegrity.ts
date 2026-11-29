@@ -80,7 +80,7 @@ const ID_PATTERN = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/u;
 const SHA_PATTERN = /^[a-f0-9]{64}$/u;
 const INTENTS = new Set<HoidExactApprovedClaimIntent>(["explain", "recommend", "context"]);
 const ASSERTION_KINDS = new Set<HoidEditorialClaimAssertionKind>([
-  "identity", "appearance", "ability", "limitation", "relationship", "event", "location", "interpretation",
+  "identity", "appearance", "ability", "limitation", "relationship", "event", "location", "interpretation", "theory",
 ]);
 const MAX_EVIDENCE = 16;
 const MAX_ENTITIES = 8;

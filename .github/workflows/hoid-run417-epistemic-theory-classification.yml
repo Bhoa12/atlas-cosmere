@@ -1,0 +1,64 @@
+name: Hoid Run 417 — claim-bound epistemic theory classification
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run417
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run416
+    paths:
+      - src/hoid/editorialClaimDrafts.ts
+      - src/hoid/exactUnitClaimIntegrity.ts
+      - src/hoid/claimEpistemicKind.ts
+      - src/hoid/narrativeAnswerEnvelope.ts
+      - src/hoid/claimEpistemicKind.test.ts
+      - src/hoid/editorialClaimDrafts.test.ts
+      - src/hoid/exactUnitClaimIntegrity.test.ts
+      - src/hoid/exactUnitEvidenceRuntime.test.ts
+      - src/hoid/answerDisplayProjection.test.ts
+      - src/hoid/narrativeAnswerEnvelope.test.ts
+      - docs/hoid/RUN417_EPISTEMIC_THEORY_CLASSIFICATION.md
+      - .github/workflows/hoid-run417-epistemic-theory-classification.yml
+
+permissions:
+  contents: read
+
+jobs:
+  epistemic-theory-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Run epistemic and exact-unit regressions
+        run: >-
+          npx vitest run
+          src/hoid/claimEpistemicKind.test.ts
+          src/hoid/editorialClaimDrafts.test.ts
+          src/hoid/exactUnitClaimIntegrity.test.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+          src/hoid/answerDisplayProjection.test.ts
+          src/hoid/narrativeAnswerEnvelope.test.ts
+          src/hoid/trustedExactUnitAnswerHost.test.ts
+          src/hoid/exactUnitProviderAdapter.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict --skipLibCheck
+          --target ES2022 --module ES2020 --moduleResolution bundler
+          --lib ES2022,DOM
+          src/hoid/claimEpistemicKind.test.ts
+          src/hoid/editorialClaimDrafts.test.ts
+          src/hoid/exactUnitClaimIntegrity.test.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+          src/hoid/answerDisplayProjection.test.ts
+          src/hoid/narrativeAnswerEnvelope.test.ts
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run416...HEAD

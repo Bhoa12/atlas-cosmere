@@ -67,6 +67,7 @@ export type HoidExactUnitClaimSignatureVerification =
         | "invalid-minimum-revision"
         | "registry-signature-invalid"
         | "verifier-unavailable"
+        | "verification-aborted"
         | "cryptographic-verification-failed"
         | "key-not-found"
         | "key-revoked"

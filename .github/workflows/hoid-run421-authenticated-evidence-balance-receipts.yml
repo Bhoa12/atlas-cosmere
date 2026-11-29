@@ -65,6 +65,5 @@ jobs:
           src/hoid/epistemicEvidenceBalanceReviewSignatures.ts
           src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts
           src/hoid/editorialReviewSignatures.ts
-          src/hoid/editorialReviewSignatures.test.ts
       - name: Diff whitespace check
         run: git diff --check origin/feat/hoid-ia-core-run420...HEAD

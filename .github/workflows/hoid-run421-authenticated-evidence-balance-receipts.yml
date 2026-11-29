@@ -1,0 +1,70 @@
+name: Hoid Run 421 — authenticated evidence-balance review receipts
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run421
+    paths:
+      - "src/hoid/epistemicEvidenceBalanceReview.ts"
+      - "src/hoid/epistemicEvidenceBalanceReviewSignatures.ts"
+      - "src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts"
+      - "src/hoid/editorialReviewSignatures.ts"
+      - "src/hoid/editorialReviewSignatures.test.ts"
+      - "docs/hoid/RUN421_AUTHENTICATED_EVIDENCE_BALANCE_RECEIPTS.md"
+      - ".github/workflows/hoid-run421-authenticated-evidence-balance-receipts.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run420
+    paths:
+      - "src/hoid/epistemicEvidenceBalanceReview.ts"
+      - "src/hoid/epistemicEvidenceBalanceReviewSignatures.ts"
+      - "src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts"
+      - "src/hoid/editorialReviewSignatures.ts"
+      - "src/hoid/editorialReviewSignatures.test.ts"
+      - "docs/hoid/RUN421_AUTHENTICATED_EVIDENCE_BALANCE_RECEIPTS.md"
+      - ".github/workflows/hoid-run421-authenticated-evidence-balance-receipts.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run421-authenticated-evidence-balance
+  cancel-in-progress: true
+
+jobs:
+  authenticated-evidence-balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test authenticated receipts and trust regressions
+        run: >-
+          npx vitest run
+          src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts
+          src/hoid/epistemicEvidenceBalanceReview.test.ts
+          src/hoid/editorialReviewSignatures.test.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/epistemicEvidenceBalanceReview.ts
+          src/hoid/epistemicEvidenceBalanceReviewSignatures.ts
+          src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts
+          src/hoid/editorialReviewSignatures.ts
+          src/hoid/editorialReviewSignatures.test.ts
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run420...HEAD

@@ -10,7 +10,7 @@ Make the distinction between resuming an existing work and manually discovering 
 - Classify each catalogued work as in progress, completed, unstarted with verified chapter structure for progress tracking, or not chapter-trackable because segmentation is unverified.
 - Bind the projection to the exact live progress revision and fingerprint. A stale or malformed snapshot produces a generic unavailable state.
 - Display current chapter and completed-through boundary separately; chapter one never implies a completed chapter.
-- Preserve exact-unit identity for ambiguous numbered chapter labels without exposing private EPUB locators.
+- Reject progress cursors that cross the first ambiguous numeric chapter boundary; partial manifests remain limited to the verified prefix.
 - Sort all work lists alphabetically and explicitly state that discovery is not a canonical or editorially recommended reading order.
 - Integrate the overview into HoidScreen as an informational, collapsible panel. It does not open a book, navigate to a chapter, change progress or call an AI provider.
 
@@ -18,7 +18,7 @@ Make the distinction between resuming an existing work and manually discovering 
 
 - The projection uses only the metadata-only bibliography, the validated local progress ledger and the edition-bound reading manifests.
 - It exposes no plot facts, summaries, prerequisites, evidence IDs, reviewer data, manifest IDs, EPUB locators, source text or provider payloads.
-- A work with unverified segmentation is not presented as chapter-trackable. Partial manifests are labeled as partial.
+- A work with unverified segmentation is not presented as chapter-trackable. Partial manifests are labeled as partial, and ambiguous chapter positions are never guessed.
 - A verified manifest describes structure only; it does not claim that the corresponding EPUB is currently imported or accessible locally.
 - Explicit user-declared completion remains visible even if chapter segmentation for that work is unavailable.
 - The panel is informational. Cross-work recommendations continue to require the separate signed editorial route catalogue and its evidence policies.

@@ -118,6 +118,28 @@ describe("buildHoidReadingCatalogueOverview", () => {
       .toBe("partial-before-ambiguous-chapter");
   });
 
+  it("rejects a cursor at an ambiguous chapter boundary instead of inventing a numeric position", () => {
+    const manifestResult = getHoidReadingManifest("elantris");
+    if (manifestResult.status !== "ready") throw new Error("Manifiesto de prueba no disponible");
+    const ambiguousUnit = manifestResult.manifest.units.find(unit => unit.chapterNumber === 48);
+    if (!ambiguousUnit) throw new Error("Unidad ambigua de prueba no disponible");
+    const progress = snapshot([{
+      bookId: "elantris",
+      cursor: {
+        schemaVersion: 1,
+        manifestId: manifestResult.manifest.manifestId,
+        bookId: "elantris",
+        unitId: ambiguousUnit.id,
+        ordinal: ambiguousUnit.ordinal,
+        chapterNumber: ambiguousUnit.chapterNumber,
+      },
+    }]);
+    expect(buildHoidReadingCatalogueOverview(progress, {
+      revision: 1,
+      fingerprint: "a".repeat(64),
+    })).toEqual({ status: "unavailable", reason: "invalid-progress" });
+  });
+
   it("does not offer works with unverified segmentation as chapter-trackable discovery", () => {
     const progress = snapshot([], 0);
     const result = buildHoidReadingCatalogueOverview(progress, scopeFor(progress));

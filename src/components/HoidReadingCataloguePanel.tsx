@@ -17,11 +17,6 @@ function currentPositionLabel(item: HoidReadingCatalogueInProgressItem): string 
   const completed = item.currentPosition.completedThroughChapter === null
     ? "ningún capítulo"
     : "capítulo " + item.currentPosition.completedThroughChapter;
-
-  if (item.currentPosition.kind === "exact-unit") {
-    return "Unidad exacta en curso · entrada " + item.currentPosition.ordinal +
-      " del índice · completado hasta " + completed;
-  }
   return "Capítulo actual " + item.currentPosition.chapterNumber +
     " · completado hasta " + completed;
 }

@@ -21,18 +21,11 @@ export type HoidReadingCatalogueInProgressItem = Readonly<{
   kind: "in-progress";
   workId: string;
   title: string;
-  currentPosition:
-    | Readonly<{
-        kind: "numbered-chapter";
-        chapterNumber: number;
-        completedThroughChapter: number | null;
-      }>
-    | Readonly<{
-        kind: "exact-unit";
-        chapterNumber: number;
-        ordinal: number;
-        completedThroughChapter: number | null;
-      }>;
+  currentPosition: Readonly<{
+    kind: "numbered-chapter";
+    chapterNumber: number;
+    completedThroughChapter: number | null;
+  }>;
   trackingCoverage: HoidReadingCatalogueTrackingCoverage;
 }>;
 
@@ -208,24 +201,19 @@ export function buildHoidReadingCatalogueOverview(
       if (manifestResult.status !== "ready") return unavailable("manifest-inconsistent");
 
       const chapterNumber = position.cursor.chapterNumber;
-      const isAmbiguous = manifestResult.manifest.ambiguousChapterNumbers.includes(chapterNumber);
+      if (manifestResult.manifest.ambiguousChapterNumbers.includes(chapterNumber)) {
+        return unavailable("manifest-inconsistent");
+      }
       const completedThroughChapter = boundary.boundary.completedThroughChapter;
       inProgress.push(Object.freeze({
         kind: "in-progress",
         workId: work.id,
         title: work.title,
-        currentPosition: isAmbiguous
-          ? Object.freeze({
-              kind: "exact-unit" as const,
-              chapterNumber,
-              ordinal: position.cursor.ordinal,
-              completedThroughChapter,
-            })
-          : Object.freeze({
-              kind: "numbered-chapter" as const,
-              chapterNumber,
-              completedThroughChapter,
-            }),
+        currentPosition: Object.freeze({
+          kind: "numbered-chapter" as const,
+          chapterNumber,
+          completedThroughChapter,
+        }),
         trackingCoverage: manifestResult.manifest.coverage,
       }));
       continue;

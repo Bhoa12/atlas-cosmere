@@ -1,0 +1,35 @@
+name: Hoid Run 414 - canonical Unicode provider egress
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run414
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run413
+    paths:
+      - src/hoid/providerAdapter.ts
+      - src/hoid/providerAdapter.test.ts
+      - src/hoid/selectionProtocol.ts
+      - src/hoid/selectionProtocol.test.ts
+      - src/hoid/providerTimeout.ts
+      - docs/hoid/RUN414_CANONICAL_UNICODE_PROVIDER_EGRESS.md
+      - docs/hoid/PROVIDER_CONTRACT.md
+      - .github/workflows/hoid-run414-canonical-unicode-provider-egress.yml
+
+jobs:
+  provider-egress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Run provider boundary regression tests
+        run: npx vitest run src/hoid/providerAdapter.test.ts src/hoid/selectionProtocol.test.ts src/hoid/providerTimeout.test.ts
+      - name: Strict TypeScript check
+        run: npx tsc --noEmit --strict --skipLibCheck --target ES2022 --module ES2020 --moduleResolution bundler --lib ES2022,DOM src/hoid/providerAdapter.test.ts src/hoid/selectionProtocol.test.ts src/hoid/providerTimeout.test.ts
+      - name: Diff whitespace check
+        run: git diff --check HEAD^ HEAD

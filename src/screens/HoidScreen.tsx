@@ -72,6 +72,7 @@ import {
   type HoidNarrativeAnswerEnvelope,
 } from '../hoid/narrativeAnswerEnvelope';
 import type { HoidExplanationDepth } from '../hoid/explanationDepth';
+import { projectHoidEpistemicGuideForDisplay } from '../hoid/epistemicSummaryPresentation';
 import {
   isHoidTrustedScreenAnswerPort,
   type HoidTrustedScreenAnswerPort,
@@ -3234,6 +3235,22 @@ export const HoidScreen: React.FC<{
                 ))}
               </View>
             )}
+            {item.turnEnvelope?.answer && (() => {
+              const guide = projectHoidEpistemicGuideForDisplay(item.turnEnvelope.answer);
+              if (!guide) return null;
+              return (
+                <View style={styles.epistemicGuidePanel}>
+                  <Text style={styles.epistemicGuideHeading}>{guide.heading}</Text>
+                  {guide.rows.map(row => (
+                    <View key={row.kind} style={styles.epistemicGuideRow}>
+                      <Text style={styles.epistemicGuideLabel}>{row.label} · {row.count}</Text>
+                      <Text style={styles.epistemicGuideText}>{row.explanation}</Text>
+                    </View>
+                  ))}
+                  <Text style={styles.epistemicGuideNote}>{guide.note}</Text>
+                </View>
+              );
+            })()}
             {item.turnEnvelope?.answer.segments && item.turnEnvelope?.answer.layout ? (
               <View>
                 {item.turnEnvelope?.answer.segments.map((segmento, index) => (
@@ -3509,6 +3526,12 @@ const styles = StyleSheet.create({
   hoidBubble: { alignSelf: 'flex-start', backgroundColor: '#1e1b4b', borderWidth: 1, borderColor: '#4338ca' },
   bubbleAuthor: { fontSize: 9, fontWeight: '900', color: '#cbd5e1', marginBottom: 4 },
   bubbleText: { color: '#ffffff', fontSize: 13, lineHeight: 19 },
+  epistemicGuidePanel: { marginTop: 10, padding: 9, borderRadius: 10, backgroundColor: '#111827', borderWidth: 1, borderColor: '#475569' },
+  epistemicGuideHeading: { color: '#c7d2fe', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
+  epistemicGuideRow: { marginTop: 7 },
+  epistemicGuideLabel: { color: '#e0e7ff', fontSize: 10, fontWeight: '800' },
+  epistemicGuideText: { color: '#cbd5e1', fontSize: 10, lineHeight: 15, marginTop: 2 },
+  epistemicGuideNote: { color: '#94a3b8', fontSize: 9, lineHeight: 14, marginTop: 8 },
   provenanceSegment: { marginTop: 8 },
   provenanceHeading: { color: '#a5b4fc', fontSize: 10, fontWeight: '800', marginBottom: 4 },
   segmentCitationBlock: { marginTop: 6, paddingTop: 5, borderTopWidth: 1, borderTopColor: '#3730a3' },

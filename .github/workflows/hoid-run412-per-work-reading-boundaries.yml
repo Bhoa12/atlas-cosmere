@@ -1,0 +1,74 @@
+name: Hoid Run 412 — per-work reading boundaries
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run412
+    paths:
+      - "src/hoid/readingScopeBoundarySnapshot.ts"
+      - "src/hoid/readingScopeBoundarySnapshot.test.ts"
+      - "src/hoid/readingScopeBoundaryPanelIntegration.test.ts"
+      - "src/components/HoidReadingScopeBoundaryPanel.tsx"
+      - "src/components/HoidReadingCataloguePanel.tsx"
+      - "src/hoid/readingCatalogueOverview.test.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN412_PER_WORK_READING_BOUNDARIES.md"
+      - ".github/workflows/hoid-run412-per-work-reading-boundaries.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run410
+    paths:
+      - "src/hoid/readingScopeBoundarySnapshot.ts"
+      - "src/hoid/readingScopeBoundarySnapshot.test.ts"
+      - "src/hoid/readingScopeBoundaryPanelIntegration.test.ts"
+      - "src/components/HoidReadingScopeBoundaryPanel.tsx"
+      - "src/components/HoidReadingCataloguePanel.tsx"
+      - "src/hoid/readingCatalogueOverview.test.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN412_PER_WORK_READING_BOUNDARIES.md"
+      - ".github/workflows/hoid-run412-per-work-reading-boundaries.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run412-per-work-reading-boundaries-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  per-work-boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run boundary, catalogue and regression suites
+        run: >-
+          npx vitest run
+          src/hoid/readingScopeBoundarySnapshot.test.ts
+          src/hoid/readingScopeBoundaryPanelIntegration.test.ts
+          src/hoid/readingCatalogueOverview.test.ts
+          src/hoid/readingCatalogueOverviewScreenIntegration.test.ts
+          src/hoid/readingFocus.test.ts
+          src/hoid/readingFocusConversationScope.test.ts
+          src/hoid/cursorReadingContext.test.ts
+          src/hoid/readingManifest.test.ts
+          src/hoid/readingAwareRecommendations.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          src/hoid/readingScopeBoundarySnapshot.ts
+          src/components/HoidReadingScopeBoundaryPanel.tsx
+          src/components/HoidReadingCataloguePanel.tsx
+      - name: Diff whitespace check
+        run: git diff --check

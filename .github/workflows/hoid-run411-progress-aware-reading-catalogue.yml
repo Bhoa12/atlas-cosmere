@@ -1,0 +1,79 @@
+name: Hoid Run 411 — progress-aware reading catalogue
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run411
+    paths:
+      - "src/hoid/readingCatalogueOverview.ts"
+      - "src/hoid/readingCatalogueOverview.test.ts"
+      - "src/hoid/readingCatalogueOverviewScreenIntegration.test.ts"
+      - "src/components/HoidReadingCataloguePanel.tsx"
+      - "src/screens/HoidScreen.tsx"
+      - "src/hoid/cursorEvidenceRuntime.ts"
+      - "src/hoid/cursorProgressFingerprint.ts"
+      - "src/hoid/cursorProgressLedger.ts"
+      - "src/hoid/readingBoundary.ts"
+      - "src/hoid/readingManifest.ts"
+      - "src/hoid/editionStructure.ts"
+      - "src/hoid/bibliography.ts"
+      - "docs/hoid/RUN411_PROGRESS_AWARE_READING_CATALOGUE.md"
+      - ".github/workflows/hoid-run411-progress-aware-reading-catalogue.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run410
+    paths:
+      - "src/hoid/readingCatalogueOverview.ts"
+      - "src/hoid/readingCatalogueOverview.test.ts"
+      - "src/hoid/readingCatalogueOverviewScreenIntegration.test.ts"
+      - "src/components/HoidReadingCataloguePanel.tsx"
+      - "src/screens/HoidScreen.tsx"
+      - "src/hoid/cursorEvidenceRuntime.ts"
+      - "src/hoid/cursorProgressFingerprint.ts"
+      - "src/hoid/cursorProgressLedger.ts"
+      - "src/hoid/readingBoundary.ts"
+      - "src/hoid/readingManifest.ts"
+      - "src/hoid/editionStructure.ts"
+      - "src/hoid/bibliography.ts"
+      - "docs/hoid/RUN411_PROGRESS_AWARE_READING_CATALOGUE.md"
+      - ".github/workflows/hoid-run411-progress-aware-reading-catalogue.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run411-progress-aware-reading-catalogue-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reading-catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run progress catalogue and regression suites
+        run: >-
+          npx vitest run
+          src/hoid/readingCatalogueOverview.test.ts
+          src/hoid/readingCatalogueOverviewScreenIntegration.test.ts
+          src/hoid/cursorReadingContext.test.ts
+          src/hoid/readingManifest.test.ts
+          src/hoid/readingAwareRecommendations.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          src/hoid/readingCatalogueOverview.ts
+          src/components/HoidReadingCataloguePanel.tsx
+      - name: Diff whitespace check
+        run: git diff --check

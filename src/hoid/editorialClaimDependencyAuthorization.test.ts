@@ -459,7 +459,7 @@ describe("Hoid signed dependency-review authorization", () => {
   it("rejects a modified review kit and accessor-backed signature entries without invoking getters", async () => {
     const kit = buildReviewKit();
     expect(await verifyHoidEditorialClaimDependencyReviewAuthorization(
-      verificationInput({ ...kit, fingerprint: "0".repeat(64) }),
+      verificationInput({ ...kit, fingerprint: "0".repeat(64) }, dependencyReceiptBatch(), []),
     )).toMatchObject({ status: "invalid", reason: "invalid-review-kit" });
 
     let getterCalled = false;

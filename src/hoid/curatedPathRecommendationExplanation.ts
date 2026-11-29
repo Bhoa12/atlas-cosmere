@@ -1,4 +1,5 @@
 import { isHoidCuratedPathRecommendationDisplayProjection } from "./curatedPathRecommendationDisplayProjection";
+import { rankHoidCuratedPathRecommendationsForReader } from "./readerRecommendationPreferences";
 
 export type HoidCuratedPathRecommendationExplanation =
   | Readonly<{
@@ -208,4 +209,58 @@ export function explainHoidCuratedPathRecommendationOutcome(
   }
 
   return INVALID_RESULT;
+}
+
+
+/**
+ * Composes the host-branded screen projection with local reader preferences.
+ * The screen port has already reloaded and revalidated the signed route,
+ * evidence, trust registry and current per-work progress. This adapter does
+ * not authorize anything: it only produces a fixed explanation and the exact
+ * ranked items returned by the existing local preference projector.
+ *
+ * A withheld, forged, serialized or stale projection produces the same
+ * generic explanation. No hidden prerequisite, route identifier, chapter
+ * reference or progress metadata is returned in the explanation.
+ */
+export type HoidCuratedPathRecommendationScreenOutcome =
+  | Readonly<{
+      status: "available";
+      message: string;
+      items: Extract<
+        ReturnType<typeof rankHoidCuratedPathRecommendationsForReader>,
+        { status: "ready" }
+      >["items"];
+    }>
+  | Readonly<{
+      status: "unavailable";
+      message: string;
+    }>;
+
+const SCREEN_UNAVAILABLE: HoidCuratedPathRecommendationScreenOutcome = Object.freeze({
+  status: "unavailable",
+  message: VERIFICATION_UNAVAILABLE.message,
+});
+
+export function projectHoidCuratedPathRecommendationScreenOutcome(
+  projectionInput: unknown,
+  preferencesInput?: unknown,
+): HoidCuratedPathRecommendationScreenOutcome {
+  if (!isHoidCuratedPathRecommendationDisplayProjection(projectionInput)) {
+    return SCREEN_UNAVAILABLE;
+  }
+
+  const ranked = rankHoidCuratedPathRecommendationsForReader(
+    projectionInput,
+    preferencesInput,
+  );
+  if (ranked.status !== "ready" || ranked.items.length === 0) {
+    return SCREEN_UNAVAILABLE;
+  }
+
+  return Object.freeze({
+    status: "available",
+    message: AVAILABLE.message,
+    items: ranked.items,
+  });
 }

@@ -32,4 +32,4 @@ jobs:
       - name: Strict TypeScript check
         run: npx tsc --noEmit --strict --skipLibCheck --target ES2022 --module ES2020 --moduleResolution bundler --lib ES2022,DOM src/hoid/providerAdapter.test.ts src/hoid/selectionProtocol.test.ts src/hoid/providerTimeout.test.ts
       - name: Diff whitespace check
-        run: git diff --check HEAD^ HEAD
+        run: git show --format= --check HEAD

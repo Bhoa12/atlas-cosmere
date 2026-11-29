@@ -233,6 +233,25 @@ describe("Hoid exact-unit approved-claim attestation v2", () => {
     });
   });
 
+  it("binds theory classification to the signed approved-claim digest", () => {
+    const theory = attested({
+      ...core,
+      assertionKind: "theory",
+    });
+    const validated = validateHoidExactApprovedClaimAttestation(theory, evidence, [policy]);
+    expect(validated.status).toBe("valid");
+    if (validated.status !== "valid") return;
+    expect(validated.claim.assertionKind).toBe("theory");
+
+    expect(validateHoidExactApprovedClaimAttestation({
+      ...theory,
+      assertionKind: "interpretation",
+    }, evidence, [policy])).toEqual({
+      status: "invalid",
+      reason: "integrity-mismatch",
+    });
+  });
+
   it("keeps legacy claims without assertion metadata valid but explicitly unclassified", () => {
     const legacy = attested();
     const validated = validateHoidExactApprovedClaimAttestation(legacy, evidence, [policy]);

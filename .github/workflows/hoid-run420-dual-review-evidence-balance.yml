@@ -1,0 +1,61 @@
+name: Hoid Run 420 — dual-review epistemic evidence balance
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run420
+    paths:
+      - "src/hoid/epistemicEvidenceBalanceReview.ts"
+      - "src/hoid/epistemicEvidenceBalanceReview.test.ts"
+      - "docs/hoid/RUN420_DUAL_REVIEW_EPISTEMIC_EVIDENCE_BALANCE.md"
+      - ".github/workflows/hoid-run420-dual-review-evidence-balance.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run419
+    paths:
+      - "src/hoid/epistemicEvidenceBalanceReview.ts"
+      - "src/hoid/epistemicEvidenceBalanceReview.test.ts"
+      - "docs/hoid/RUN420_DUAL_REVIEW_EPISTEMIC_EVIDENCE_BALANCE.md"
+      - ".github/workflows/hoid-run420-dual-review-evidence-balance.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run420-dual-review-evidence-balance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dual-review-evidence-balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run evidence-balance and exact-unit regressions
+        run: >-
+          npx vitest run
+          src/hoid/epistemicEvidenceBalanceReview.test.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+          src/hoid/epistemicSummaryPresentation.test.ts
+          src/hoid/narrativeAnswerEnvelope.test.ts
+          src/hoid/claimEpistemicKind.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          src/hoid/epistemicEvidenceBalanceReview.ts
+          src/hoid/epistemicEvidenceBalanceReview.test.ts
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run419...HEAD

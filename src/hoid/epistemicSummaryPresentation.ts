@@ -41,6 +41,27 @@ const EXPLANATIONS: Readonly<Record<HoidClaimEpistemicKind, string>> = Object.fr
     "Afirmación heredada sin clasificación epistemológica explícita. No se eleva automáticamente a hecho.",
 });
 
+const CITATION_HEADINGS: Readonly<Record<HoidClaimEpistemicKind, string>> = Object.freeze({
+  "evidence-backed-assertion": "EVIDENCIAS DE ESTA AFIRMACIÓN",
+  "editorial-interpretation": "FUENTES DE ESTA INTERPRETACIÓN",
+  "editorial-theory": "INDICIOS Y CONTEXTO · NO CONFIRMAN LA TEORÍA",
+  "reader-recommendation": "FUENTES DE CONTEXTO PARA LA RECOMENDACIÓN",
+  unclassified: "FUENTES CITADAS · CLASIFICACIÓN PENDIENTE",
+});
+
+/**
+ * Describe the epistemic role of a segment's citations without upgrading
+ * their meaning. In particular, theory citations are explicitly labelled
+ * as context/indications, never as proof of the theory.
+ */
+export function labelHoidSegmentCitationHeading(kindInput: unknown): string {
+  if (
+    typeof kindInput !== "string" ||
+    !Object.prototype.hasOwnProperty.call(CITATION_HEADINGS, kindInput)
+  ) return CITATION_HEADINGS.unclassified;
+  return CITATION_HEADINGS[kindInput as HoidClaimEpistemicKind];
+}
+
 const MAX_SEGMENTS = 12;
 
 /**

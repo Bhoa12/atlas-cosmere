@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { HOID_SOURCE_BIBLIOGRAPHY } from "./bibliography";
 import { getHoidReadingManifest } from "./readingManifest";
 import { createHoidNarrativeAnswerEnvelope } from "./narrativeAnswerEnvelope";
-import { projectHoidEpistemicGuideForDisplay } from "./epistemicSummaryPresentation";
+import {
+  labelHoidSegmentCitationHeading,
+  projectHoidEpistemicGuideForDisplay,
+} from "./epistemicSummaryPresentation";
 
 const source = HOID_SOURCE_BIBLIOGRAPHY.find(work => {
   const result = getHoidReadingManifest(work.id);
@@ -126,5 +129,30 @@ describe("Hoid epistemic guide presentation", () => {
     expect(serialized).not.toContain("claim.guide");
     expect(serialized).not.toContain("evidenceId");
     expect(serialized).not.toContain("provider");
+  });
+});
+
+
+describe("Hoid epistemic citation headings", () => {
+  it.each([
+    ["evidence-backed-assertion", "EVIDENCIAS DE ESTA AFIRMACIÓN"],
+    ["editorial-interpretation", "FUENTES DE ESTA INTERPRETACIÓN"],
+    ["editorial-theory", "INDICIOS Y CONTEXTO · NO CONFIRMAN LA TEORÍA"],
+    ["reader-recommendation", "FUENTES DE CONTEXTO PARA LA RECOMENDACIÓN"],
+    ["unclassified", "FUENTES CITADAS · CLASIFICACIÓN PENDIENTE"],
+  ] as const)("uses the correct citation role for %s", (kind, expected) => {
+    expect(labelHoidSegmentCitationHeading(kind)).toBe(expected);
+  });
+
+  it("fails closed to the unclassified heading for unknown or malformed values", () => {
+    expect(labelHoidSegmentCitationHeading(undefined)).toBe(
+      "FUENTES CITADAS · CLASIFICACIÓN PENDIENTE",
+    );
+    expect(labelHoidSegmentCitationHeading("evidence-backed-assertion; spoiler")).toBe(
+      "FUENTES CITADAS · CLASIFICACIÓN PENDIENTE",
+    );
+    expect(labelHoidSegmentCitationHeading({ toString: () => "editorial-theory" })).toBe(
+      "FUENTES CITADAS · CLASIFICACIÓN PENDIENTE",
+    );
   });
 });

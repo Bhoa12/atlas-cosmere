@@ -162,12 +162,12 @@ describe("Hoid transitive editorial claim dependency graph", () => {
     expect(createHoidEditorialClaimDependencyManifest([claim], [{
       claimId: claim.id,
       dependsOnClaimIds: [claim.id],
-    })).toEqual({ status: "invalid", reason: "self-dependency" });
+    }])).toEqual({ status: "invalid", reason: "self-dependency" });
 
     expect(createHoidEditorialClaimDependencyManifest([claim], [{
       claimId: claim.id,
       dependsOnClaimIds: ["synthetic.other", "synthetic.other"],
-    })).toEqual({ status: "invalid", reason: "duplicate-dependency" });
+    }])).toEqual({ status: "invalid", reason: "duplicate-dependency" });
   });
 
   it("rejects cycles instead of attempting a partial dependency closure", () => {

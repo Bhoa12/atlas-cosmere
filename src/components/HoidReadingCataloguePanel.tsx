@@ -77,7 +77,7 @@ export const HoidReadingCataloguePanel: React.FC<{
               ) : null}
               {overview.trackableUnstarted.length > 0 ? (
                 <View style={styles.group}>
-                  <Text style={styles.groupTitle}>SIN EMPEZAR · ESTRUCTURA VERIFICADA</Text>
+                  <Text style={styles.groupTitle}>SIN EMPEZAR · EXPLORAR MANUALMENTE · ESTRUCTURA VERIFICADA</Text>
                   {overview.trackableUnstarted.map(item => (
                     <View key={item.workId} style={styles.item}>
                       <Text style={styles.itemTitle}>{item.title}</Text>

@@ -80,8 +80,7 @@ export type HoidEvidenceBalanceReviewResult =
         | "invalid-approved-claim"
         | "invalid-review"
         | "reviewer-not-independent"
-        | "evidence-coverage-mismatch"
-        | "invalid-rationale";
+        | "evidence-coverage-mismatch";
       providerEgress: "none";
       authorizationEffect: "none";
       spoilerUnlockEffect: "none";
@@ -187,9 +186,12 @@ function canonicalReview(
     !record ||
     record.schemaVersion !== 1 ||
     typeof record.reviewerId !== "string" ||
+    record.reviewerId.length < 1 ||
+    record.reviewerId.length > 128 ||
     !ID_PATTERN.test(record.reviewerId) ||
     record.reviewerId === originalReviewerId ||
     typeof record.reviewedAt !== "string" ||
+    record.reviewedAt.length !== 24 ||
     typeof record.claimSha256 !== "string" ||
     record.claimSha256 !== claimSha256 ||
     typeof record.evidenceSha256 !== "string" ||
@@ -200,9 +202,11 @@ function canonicalReview(
 
   const reviewedAt = Date.parse(record.reviewedAt);
   const originalAt = Date.parse(originalReviewedAt);
+  const reviewedDate = new Date(reviewedAt);
   if (
     !Number.isFinite(reviewedAt) ||
-    new Date(reviewedAt).toISOString() !== record.reviewedAt ||
+    !Number.isFinite(reviewedDate.getTime()) ||
+    reviewedDate.toISOString() !== record.reviewedAt ||
     !Number.isFinite(originalAt) ||
     reviewedAt < originalAt
   ) return null;
@@ -216,6 +220,8 @@ function canonicalReview(
     if (
       !entry ||
       typeof entry.evidenceId !== "string" ||
+      entry.evidenceId.length < 1 ||
+      entry.evidenceId.length > 128 ||
       !ID_PATTERN.test(entry.evidenceId) ||
       !ROLES.has(entry.role as HoidEvidenceBalanceRole) ||
       typeof entry.rationale !== "string" ||

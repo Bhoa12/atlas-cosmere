@@ -51,6 +51,20 @@ const MAX_CANDIDATES = 32;
 const MAX_CLAIM_TEXT_LENGTH = 4_000;
 const MAX_CANDIDATE_EVIDENCE_IDS = 32;
 
+/**
+ * Provider-bound prose must already be NFC and contain no control or format
+ * characters. Reject instead of silently rewriting signed/editorial text so
+ * the request fingerprint continues to identify the exact reviewed bytes.
+ */
+function isCanonicalProviderText(value: unknown, maximum: number): value is string {
+  return typeof value === "string" &&
+    value.length >= 1 &&
+    value.length <= maximum &&
+    value === value.trim() &&
+    value === value.normalize("NFC") &&
+    !/[\u0000-\u001F\u007F\p{Cf}]/u.test(value);
+}
+
 function hasExactFrozenDataProperties(
   value: unknown,
   expectedKeys: readonly string[],
@@ -172,11 +186,7 @@ export function inspectHoidProviderSelectionSnapshot(
     request.schemaVersion !== 1 ||
     typeof request.requestFingerprint !== "string" ||
     !FINGERPRINT_PATTERN.test(request.requestFingerprint) ||
-    typeof request.question !== "string" ||
-    request.question.length < 1 ||
-    request.question.length > MAX_QUESTION_LENGTH ||
-    request.question !== request.question.trim() ||
-    /[\u0000-\u001F\u007F\p{Cf}]/u.test(request.question) ||
+    !isCanonicalProviderText(request.question, MAX_QUESTION_LENGTH) ||
     typeof request.intent !== "string" ||
     !APPROVED_INTENTS.has(request.intent)
   ) return "request-fields";
@@ -238,11 +248,7 @@ export function inspectHoidProviderSelectionSnapshot(
       typeof candidate.id !== "string" ||
       !CLAIM_ID_PATTERN.test(candidate.id) ||
       seen.has(candidate.id) ||
-      typeof candidate.text !== "string" ||
-      candidate.text.length < 1 ||
-      candidate.text.length > MAX_CLAIM_TEXT_LENGTH ||
-      candidate.text !== candidate.text.trim() ||
-      /[\u0000-\u001F\u007F]/u.test(candidate.text) ||
+      !isCanonicalProviderText(candidate.text, MAX_CLAIM_TEXT_LENGTH) ||
       !isFrozenDenseUniqueEvidenceArray(candidate.evidenceIds)
     ) return "candidate-values";
     seen.add(candidate.id);

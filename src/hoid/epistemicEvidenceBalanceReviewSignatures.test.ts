@@ -161,7 +161,7 @@ function fakeSignature(message: string, publicKeyHex: string): string {
 }
 
 const fakeVerifier: HoidEd25519VerificationPort = Object.freeze({
-  async verify(input) {
+  async verify(input: { publicKeyHex: string; message: string; signatureHex: string; signal?: AbortSignal }): Promise<boolean> {
     return input.signatureHex === fakeSignature(input.message, input.publicKeyHex);
   },
 });

@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hoid-run400-transitive-claim-dependency-gate-\${{ github.ref }}
+  group: hoid-run400-transitive-claim-dependency-gate-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -7,7 +7,7 @@ Make the distinction between resuming an existing work and manually discovering 
 ## Changes
 
 - Add a provider-neutral metadata projection over the authoritative cursor progress snapshot and the verified edition manifests.
-- Classify each catalogued work as in progress, completed, available to start with verified chapter tracking, or not chapter-trackable because segmentation is unverified.
+- Classify each catalogued work as in progress, completed, unstarted with verified chapter structure for progress tracking, or not chapter-trackable because segmentation is unverified.
 - Bind the projection to the exact live progress revision and fingerprint. A stale or malformed snapshot produces a generic unavailable state.
 - Display current chapter and completed-through boundary separately; chapter one never implies a completed chapter.
 - Preserve exact-unit identity for ambiguous numbered chapter labels without exposing private EPUB locators.

@@ -42,8 +42,8 @@ export type HoidReadingCatalogueCompletedItem = Readonly<{
   title: string;
 }>;
 
-export type HoidReadingCatalogueAvailableItem = Readonly<{
-  kind: "available-to-start";
+export type HoidReadingCatalogueTrackableUnstartedItem = Readonly<{
+  kind: "trackable-unstarted";
   workId: string;
   title: string;
   trackingCoverage: HoidReadingCatalogueTrackingCoverage;
@@ -65,12 +65,12 @@ export type HoidReadingCatalogueOverview =
       counts: Readonly<{
         inProgress: number;
         completed: number;
-        availableToStart: number;
+        trackableUnstarted: number;
         trackingUnavailable: number;
       }>;
       inProgress: readonly HoidReadingCatalogueInProgressItem[];
       completed: readonly HoidReadingCatalogueCompletedItem[];
-      availableToStart: readonly HoidReadingCatalogueAvailableItem[];
+      trackableUnstarted: readonly HoidReadingCatalogueTrackableUnstartedItem[];
       trackingUnavailable: readonly HoidReadingCatalogueUntrackedItem[];
     }>
   | Readonly<{
@@ -185,7 +185,7 @@ export function buildHoidReadingCatalogueOverview(
   );
   const inProgress: HoidReadingCatalogueInProgressItem[] = [];
   const completed: HoidReadingCatalogueCompletedItem[] = [];
-  const availableToStart: HoidReadingCatalogueAvailableItem[] = [];
+  const trackableUnstarted: HoidReadingCatalogueTrackableUnstartedItem[] = [];
   const trackingUnavailable: HoidReadingCatalogueUntrackedItem[] = [];
 
   for (const work of HOID_SOURCE_BIBLIOGRAPHY) {
@@ -233,8 +233,8 @@ export function buildHoidReadingCatalogueOverview(
 
     const manifestResult = getHoidReadingManifest(work.id);
     if (manifestResult.status === "ready") {
-      availableToStart.push(Object.freeze({
-        kind: "available-to-start",
+      trackableUnstarted.push(Object.freeze({
+        kind: "trackable-unstarted",
         workId: work.id,
         title: work.title,
         trackingCoverage: manifestResult.manifest.coverage,
@@ -254,7 +254,7 @@ export function buildHoidReadingCatalogueOverview(
 
   const sortedInProgress = freezeSorted(inProgress);
   const sortedCompleted = freezeSorted(completed);
-  const sortedAvailable = freezeSorted(availableToStart);
+  const sortedAvailable = freezeSorted(trackableUnstarted);
   const sortedUntracked = freezeSorted(trackingUnavailable);
 
   return Object.freeze({
@@ -264,12 +264,12 @@ export function buildHoidReadingCatalogueOverview(
     counts: Object.freeze({
       inProgress: sortedInProgress.length,
       completed: sortedCompleted.length,
-      availableToStart: sortedAvailable.length,
+      trackableUnstarted: sortedAvailable.length,
       trackingUnavailable: sortedUntracked.length,
     }),
     inProgress: sortedInProgress,
     completed: sortedCompleted,
-    availableToStart: sortedAvailable,
+    trackableUnstarted: sortedAvailable,
     trackingUnavailable: sortedUntracked,
   });
 }

@@ -48,11 +48,11 @@ describe("buildHoidReadingCatalogueOverview", () => {
     expect(result.totalWorkCount).toBe(HOID_SOURCE_BIBLIOGRAPHY.length);
     expect(result.counts.inProgress).toBe(0);
     expect(result.counts.completed).toBe(0);
-    expect(result.counts.availableToStart).toBe(manifestReadyCount);
+    expect(result.counts.trackableUnstarted).toBe(manifestReadyCount);
     expect(result.counts.trackingUnavailable).toBe(
       HOID_SOURCE_BIBLIOGRAPHY.length - manifestReadyCount,
     );
-    expect(result.counts.availableToStart + result.counts.trackingUnavailable)
+    expect(result.counts.trackableUnstarted + result.counts.trackingUnavailable)
       .toBe(result.totalWorkCount);
   });
 
@@ -78,8 +78,8 @@ describe("buildHoidReadingCatalogueOverview", () => {
       workId: "woa",
       title: "El Pozo de la Ascensión",
     })]);
-    expect(result.availableToStart.some(item => item.workId === "tfe")).toBe(false);
-    expect(result.availableToStart.some(item => item.workId === "woa")).toBe(false);
+    expect(result.trackableUnstarted.some(item => item.workId === "tfe")).toBe(false);
+    expect(result.trackableUnstarted.some(item => item.workId === "woa")).toBe(false);
   });
 
   it("does not mark chapter one as already completed", () => {
@@ -114,7 +114,7 @@ describe("buildHoidReadingCatalogueOverview", () => {
     const result = buildHoidReadingCatalogueOverview(progress, scopeFor(progress));
     expect(result.status).toBe("ready");
     if (result.status !== "ready") return;
-    expect(result.availableToStart.find(item => item.workId === "elantris")?.trackingCoverage)
+    expect(result.trackableUnstarted.find(item => item.workId === "elantris")?.trackingCoverage)
       .toBe("partial-before-ambiguous-chapter");
   });
 
@@ -125,7 +125,7 @@ describe("buildHoidReadingCatalogueOverview", () => {
     if (result.status !== "ready") return;
     expect(result.trackingUnavailable.map(item => item.workId)).toContain("arcanum");
     expect(result.trackingUnavailable.map(item => item.workId)).toContain("white-sand-1");
-    expect(result.availableToStart.some(item => item.workId === "arcanum")).toBe(false);
+    expect(result.trackableUnstarted.some(item => item.workId === "arcanum")).toBe(false);
   });
 
   it("keeps explicitly completed works visible even when chapter segmentation is unavailable", () => {
@@ -142,7 +142,7 @@ describe("buildHoidReadingCatalogueOverview", () => {
     const result = buildHoidReadingCatalogueOverview(progress, scopeFor(progress));
     expect(result.status).toBe("ready");
     if (result.status !== "ready") return;
-    const titles = result.availableToStart.map(item => item.title);
+    const titles = result.trackableUnstarted.map(item => item.title);
     expect(titles).toEqual([...titles].sort((a, b) =>
       a.localeCompare(b, "es", { sensitivity: "base" }),
     ));

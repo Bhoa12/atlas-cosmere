@@ -52,10 +52,10 @@ export const HoidReadingCataloguePanel: React.FC<{
             {overview.totalWorkCount} obras catalogadas · {overview.counts.inProgress} en curso · {overview.counts.completed} terminadas.
           </Text>
           <Text style={styles.metric}>
-            {overview.counts.availableToStart} disponibles para empezar con seguimiento verificable · {overview.counts.trackingUnavailable} con estructura pendiente de verificación.
+            {overview.counts.trackableUnstarted} sin empezar con estructura verificable para seguimiento · {overview.counts.trackingUnavailable} con estructura pendiente de verificación.
           </Text>
           <Text style={styles.note}>
-            «Disponibles para empezar» no significa recomendación editorial. La lista se ordena alfabéticamente; no establece un orden canónico ni conexiones entre libros.
+            «Disponibles para empezar» no significa recomendación editorial. La lista se ordena alfabéticamente; no establece un orden canónico ni conexiones entre libros. La estructura del índice no confirma que el EPUB esté importado o accesible ahora.
           </Text>
           <TouchableOpacity
             accessibilityRole="button"
@@ -80,10 +80,10 @@ export const HoidReadingCataloguePanel: React.FC<{
                   ))}
                 </View>
               ) : null}
-              {overview.availableToStart.length > 0 ? (
+              {overview.trackableUnstarted.length > 0 ? (
                 <View style={styles.group}>
-                  <Text style={styles.groupTitle}>SIN EMPEZAR · EXPLORAR MANUALMENTE</Text>
-                  {overview.availableToStart.map(item => (
+                  <Text style={styles.groupTitle}>SIN EMPEZAR · ESTRUCTURA VERIFICADA</Text>
+                  {overview.trackableUnstarted.map(item => (
                     <View key={item.workId} style={styles.item}>
                       <Text style={styles.itemTitle}>{item.title}</Text>
                       <Text style={styles.itemMeta}>{coverageLabel(item.trackingCoverage)}</Text>
@@ -109,7 +109,7 @@ export const HoidReadingCataloguePanel: React.FC<{
                     <View key={item.workId} style={styles.item}>
                       <Text style={styles.itemTitle}>{item.title}</Text>
                       <Text style={styles.itemMeta}>
-                        La estructura de capítulos no está verificada; puedes consultar la obra, pero Hoid no registrará una posición aproximada.
+                        La bibliografía identifica la obra, pero su estructura de capítulos no está verificada; Hoid no registrará una posición aproximada.
                       </Text>
                     </View>
                   ))}

@@ -14,10 +14,8 @@ import { fingerprintHoidInvestigationScope } from "./investigationIdentity";
 import { HOID_SOURCE_BIBLIOGRAPHY, isKnownHoidSource } from "./bibliography";
 import { getHoidReadingManifest } from "./readingManifest";
 import type { HoidDisplayCitation } from "./answerDisplayProjection";
-import {
-  isHoidConversationFollowUpDimension,
-  type HoidConversationFollowUpDimension,
-} from "./investigationDomainTopics";
+import type { HoidConversationFollowUpDimension } from "./investigationDomainTopics";
+import { resolveHoidInvestigationTopicAssignmentDimension } from "./investigationTopicBridge";
 
 export type HoidConversationTurnFollowUp = Readonly<{
   dimension: HoidConversationFollowUpDimension;
@@ -151,7 +149,10 @@ function canonicalFollowUps(
   const result: HoidConversationTurnFollowUp[] = [];
   for (const raw of entries) {
     const item = exactRecord(raw, ["dimension", "question", "citations"]);
-    if (!item || !isHoidConversationFollowUpDimension(answer.domain, item.dimension) ||
+    const editorialDimension = item
+      ? resolveHoidInvestigationTopicAssignmentDimension(answer.domain, item.dimension)
+      : null;
+    if (!item || !editorialDimension ||
         seen.has(item.dimension) || !safeText(item.question, 4_000)) return null;
     const rawCitations = denseArray(item.citations, 1, 16);
     if (!rawCitations) return null;

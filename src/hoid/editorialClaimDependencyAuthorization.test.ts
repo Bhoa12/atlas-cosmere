@@ -286,7 +286,7 @@ function createSignatures(
 function verificationInput(
   kit = buildReviewKit(),
   receipts = dependencyReceiptBatch(),
-  signatures = createSignatures(kit, receipts),
+  signatures: readonly unknown[] = createSignatures(kit, receipts),
   registry = createRegistry(),
 ) {
   return {

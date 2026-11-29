@@ -149,11 +149,11 @@ function canonicalFollowUps(
   const result: HoidConversationTurnFollowUp[] = [];
   for (const raw of entries) {
     const item = exactRecord(raw, ["dimension", "question", "citations"]);
-    const editorialDimension = item
-      ? resolveHoidInvestigationTopicAssignmentDimension(answer.domain, item.dimension)
-      : null;
-    if (!item || !editorialDimension ||
-        seen.has(item.dimension) || !safeText(item.question, 4_000)) return null;
+    const dimension = item?.dimension;
+    const question = item?.question;
+    if (!item || typeof dimension !== "string" || !safeText(question, 4_000)) return null;
+    const editorialDimension = resolveHoidInvestigationTopicAssignmentDimension(answer.domain, dimension);
+    if (!editorialDimension || seen.has(dimension)) return null;
     const rawCitations = denseArray(item.citations, 1, 16);
     if (!rawCitations) return null;
     const citations: HoidDisplayCitation[] = [];
@@ -166,10 +166,10 @@ function canonicalFollowUps(
       if (!approved) return null;
       if (!citations.includes(approved)) citations.push(approved);
     }
-    seen.add(item.dimension);
+    seen.add(dimension);
     result.push(Object.freeze({
-      dimension: item.dimension as HoidConversationTurnFollowUp["dimension"],
-      question: item.question,
+      dimension: editorialDimension.dimensionId,
+      question,
       citations: Object.freeze(citations),
     }));
   }

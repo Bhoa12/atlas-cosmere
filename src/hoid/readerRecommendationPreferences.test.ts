@@ -1,27 +1,131 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { HOID_SOURCE_BIBLIOGRAPHY } from "./bibliography";
+import { isHoidCuratedPathRecommendationDisplayProjection, projectHoidCuratedPathRecommendationsForDisplay } from "./curatedPathRecommendationDisplayProjection";
+import {
+  buildHoidCuratedReadingPathCatalogue,
+  buildHoidReadingPathApprovalSigningMessage,
+  evaluateHoidCuratedReadingPathRecommendations,
+} from "./curatedReadingPathCatalogue";
+import { emptyHoidUnitProgressSnapshot } from "./unitProgressLedger";
 import {
   getDefaultHoidReaderRecommendationPreferences,
   rankHoidCuratedPathRecommendationsForReader,
   validateHoidReaderRecommendationPreferences,
 } from "./readerRecommendationPreferences";
 
-function item(key: string, workId: string) {
-  const work = HOID_SOURCE_BIBLIOGRAPHY.find(entry => entry.id === workId);
-  if (!work) throw new Error("Unknown test work");
-  return Object.freeze({
-    key,
-    pathTitle: "Ruta editorial sintética",
-    workId,
-    workTitle: work.title,
-    whyNow: "Motivo editorial sintético y sin información narrativa.",
-    selection: "manual-reader-selection-required" as const,
-    rationaleAuthority: "signed-editorial-catalogue" as const,
+const NOW = "2026-11-29T10:00:00.000Z";
+const REPOSITORY = "Bhoa12/atlas-cosmere";
+const ROOT_KEY = Object.freeze({ keyId: "hoid-test-root", publicKeyHex: "a".repeat(64) });
+const TRUST_REGISTRY = Object.freeze({
+  schemaVersion: 1,
+  revision: 4,
+  issuedAt: "2026-11-25T00:00:00.000Z",
+  expiresAt: "2026-12-01T00:00:00.000Z",
+  keys: Object.freeze([
+    Object.freeze({
+      keyId: "reviewer-key-one",
+      reviewerId: "reviewer-one",
+      algorithm: "Ed25519" as const,
+      publicKeyHex: "b".repeat(64),
+      status: "active" as const,
+      validFrom: "2026-11-01T00:00:00.000Z",
+      validUntil: "2026-12-31T00:00:00.000Z",
+      revokedAt: null,
+      allowedRepositoryFullNames: Object.freeze([REPOSITORY]),
+    }),
+    Object.freeze({
+      keyId: "reviewer-key-two",
+      reviewerId: "reviewer-two",
+      algorithm: "Ed25519" as const,
+      publicKeyHex: "c".repeat(64),
+      status: "active" as const,
+      validFrom: "2026-11-01T00:00:00.000Z",
+      validUntil: "2026-12-31T00:00:00.000Z",
+      revokedAt: null,
+      allowedRepositoryFullNames: Object.freeze([REPOSITORY]),
+    }),
+  ]),
+  rootSignature: Object.freeze({
+    algorithm: "Ed25519" as const,
+    keyId: ROOT_KEY.keyId,
+    signatureHex: "d".repeat(128),
+  }),
+});
+const VERIFIER = Object.freeze({ verify: async () => true });
+
+function makeCatalogue() {
+  const workIds = ["elantris", "tfe", "warbreaker"] as const;
+  const built = buildHoidCuratedReadingPathCatalogue({
+    catalogueId: "synthetic-reader-preference-paths",
+    revision: 1,
+    paths: workIds.map((workId, index) => ({
+      pathId: "path-" + String.fromCharCode(97 + index),
+      title: "Ruta editorial sintética " + (index + 1),
+      description: "Fixture técnico sin afirmaciones narrativas.",
+      steps: [{
+        stepId: "start-" + workId,
+        workId,
+        rationale: "Motivo editorial sintético, sin información de trama.",
+        prerequisites: [],
+        rationaleEvidence: [],
+      }],
+    })),
   });
+  if (built.status !== "ready") throw new Error("Synthetic catalogue unavailable");
+  return built.catalogue;
 }
 
-function ready(...items: ReturnType<typeof item>[]) {
-  return Object.freeze({ status: "ready" as const, items: Object.freeze(items) });
+function makeAttestations(catalogue: ReturnType<typeof makeCatalogue>) {
+  return Object.freeze([
+    { reviewerId: "reviewer-one", keyId: "reviewer-key-one", signatureHex: "e".repeat(128) },
+    { reviewerId: "reviewer-two", keyId: "reviewer-key-two", signatureHex: "f".repeat(128) },
+  ].map(item => {
+    const message = buildHoidReadingPathApprovalSigningMessage({
+      repositoryFullName: REPOSITORY,
+      catalogueId: catalogue.catalogueId,
+      revision: catalogue.revision,
+      catalogueFingerprint: catalogue.fingerprint,
+      reviewerId: item.reviewerId,
+      decision: "approve",
+      reviewedAt: NOW,
+      keyId: item.keyId,
+    });
+    if (!message) throw new Error("Synthetic approval message unavailable");
+    return Object.freeze({
+      schemaVersion: 1 as const,
+      catalogueFingerprint: catalogue.fingerprint,
+      reviewerId: item.reviewerId,
+      decision: "approve" as const,
+      reviewedAt: NOW,
+      keyId: item.keyId,
+      signatureHex: item.signatureHex,
+    });
+  }));
+}
+
+async function trustedProjection() {
+  const catalogue = makeCatalogue();
+  const input = {
+    catalogue,
+    attestations: makeAttestations(catalogue),
+    repositoryFullName: REPOSITORY,
+    registry: TRUST_REGISTRY,
+    rootKey: ROOT_KEY,
+    verifier: VERIFIER,
+    now: NOW,
+    minimumRegistryRevision: 4,
+    progressSnapshot: emptyHoidUnitProgressSnapshot(),
+    evidencePackages: Object.freeze([]),
+    evidenceContext: Object.freeze({ schemaVersion: 1, repositoryFullName: REPOSITORY }),
+  };
+  const evaluated = await evaluateHoidCuratedReadingPathRecommendations(input);
+  if (evaluated.status !== "ready") throw new Error("Synthetic route evaluation failed: " + evaluated.status);
+  const projection = await projectHoidCuratedPathRecommendationsForDisplay({
+    ...input,
+    plan: evaluated.plan,
+  });
+  if (projection.status !== "ready") throw new Error("Trusted display projection unavailable");
+  return projection;
 }
 
 function preferences(
@@ -32,15 +136,18 @@ function preferences(
     maxItems: 1 | 3 | 5;
   }> = {},
 ) {
-  const defaults = getDefaultHoidReaderRecommendationPreferences();
-  return Object.freeze({ ...defaults, ...overrides });
+  return Object.freeze({ ...getDefaultHoidReaderRecommendationPreferences(), ...overrides });
 }
+
+let projection: Awaited<ReturnType<typeof trustedProjection>>;
+
+beforeAll(async () => {
+  projection = await trustedProjection();
+});
 
 describe("Hoid local reader recommendation preferences", () => {
   it("provides a valid empty default profile", () => {
-    const result = validateHoidReaderRecommendationPreferences(
-      getDefaultHoidReaderRecommendationPreferences(),
-    );
+    const result = validateHoidReaderRecommendationPreferences(getDefaultHoidReaderRecommendationPreferences());
     expect(result.status).toBe("valid");
     if (result.status === "valid") {
       expect(result.preferences.revision).toBe(0);
@@ -51,28 +158,23 @@ describe("Hoid local reader recommendation preferences", () => {
   });
 
   it("accepts only works in the supplied metadata bibliography", () => {
-    const result = validateHoidReaderRecommendationPreferences(preferences({
+    expect(HOID_SOURCE_BIBLIOGRAPHY.some(work => work.id === "tfe")).toBe(true);
+    expect(validateHoidReaderRecommendationPreferences(preferences({
       priorityWorkIds: ["tfe", "elantris"],
-    }));
-    expect(result.status).toBe("valid");
+    })).status).toBe("valid");
   });
 
   it("rejects unknown work identifiers", () => {
-    const result = validateHoidReaderRecommendationPreferences(preferences({
+    expect(validateHoidReaderRecommendationPreferences(preferences({
       priorityWorkIds: ["unverified-work"],
-    }));
-    expect(result).toEqual({ status: "invalid", reason: "invalid-work" });
+    }))).toEqual({ status: "invalid", reason: "invalid-work" });
   });
 
   it("rejects a work assigned conflicting priority and deprioritization", () => {
-    const result = validateHoidReaderRecommendationPreferences(preferences({
+    expect(validateHoidReaderRecommendationPreferences(preferences({
       priorityWorkIds: ["tfe"],
       deprioritizedWorkIds: ["tfe"],
-    }));
-    expect(result).toEqual({
-      status: "invalid",
-      reason: "conflicting-work-priority",
-    });
+    }))).toEqual({ status: "invalid", reason: "conflicting-work-priority" });
   });
 
   it("rejects accessor-backed preference profiles without invoking getters", () => {
@@ -81,70 +183,52 @@ describe("Hoid local reader recommendation preferences", () => {
     Object.defineProperties(hostile, {
       schemaVersion: { enumerable: true, value: 1 },
       revision: { enumerable: true, value: 1 },
-      priorityWorkIds: {
-        enumerable: true,
-        get() {
-          getterCalls += 1;
-          return ["tfe"];
-        },
-      },
+      priorityWorkIds: { enumerable: true, get() { getterCalls += 1; return ["tfe"]; } },
       deprioritizedWorkIds: { enumerable: true, value: [] },
       maxItems: { enumerable: true, value: 5 },
     });
     expect(validateHoidReaderRecommendationPreferences(hostile)).toEqual({
-      status: "invalid",
-      reason: "invalid-shape",
+      status: "invalid", reason: "invalid-shape",
     });
     expect(getterCalls).toBe(0);
   });
 
+  it("accepts only the in-process projection produced by signed route/evidence/progress validation", () => {
+    expect(isHoidCuratedPathRecommendationDisplayProjection(projection)).toBe(true);
+    expect(projection.items.map(item => item.workId)).toEqual(["elantris", "tfe", "warbreaker"]);
+  });
+
   it("ranks explicit priorities in the reader's chosen order", () => {
-    const projection = ready(item("path-a.step-1", "elantris"), item("path-b.step-1", "tfe"), item("path-c.step-1", "warbreaker"));
     const result = rankHoidCuratedPathRecommendationsForReader(
       projection,
       preferences({ priorityWorkIds: ["warbreaker", "tfe"] }),
     );
     expect(result.status).toBe("ready");
     if (result.status === "ready") {
-      expect(result.items.map(entry => entry.workId)).toEqual([
-        "warbreaker",
-        "tfe",
-        "elantris",
-      ]);
+      expect(result.items.map(entry => entry.workId)).toEqual(["warbreaker", "tfe", "elantris"]);
     }
   });
 
   it("places deprioritized works after neutral eligible works", () => {
-    const projection = ready(item("path-a.step-1", "elantris"), item("path-b.step-1", "tfe"), item("path-c.step-1", "warbreaker"));
     const result = rankHoidCuratedPathRecommendationsForReader(
       projection,
       preferences({ deprioritizedWorkIds: ["elantris"] }),
     );
     expect(result.status).toBe("ready");
     if (result.status === "ready") {
-      expect(result.items.map(entry => entry.workId)).toEqual([
-        "tfe",
-        "warbreaker",
-        "elantris",
-      ]);
+      expect(result.items.map(entry => entry.workId)).toEqual(["tfe", "warbreaker", "elantris"]);
     }
   });
 
   it("preserves original order for equal-priority items", () => {
-    const projection = ready(item("path-a.step-1", "elantris"), item("path-b.step-1", "tfe"), item("path-c.step-1", "warbreaker"));
     const result = rankHoidCuratedPathRecommendationsForReader(projection);
     expect(result.status).toBe("ready");
     if (result.status === "ready") {
-      expect(result.items.map(entry => entry.workId)).toEqual([
-        "elantris",
-        "tfe",
-        "warbreaker",
-      ]);
+      expect(result.items.map(entry => entry.workId)).toEqual(["elantris", "tfe", "warbreaker"]);
     }
   });
 
   it("limits presentation without changing the number of eligible routes", () => {
-    const projection = ready(item("path-a.step-1", "elantris"), item("path-b.step-1", "tfe"), item("path-c.step-1", "warbreaker"));
     const result = rankHoidCuratedPathRecommendationsForReader(
       projection,
       preferences({ maxItems: 1 }),
@@ -157,20 +241,19 @@ describe("Hoid local reader recommendation preferences", () => {
     }
   });
 
-  it("does not create a recommendation for a preferred work absent from the safe projection", () => {
-    const projection = ready(item("path-a.step-1", "elantris"));
+  it("does not create a recommendation for a preferred work absent from the trusted projection", () => {
     const result = rankHoidCuratedPathRecommendationsForReader(
       projection,
-      preferences({ priorityWorkIds: ["tfe"] }),
+      preferences({ priorityWorkIds: ["yumi"] }),
     );
     expect(result.status).toBe("ready");
     if (result.status === "ready") {
-      expect(result.items.map(entry => entry.workId)).toEqual(["elantris"]);
+      expect(result.items.map(entry => entry.workId)).toEqual(["elantris", "tfe", "warbreaker"]);
+      expect(result.items.some(entry => entry.workId === "yumi")).toBe(false);
     }
   });
 
-  it("does not mutate the validated source projection", () => {
-    const projection = ready(item("path-a.step-1", "elantris"), item("path-b.step-1", "tfe"));
+  it("does not mutate the frozen trusted source projection", () => {
     const before = projection.items.map(entry => entry.workId);
     rankHoidCuratedPathRecommendationsForReader(
       projection,
@@ -180,22 +263,40 @@ describe("Hoid local reader recommendation preferences", () => {
   });
 
   it("never revives a withheld source projection", () => {
-    const result = rankHoidCuratedPathRecommendationsForReader(
+    expect(rankHoidCuratedPathRecommendationsForReader(
       Object.freeze({ status: "withheld", reason: "plan-revalidation-failed" }),
       preferences({ priorityWorkIds: ["tfe"] }),
-    );
-    expect(result).toEqual({ status: "withheld", reason: "source-withheld" });
+    )).toEqual({ status: "withheld", reason: "source-withheld" });
   });
 
-  it("rejects a display item without the signed-catalogue authority marker", () => {
-    const unsafe = Object.freeze({
-      ...item("path-a.step-1", "tfe"),
-      rationaleAuthority: "model-generated",
+  it("rejects a forged ready projection even when it copies the signed-catalogue display marker", () => {
+    const forged = Object.freeze({ status: "ready" as const, items: projection.items });
+    expect(rankHoidCuratedPathRecommendationsForReader(forged, preferences()))
+      .toEqual({ status: "withheld", reason: "invalid-projection" });
+  });
+
+  it("rejects a JSON-restored projection because runtime provenance cannot be serialized", () => {
+    const restored = JSON.parse(JSON.stringify(projection)) as unknown;
+    expect(isHoidCuratedPathRecommendationDisplayProjection(restored)).toBe(false);
+    expect(rankHoidCuratedPathRecommendationsForReader(restored, preferences()))
+      .toEqual({ status: "withheld", reason: "invalid-projection" });
+  });
+
+  it("rejects a forged rationale authority label without a trusted projection capability", () => {
+    const forged = Object.freeze({
+      status: "ready",
+      items: Object.freeze([Object.freeze({
+        key: "path-forged.step",
+        pathTitle: "Ruta inventada",
+        workId: "tfe",
+        workTitle: "El Imperio Final",
+        whyNow: "Texto inventado por un caller.",
+        selection: "manual-reader-selection-required",
+        rationaleAuthority: "signed-editorial-catalogue",
+      })]),
     });
-    const result = rankHoidCuratedPathRecommendationsForReader(
-      Object.freeze({ status: "ready", items: Object.freeze([unsafe]) }),
-    );
-    expect(result).toEqual({ status: "withheld", reason: "invalid-projection" });
+    expect(rankHoidCuratedPathRecommendationsForReader(forged, preferences()))
+      .toEqual({ status: "withheld", reason: "invalid-projection" });
   });
 
   it("changes the preference fingerprint when priority or revision changes", () => {

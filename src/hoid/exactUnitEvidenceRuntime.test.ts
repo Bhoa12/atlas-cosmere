@@ -679,6 +679,23 @@ describe("Hoid exact-unit evidence runtime v2", () => {
     });
   });
 
+  it("carries signed theory metadata into the answer without upgrading it to fact", async () => {
+    const store = new MemoryStore();
+    store.value = snapshot([{ bookId: "twok", chapterNumber: 4 }]);
+    const { runtime } = createRuntime(store, selectorFor(), "theory");
+    const result = await runtime.answer({
+      question: "Evalúa esta hipótesis.",
+      intent: "explain",
+      bookScope: { mode: "single-work", bookIds: ["twok"] },
+    });
+    expect(result.status).toBe("ready");
+    if (result.status !== "ready") return;
+    expect(result.answer.segments[0]).toMatchObject({
+      intent: "explain",
+      assertionKind: "theory",
+    });
+  });
+
   it("rejects sparse chapter-scope arrays", async () => {
     const store = new MemoryStore();
     store.value = snapshot([{ bookId: "twok", chapterNumber: 4 }]);

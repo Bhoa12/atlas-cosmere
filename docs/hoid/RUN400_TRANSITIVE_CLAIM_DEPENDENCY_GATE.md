@@ -10,10 +10,10 @@ The graph is metadata about editorial prerequisites. It does not contain claim s
 
 A dependency manifest contains exactly one entry for every claim in the supplied, integrity-validated draft batch:
 
-- \`claimId\`: stable atomic-claim identifier.
-- \`claimSha256\`: the exact \`integrity.claimSha256\` of that draft.
-- \`dependsOnClaimIds\`: mandatory prerequisite claim IDs.
-- \`review.status\`: fixed to \`pending-review\`.
+- `claimId`: stable atomic-claim identifier.
+- `claimSha256`: the exact `integrity.claimSha256` of that draft.
+- `dependsOnClaimIds`: mandatory prerequisite claim IDs.
+- `review.status`: fixed to `pending-review`.
 
 The validator rejects:
 
@@ -29,9 +29,9 @@ Edges have strict AND semantics. There is no optional, best-effort, or OR depend
 
 ## Progress evaluation
 
-\`evaluateHoidEditorialClaimDependencyGraph\` delegates direct evidence thresholds to the existing \`evaluateHoidEditorialClaimDrafts\` cursor boundary, then propagates withheld state through the full transitive prerequisite closure.
+`evaluateHoidEditorialClaimDependencyGraph` delegates direct evidence thresholds to the existing `evaluateHoidEditorialClaimDrafts` cursor boundary, then propagates withheld state through the full transitive prerequisite closure.
 
-A target is \`eligible-for-review\` only when:
+A target is `eligible-for-review` only when:
 
 1. every source/unlock requirement on the target claim is satisfied; and
 2. every direct and transitive prerequisite is itself eligible for review.
@@ -42,8 +42,8 @@ The result reports only claim IDs, missing book/chapter requirements, blocked pr
 
 This is **review eligibility**, not approval, answer authorization, or spoiler clearance.
 
-- The graph and manifest remain \`pending-review\`.
-- The evaluator always returns \`promotionAllowed: false\` and \`productionWritePerformed: false\`.
+- The graph and manifest remain `pending-review`.
+- The evaluator always returns `promotionAllowed: false` and `productionWritePerformed: false`.
 - A locally branded graph is required; a structurally copied object is rejected.
 - The supplied claim batch must still validate and match every graph node digest at evaluation time.
 - The production editorial registry remains unchanged and empty.

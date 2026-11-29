@@ -3235,8 +3235,10 @@ export const HoidScreen: React.FC<{
                 ))}
               </View>
             )}
-            {item.turnEnvelope?.answer && (() => {
-              const guide = projectHoidEpistemicGuideForDisplay(item.turnEnvelope.answer);
+            {(() => {
+              const answer = item.turnEnvelope?.answer;
+              if (!answer) return null;
+              const guide = projectHoidEpistemicGuideForDisplay(answer);
               if (!guide) return null;
               return (
                 <View style={styles.epistemicGuidePanel}>

@@ -364,7 +364,9 @@ export function reviewHoidEpistemicEvidenceBalance(
   }
 
   const note = claim.assertionKind === "theory"
-    ? "Este balance organiza indicios editoriales; incluso un consenso favorable no confirma una teoría."
+    ? counts.challenges === 0
+      ? "Este balance organiza indicios editoriales. Los revisores no registraron indicios contrarios en el conjunto examinado, pero esto no demuestra que no existan otras fuentes o contraejemplos; incluso un consenso favorable no confirma una teoría."
+      : "Este balance organiza indicios editoriales; incluso un consenso favorable no confirma una teoría."
     : counts.challenges === 0
       ? "Los revisores no registraron indicios contrarios en el conjunto examinado. Esto no demuestra que no existan otras fuentes o contraejemplos."
       : "Los roles reflejan una valoración editorial de la relación de cada evidencia con la afirmación; no son una medida automática de verdad.";

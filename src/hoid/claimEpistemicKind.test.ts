@@ -12,6 +12,15 @@ describe("Hoid claim epistemic classification", () => {
       .toBe("editorial-interpretation");
   });
 
+  it("keeps editorial theories explicitly unconfirmed and above recommendation intent", () => {
+    expect(classifyHoidClaimEpistemicKind("explain", "theory"))
+      .toBe("editorial-theory");
+    expect(classifyHoidClaimEpistemicKind("recommend", "theory"))
+      .toBe("editorial-theory");
+    expect(labelHoidClaimEpistemicKind("editorial-theory"))
+      .toBe("TEORÍA EDITORIAL · NO CONFIRMADA");
+  });
+
   it("treats recommendation intent as a recommendation, not a factual assertion", () => {
     expect(classifyHoidClaimEpistemicKind("recommend", "event"))
       .toBe("reader-recommendation");

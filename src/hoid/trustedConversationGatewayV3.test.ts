@@ -110,7 +110,7 @@ function harness() {
 }
 
 describe("Hoid trusted conversation gateway v3", () => {
-  it("carries only approved claim/entity/work IDs across a follow-up", async () => {
+  it("carries approved IDs and exact prior-answer chapter anchors across a follow-up", async () => {
     const h = harness();
     expect((await h.session.send({ question: "¿Quién es Entidad Alfa?", intent: "explain", depth: "detailed" })).status).toBe("presented");
     expect((await h.session.send({ question: "¿Y qué relación tiene con ella?", intent: "explain" })).status).toBe("presented");
@@ -121,9 +121,10 @@ describe("Hoid trusted conversation gateway v3", () => {
     expect(request.conversationContext).toEqual({
       schemaVersion: 1, priorClaimIds: ["claim.alpha"], entityIds: ["evidence.alpha"], bookIds: ["twok", "warbreaker"],
     });
-    const egress = JSON.stringify(request);
-    for (const forbidden of ["progressRevision", "progressFingerprint", "identityFingerprint", "unitId", "Afirmación editorial sintética autorizada"]) {
-      expect(egress).not.toContain(forbidden);
+    expect(request.chapterScope).toEqual([reference("twok", 2), reference("warbreaker", 2)]);
+    const localHostRequest = JSON.stringify(request);
+    for (const forbidden of ["progressRevision", "progressFingerprint", "Afirmación editorial sintética autorizada"]) {
+      expect(localHostRequest).not.toContain(forbidden);
     }
     expect(h.session.getContextSnapshot()?.readingPositions[0]).toMatchObject({
       bookId: "twok", status: "reading", chapterNumber: 4,
@@ -158,7 +159,29 @@ describe("Hoid trusted conversation gateway v3", () => {
     const request = h.host.requests[1] as Record<string, unknown>;
     expect(request.entityIds).toEqual(["evidence.beta"]);
     expect(request.bookScope).toBeUndefined();
+    expect(request.chapterScope).toBeUndefined();
     expect(request.conversationContext).toBeUndefined(); h.session.dispose();
+  });
+
+  it("narrows inherited chapter anchors when a follow-up narrows the book scope", async () => {
+    const h = harness();
+    await h.session.send({ question: "Explica Entidad Alfa.", intent: "explain" });
+    const result = await h.session.send({
+      question: "¿Y cómo se relaciona con ella en esta obra?",
+      intent: "context",
+      bookScope: { mode: "single-work", bookIds: ["twok"] },
+    });
+    expect(result.status).toBe("presented");
+    const request = h.host.requests[1] as Record<string, unknown>;
+    expect(request.bookScope).toEqual({ mode: "single-work", bookIds: ["twok"] });
+    expect(request.chapterScope).toEqual([reference("twok", 2)]);
+    expect(request.conversationContext).toEqual({
+      schemaVersion: 1,
+      priorClaimIds: ["claim.alpha"],
+      entityIds: ["evidence.alpha"],
+      bookIds: ["twok"],
+    });
+    h.session.dispose();
   });
 
   it("rejects accessor-backed requests without invoking getters", async () => {

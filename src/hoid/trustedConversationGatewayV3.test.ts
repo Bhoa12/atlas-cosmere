@@ -47,19 +47,25 @@ class ProgressEvents implements HoidConversationProgressInvalidationPortV3 {
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => this.listeners.delete(listener); }
   emit(): void { for (const listener of [...this.listeners]) listener(); }
 }
-function answer(entityIds: readonly string[] = ["evidence.alpha"]): HoidExactEvidenceAnswer {
-  const source = reference("twok", 2);
-  const firstSafeAppearance = reference("twok", 2);
-  const unlock = reference("warbreaker", 2);
-  const citation = Object.freeze({ evidenceId: "evidence.alpha", source, firstSafeAppearance, unlock });
+function answer(
+  entityIds: readonly string[] = ["evidence.alpha"],
+  chapterNumber = 2,
+  claimId = "claim.alpha",
+  evidenceId = "evidence.alpha",
+): HoidExactEvidenceAnswer {
+  const source = reference("twok", chapterNumber);
+  const firstSafeAppearance = reference("twok", chapterNumber);
+  const unlock = reference("warbreaker", chapterNumber);
+  const citation = Object.freeze({ evidenceId, source, firstSafeAppearance, unlock });
+  const text = "Afirmación editorial sintética autorizada.";
   return Object.freeze({
-    text: "Afirmación editorial sintética autorizada.",
-    claimIds: Object.freeze(["claim.alpha"]),
-    evidenceIds: Object.freeze(["evidence.alpha"]),
+    text,
+    claimIds: Object.freeze([claimId]),
+    evidenceIds: Object.freeze([evidenceId]),
     entityIds: Object.freeze([...entityIds]),
     sources: Object.freeze([citation]),
-    segments: Object.freeze([Object.freeze({ claimId: "claim.alpha", text: "Afirmación editorial sintética autorizada.",
-      evidenceIds: Object.freeze(["evidence.alpha"]), sources: Object.freeze([citation]) })]),
+    segments: Object.freeze([Object.freeze({ claimId, text,
+      evidenceIds: Object.freeze([evidenceId]), sources: Object.freeze([citation]) })]),
     layout: "plain",
   });
 }
@@ -175,12 +181,65 @@ describe("Hoid trusted conversation gateway v3", () => {
     const request = h.host.requests[1] as Record<string, unknown>;
     expect(request.bookScope).toEqual({ mode: "single-work", bookIds: ["twok"] });
     expect(request.chapterScope).toEqual([reference("twok", 2)]);
+    // The prior answer was cross-work; its claim ID is not reused after
+    // narrowing to one work. Exact anchors are still narrowed locally.
+    expect(request.conversationContext).toBeUndefined();
+    h.session.dispose();
+  });
+
+
+  it("accumulates only the four most recent approved turns as exact chapter context", async () => {
+    const h = harness();
+    for (let chapter = 1; chapter <= 6; chapter += 1) {
+      h.host.nextAnswers.push(answer(
+        ["evidence.alpha"],
+        chapter,
+        "claim.turn" + chapter,
+        "evidence.turn" + chapter,
+      ));
+    }
+    expect((await h.session.send({ question: "¿Quién es Entidad Alfa?", intent: "explain" })).status).toBe("presented");
+    for (let turn = 2; turn <= 6; turn += 1) {
+      expect((await h.session.send({ question: "¿Y cómo se relaciona con ella?", intent: "context" })).status).toBe("presented");
+    }
+
+    const request = h.host.requests[5] as Record<string, unknown>;
+    expect(request.chapterScope).toEqual([
+      reference("twok", 2), reference("twok", 3), reference("twok", 4), reference("twok", 5),
+      reference("warbreaker", 2), reference("warbreaker", 3), reference("warbreaker", 4), reference("warbreaker", 5),
+    ]);
     expect(request.conversationContext).toEqual({
       schemaVersion: 1,
-      priorClaimIds: ["claim.alpha"],
+      priorClaimIds: ["claim.turn5", "claim.turn4", "claim.turn3", "claim.turn2"],
       entityIds: ["evidence.alpha"],
-      bookIds: ["twok"],
+      bookIds: ["twok", "warbreaker"],
     });
+    h.session.dispose();
+  });
+
+  it("keeps cumulative context isolated to the exact current entity", async () => {
+    const h = harness();
+    h.host.nextAnswers.push(
+      answer(["evidence.alpha"], 2, "claim.alpha", "evidence.alpha"),
+      answer(["evidence.beta"], 5, "claim.beta", "evidence.beta"),
+      answer(["evidence.beta"], 6, "claim.beta.followup", "evidence.beta.followup"),
+    );
+    expect((await h.session.send({ question: "Explica Entidad Alfa.", intent: "explain" })).status).toBe("presented");
+    expect((await h.session.send({
+      question: "Ahora explícame otra entidad.",
+      intent: "explain",
+      entityIds: ["evidence.beta"],
+    })).status).toBe("presented");
+    expect((await h.session.send({ question: "¿Y qué relación tiene con ella?", intent: "context" })).status).toBe("presented");
+
+    const request = h.host.requests[2] as Record<string, unknown>;
+    expect(request.conversationContext).toEqual({
+      schemaVersion: 1,
+      priorClaimIds: ["claim.beta"],
+      entityIds: ["evidence.beta"],
+      bookIds: ["twok", "warbreaker"],
+    });
+    expect(request.chapterScope).toEqual([reference("twok", 5), reference("warbreaker", 5)]);
     h.session.dispose();
   });
 

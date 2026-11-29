@@ -96,6 +96,28 @@ describe("Hoid reviewed topic taxonomy", () => {
     }
   });
 
+  it("accepts every investigation-domain topic through the reviewed assignment validator", () => {
+    const cases = [
+      ["character-evolution", "perspective"],
+      ["magic-system", "principle"],
+      ["entity-dossier", "knowledge"],
+      ["entity-relationship", "consequence"],
+      ["entity-timeline", "sequence"],
+    ] as const;
+
+    for (const [topicId, dimensionId] of cases) {
+      const result = validate([assignment({
+        id: "topic-assignment." + topicId,
+        topicId,
+        dimensionId,
+      })]);
+      expect(result.status, topicId + "/" + dimensionId).toBe("valid");
+      if (result.status === "valid") {
+        expect(result.assignments[0]).toMatchObject({ topicId, dimensionId });
+      }
+    }
+  });
+
   it("rejects evidence whose source chapter has no individually verified document digest", () => {
     const record = assignment();
     const claim = { id: "claim.alpha", text: CLAIM_TEXT, evidenceIds: ["evidence.alpha"] };

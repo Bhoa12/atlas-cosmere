@@ -54,8 +54,11 @@ const sourceInput = Object.freeze({
 });
 const knowledgeResult = buildHoidEditorialKnowledgeBundle(sourceInput);
 if (knowledgeResult.status !== "ready-for-review") throw new Error("Knowledge fixture unavailable");
-const reviewResult = buildHoidEditorialReviewBundle(knowledgeResult.manifest, sourceInput);
+const knowledgeManifest = knowledgeResult.manifest;
+const reviewResult = buildHoidEditorialReviewBundle(knowledgeManifest, sourceInput);
 if (reviewResult.status !== "ready-for-review") throw new Error("Review fixture unavailable");
+const reviewManifest = reviewResult.manifest;
+const reviewManifestFingerprint = reviewManifest.fingerprint;
 const basePackets = reviewResult.packets;
 
 function progressSnapshot(revision = 17) {
@@ -74,7 +77,7 @@ function progressSnapshot(revision = 17) {
 function approvedBaseReceipts() {
   return Object.freeze({
     schemaVersion: 1,
-    reviewBundleFingerprint: reviewResult.manifest.fingerprint,
+    reviewBundleFingerprint: reviewManifestFingerprint,
     summaries: Object.freeze(basePackets.summaries.map(packet => ({
       schemaVersion: 1,
       packetId: packet.packetId,
@@ -155,7 +158,7 @@ function approvedBaseReceipts() {
 
 function buildReviewKit(headSha = "d".repeat(40)) {
   const result = buildHoidEditorialReviewKit({
-    knowledgeManifest: knowledgeResult.manifest,
+    knowledgeManifest,
     sourceInput,
     receipts: approvedBaseReceipts(),
     progressSnapshot: progressSnapshot(),

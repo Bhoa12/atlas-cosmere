@@ -65,6 +65,7 @@ jobs:
           --module es2020
           --moduleResolution node
           --jsx react
+          --allowSyntheticDefaultImports
           --skipLibCheck
           src/hoid/readingScopeBoundarySnapshot.ts
           src/components/HoidReadingScopeBoundaryPanel.tsx

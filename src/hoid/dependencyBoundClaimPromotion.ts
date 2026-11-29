@@ -122,7 +122,8 @@ function ownDataString(value: unknown, key: string): string | null {
 
 type DependencyAuthorizationOutcome =
   | Readonly<{ status: "value"; value: HoidEditorialClaimDependencyReviewAuthorizationResult }>
-  | Readonly<{ status: "timeout" | "unavailable" }>;
+  | Readonly<{ status: "timeout" }>
+  | Readonly<{ status: "unavailable" }>;
 
 /**
  * Bound the dependency-signature stage. A timeout never advances to source

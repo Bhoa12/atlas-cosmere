@@ -1,0 +1,72 @@
+name: Hoid Run 401 — graph-bound dependency review
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run401
+    paths:
+      - "src/hoid/editorialClaimDependencyReview.ts"
+      - "src/hoid/editorialClaimDependencyReview.test.ts"
+      - "src/hoid/editorialClaimDependencyGraph.ts"
+      - "src/hoid/editorialClaimDependencyGraph.test.ts"
+      - "src/hoid/editorialClaimReviewPackets.ts"
+      - "src/hoid/editorialClaimReviewPackets.test.ts"
+      - "src/hoid/editorialClaimDrafts.ts"
+      - "src/hoid/editorialClaimDrafts.test.ts"
+      - "docs/hoid/RUN401_GRAPH_BOUND_DEPENDENCY_REVIEW.md"
+      - ".github/workflows/hoid-run401-graph-bound-dependency-review.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run400
+    paths:
+      - "src/hoid/editorialClaimDependencyReview.ts"
+      - "src/hoid/editorialClaimDependencyReview.test.ts"
+      - "src/hoid/editorialClaimDependencyGraph.ts"
+      - "src/hoid/editorialClaimDependencyGraph.test.ts"
+      - "src/hoid/editorialClaimReviewPackets.ts"
+      - "src/hoid/editorialClaimReviewPackets.test.ts"
+      - "src/hoid/editorialClaimDrafts.ts"
+      - "src/hoid/editorialClaimDrafts.test.ts"
+      - "docs/hoid/RUN401_GRAPH_BOUND_DEPENDENCY_REVIEW.md"
+      - ".github/workflows/hoid-run401-graph-bound-dependency-review.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run401-graph-bound-dependency-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  graph-bound-dependency-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test dependency review and existing claim gates
+        run: >-
+          npx vitest run
+          src/hoid/editorialClaimDependencyReview.test.ts
+          src/hoid/editorialClaimDependencyGraph.test.ts
+          src/hoid/editorialClaimReviewPackets.test.ts
+          src/hoid/editorialClaimDrafts.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module commonjs
+          --moduleResolution node
+          --skipLibCheck
+          src/hoid/editorialClaimDependencyReview.ts
+          src/hoid/editorialClaimDependencyReview.test.ts
+          src/hoid/editorialClaimDependencyGraph.ts
+          src/hoid/editorialClaimDependencyGraph.test.ts
+          src/hoid/editorialClaimReviewPackets.ts
+          src/hoid/editorialClaimReviewPackets.test.ts
+          src/hoid/editorialClaimDrafts.ts
+          src/hoid/editorialClaimDrafts.test.ts

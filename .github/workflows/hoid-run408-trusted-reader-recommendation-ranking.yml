@@ -1,0 +1,62 @@
+name: Hoid Run 408 — trusted reader recommendation ranking
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run408
+    paths:
+      - "src/hoid/readerRecommendationPreferences.ts"
+      - "src/hoid/readerRecommendationPreferences.test.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/curatedReadingPathCatalogue.ts"
+      - "docs/hoid/RUN408_TRUSTED_READER_RECOMMENDATION_RANKING.md"
+      - ".github/workflows/hoid-run408-trusted-reader-recommendation-ranking.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run407
+    paths:
+      - "src/hoid/readerRecommendationPreferences.ts"
+      - "src/hoid/readerRecommendationPreferences.test.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/curatedReadingPathCatalogue.ts"
+      - "docs/hoid/RUN408_TRUSTED_READER_RECOMMENDATION_RANKING.md"
+      - ".github/workflows/hoid-run408-trusted-reader-recommendation-ranking.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run408-trusted-reader-recommendation-ranking-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trusted-reader-recommendation-ranking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run trusted recommendation and route regression suites
+        run: >-
+          npx vitest run
+          src/hoid/readerRecommendationPreferences.test.ts
+          src/hoid/curatedReadingPathCatalogue.test.ts
+          src/hoid/curatedPathProjectionBinding.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          src/hoid/readerRecommendationPreferences.ts
+          src/hoid/readerRecommendationPreferences.test.ts
+          src/hoid/curatedPathRecommendationDisplayProjection.ts
+          src/hoid/curatedReadingPathCatalogue.ts
+          src/hoid/unitProgressLedger.ts
+      - name: Diff whitespace check
+        run: git diff --check

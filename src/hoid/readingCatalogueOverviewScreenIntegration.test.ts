@@ -18,6 +18,7 @@ describe("Hoid progress-aware reading catalogue screen integration", () => {
   it("keeps discovery informational and does not mutate progress or open a chapter", () => {
     const panel = readFileSync(panelPath, "utf8");
     expect(panel).toContain("no establece un orden canónico");
+    expect(panel).toContain("no confirma que el EPUB esté importado o accesible ahora");
     expect(panel).toContain("EXPLORAR MANUALMENTE");
     expect(panel).toContain("No mostraré posiciones aproximadas");
     expect(panel).not.toContain("openHoidRecommendationChapter");

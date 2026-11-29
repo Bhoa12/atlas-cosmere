@@ -254,7 +254,7 @@ export function buildHoidReadingCatalogueOverview(
 
   const sortedInProgress = freezeSorted(inProgress);
   const sortedCompleted = freezeSorted(completed);
-  const sortedAvailable = freezeSorted(trackableUnstarted);
+  const sortedTrackableUnstarted = freezeSorted(trackableUnstarted);
   const sortedUntracked = freezeSorted(trackingUnavailable);
 
   return Object.freeze({
@@ -264,12 +264,12 @@ export function buildHoidReadingCatalogueOverview(
     counts: Object.freeze({
       inProgress: sortedInProgress.length,
       completed: sortedCompleted.length,
-      trackableUnstarted: sortedAvailable.length,
+      trackableUnstarted: sortedTrackableUnstarted.length,
       trackingUnavailable: sortedUntracked.length,
     }),
     inProgress: sortedInProgress,
     completed: sortedCompleted,
-    trackableUnstarted: sortedAvailable,
+    trackableUnstarted: sortedTrackableUnstarted,
     trackingUnavailable: sortedUntracked,
   });
 }

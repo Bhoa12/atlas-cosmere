@@ -52,10 +52,10 @@ export const HoidReadingCataloguePanel: React.FC<{
             {overview.totalWorkCount} obras catalogadas · {overview.counts.inProgress} en curso · {overview.counts.completed} terminadas.
           </Text>
           <Text style={styles.metric}>
-            {overview.counts.trackableUnstarted} sin empezar con estructura verificable para seguimiento · {overview.counts.trackingUnavailable} con estructura pendiente de verificación.
+            {overview.counts.trackableUnstarted} sin empezar con estructura de capítulos verificable para seguimiento · {overview.counts.trackingUnavailable} con estructura pendiente de verificación.
           </Text>
           <Text style={styles.note}>
-            «Disponibles para empezar» no significa recomendación editorial. La lista se ordena alfabéticamente; no establece un orden canónico ni conexiones entre libros. La estructura del índice no confirma que el EPUB esté importado o accesible ahora.
+            Las obras sin empezar con estructura verificada son opciones de exploración manual, no recomendaciones editoriales. La lista se ordena alfabéticamente; no establece un orden canónico ni conexiones entre libros. La estructura del índice no confirma que el EPUB esté importado o accesible ahora.
           </Text>
           <TouchableOpacity
             accessibilityRole="button"

@@ -19,6 +19,7 @@ Make the distinction between resuming an existing work and manually discovering 
 - The projection uses only the metadata-only bibliography, the validated local progress ledger and the edition-bound reading manifests.
 - It exposes no plot facts, summaries, prerequisites, evidence IDs, reviewer data, manifest IDs, EPUB locators, source text or provider payloads.
 - A work with unverified segmentation is not presented as chapter-trackable. Partial manifests are labeled as partial.
+- A verified manifest describes structure only; it does not claim that the corresponding EPUB is currently imported or accessible locally.
 - Explicit user-declared completion remains visible even if chapter segmentation for that work is unavailable.
 - The panel is informational. Cross-work recommendations continue to require the separate signed editorial route catalogue and its evidence policies.
 - No EPUB/XHTML body, protected passage or unreviewed narrative summary is copied or uploaded.

@@ -4,17 +4,28 @@
 
 El núcleo de Hoid no depende de un SDK, modelo o servicio concreto. Cualquier integración de generación debe implementarse detrás de un adaptador que respete este contrato conceptual.
 
-## Entrada autorizada
+## Dos contratos de salida distintos
 
-El proveedor recibe únicamente una instantánea creada por Hoid después de completar las fronteras locales de seguridad. El selector de afirmaciones recibe candidatos ya autorizados y un presupuesto de selección cerrado (máximos de afirmaciones, evidencias, obras y caracteres, además de requisitos comparativos); nunca recibe autoridad para ampliar ese presupuesto:
+Hoid mantiene separados el selector de afirmaciones y los proveedores de generación. No deben compartir un payload genérico ni inferir permisos a partir de datos recibidos.
 
-- identificador de solicitud;
-- pregunta validada;
-- contexto narrativo ya autorizado por obra y capítulo;
-- progreso necesario para interpretar ese contexto;
-- instrucciones de formato que no amplían el conocimiento autorizado.
+### Selector de afirmaciones (selectionProtocol)
 
-La entrada debe tratarse como una instantánea. El adaptador no puede asumir que el estado mutable de lectura seguirá existiendo ni conservar referencias al estado de la aplicación.
+El adaptador del selector recibe exclusivamente una instantánea inmutable y cerrada, creada por la fábrica canónica del protocolo:
+
+- versión y fingerprint de la solicitud;
+- pregunta validada e intención;
+- candidatos editoriales previamente aprobados (ID, texto original aprobado e IDs de evidencia);
+- presupuesto cerrado de afirmaciones, evidencias, obras y caracteres.
+
+No recibe progreso, capítulos, cursores, ámbito de libro, localizadores EPUB, texto fuente, resúmenes sin aprobar, identificadores de sesión ni estado de la interfaz. El progreso y el ámbito local quedan incorporados al fingerprint antes de cruzar esta frontera, pero sus valores no se envían. La respuesta del selector solo puede devolver IDs de afirmaciones ligados al fingerprint de esa solicitud.
+
+El adaptador exige la capability en memoria emitida por la fábrica canónica; un objeto congelado de aspecto equivalente, clonado o serializado se rechaza. Esta marca acredita el origen del snapshot, no sustituye la validación editorial de los candidatos que realiza el runtime.
+
+### Proveedores de generación (providerRequestSnapshot)
+
+Cuando un flujo de generación necesita contexto, recibe una instantánea separada con la pregunta, el progreso canónico mínimo y, solo si se habilita desde el pipeline interno, hechos originales con procedencia verified y desbloqueados. Nunca recibe el estado mutable de la aplicación, texto íntegro EPUB/XHTML, bloques de capítulo, localizadores privados ni handles de archivos. Los flujos que no necesitan contexto no deben recibirlo.
+
+Ambas entradas son snapshots detached. Ningún adaptador puede conservar referencias al estado mutable de lectura ni convertir el progreso recibido en autoridad para ampliar el catálogo editorial.
 
 ## Salida
 

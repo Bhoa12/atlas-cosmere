@@ -28,7 +28,7 @@ const AVAILABLE: HoidCuratedPathRecommendationExplanation = Object.freeze({
   message: "Hay rutas complementarias verificadas compatibles con tu progreso. Revísalas y elige manualmente; Hoid no iniciará otra obra por ti.",
   action: "review-recommendations",
   retryOn: "never",
-});
+} as const);
 
 const CATALOGUE_NOT_PUBLISHED: HoidCuratedPathRecommendationExplanation = Object.freeze({
   status: "unavailable",
@@ -36,7 +36,7 @@ const CATALOGUE_NOT_PUBLISHED: HoidCuratedPathRecommendationExplanation = Object
   message: "Todavía no hay rutas complementarias verificadas publicadas. No voy a inventar un orden de lectura entre libros.",
   action: "continue-current-work",
   retryOn: "catalogue-change",
-});
+} as const);
 
 const NO_ELIGIBLE_ROUTE: HoidCuratedPathRecommendationExplanation = Object.freeze({
   status: "unavailable",
@@ -44,7 +44,7 @@ const NO_ELIGIBLE_ROUTE: HoidCuratedPathRecommendationExplanation = Object.freez
   message: "Con el progreso registrado, no hay una ruta complementaria que pueda recomendar con seguridad. Puedes continuar tu lectura actual o actualizar tu progreso.",
   action: "continue-current-work",
   retryOn: "progress-or-catalogue-change",
-});
+} as const);
 
 const VERIFICATION_UNAVAILABLE: HoidCuratedPathRecommendationExplanation = Object.freeze({
   status: "unavailable",
@@ -52,7 +52,7 @@ const VERIFICATION_UNAVAILABLE: HoidCuratedPathRecommendationExplanation = Objec
   message: "No puedo verificar una recomendación segura en este momento. No mostraré una ruta hasta comprobar de nuevo las evidencias y tu progreso.",
   action: "retry-later",
   retryOn: "verification-recovery",
-});
+} as const);
 
 const INVALID_RESULT: HoidCuratedPathRecommendationExplanation = Object.freeze({
   status: "unavailable",
@@ -60,7 +60,7 @@ const INVALID_RESULT: HoidCuratedPathRecommendationExplanation = Object.freeze({
   message: "No puedo validar el resultado de recomendaciones. No mostraré opciones hasta repetir la comprobación.",
   action: "retry-later",
   retryOn: "new-evaluation",
-});
+} as const);
 
 const FINGERPRINT_PATTERN = /^[a-f0-9]{64}$/u;
 

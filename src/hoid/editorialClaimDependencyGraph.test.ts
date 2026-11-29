@@ -296,7 +296,7 @@ describe("Hoid transitive editorial claim dependency graph", () => {
       status: "withheld",
       directMissingRequirements: [],
       missingRequirements: [{ bookId: "dawnshard", chapter: 2 }],
-      blockedByClaimIds: [middle.id, prerequisite.id],
+      blockedByClaimIds: [prerequisite.id, middle.id],
     });
   });
 

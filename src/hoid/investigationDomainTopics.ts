@@ -4,11 +4,12 @@ import type { HoidMagicSystemFacet } from "./magicSystemExplanationIntent";
 
 export type HoidInvestigationDomain = Exclude<HoidNarrativeDomain, "conversation">;
 
+export type HoidInvestigationState = "overview" | "timeline";
+
 export type HoidInvestigationTopic =
-  | "overview"
+  | HoidInvestigationState
   | HoidCharacterEvolutionDimension
   | HoidMagicSystemFacet
-  | "timeline"
   | "development"
   | "consequence"
   | "event"
@@ -16,7 +17,7 @@ export type HoidInvestigationTopic =
   | "evidence";
 
 export type HoidConversationFollowUpDimension =
-  Exclude<HoidInvestigationTopic, "overview" | "timeline">;
+  Exclude<HoidInvestigationTopic, HoidInvestigationState>;
 
 const TOPICS_BY_DOMAIN: Readonly<
   Record<HoidInvestigationDomain, readonly HoidInvestigationTopic[]>
@@ -80,12 +81,21 @@ export function isHoidInvestigationTopic(
     .includes(topic as HoidInvestigationTopic);
 }
 
-/** Overview and the timeline root are investigation states, not follow-up dimensions. */
+/** Investigation roots are valid history topics only in their owning domains. */
+export function isHoidInvestigationState(
+  domain: unknown,
+  state: unknown,
+): state is HoidInvestigationState {
+  if (!isHoidInvestigationDomain(domain)) return false;
+  return (state === "overview" && domain === "entity-dossier") ||
+    (state === "timeline" && domain === "entity-timeline");
+}
+
+/** Root states can be recorded, but never offered as follow-up dimensions. */
 export function isHoidConversationFollowUpDimension(
   domain: unknown,
   dimension: unknown,
 ): dimension is HoidConversationFollowUpDimension {
-  return dimension !== "overview" &&
-    dimension !== "timeline" &&
-    isHoidInvestigationTopic(domain, dimension);
+  return isHoidInvestigationTopic(domain, dimension) &&
+    !isHoidInvestigationState(domain, dimension);
 }

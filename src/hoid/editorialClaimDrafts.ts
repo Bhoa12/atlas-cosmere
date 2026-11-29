@@ -6,6 +6,7 @@ import { getHoidReadingManifest } from "./readingManifest";
 import { getVerifiedChapterDocumentSha256 } from "./verifiedChapterDocuments";
 import { sha256Hex } from "./sha256";
 import type { ReadingPosition } from "./types";
+import { isHoidCanonicalNarrativeText } from "./canonicalNarrativeText";
 
 export type HoidEditorialClaimAssertionKind =
   | "identity"
@@ -260,10 +261,8 @@ function canonicalCore(value: unknown): ClaimCore | null {
   ) return null;
 
   if (
-    statement !== statement.trim() ||
     statement.length < 20 ||
-    statement.length > MAX_CLAIM_LENGTH ||
-    /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(statement)
+    !isHoidCanonicalNarrativeText(statement, MAX_CLAIM_LENGTH, true)
   ) return null;
 
   const rawEvidence = canonicalArray(raw.evidence, 1, MAX_EVIDENCE);

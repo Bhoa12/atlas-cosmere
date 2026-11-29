@@ -420,6 +420,27 @@ describe("Hoid multi-entity relationship staging", () => {
     }))).toEqual({ status: "invalid", reason: "packet-mismatch" });
   });
 
+  it("rejects non-canonical Unicode in relationship statements before review staging", () => {
+    const template = HOID_EDITORIAL_RELATIONSHIP_DRAFTS[0];
+    if (!template) throw new Error("Relationship fixture unavailable");
+    const base = {
+      id: template.id,
+      predicate: template.predicate,
+      subject: template.subject,
+      object: template.object,
+      intent: template.intent,
+      evidence: template.evidence,
+      relationEvidenceIndices: template.relationEvidenceIndices,
+    };
+    for (const statement of [
+      "Afirmación de relación sintética Cafe\u0301.",
+      "Afirmación de relación sintética.\u0085",
+      "Afirmación de relación sintética.\u202e",
+    ]) {
+      expect(createHoidEditorialRelationshipDraft({ ...base, statement }).status).toBe("invalid");
+    }
+  });
+
   it("keeps all relationship drafts outside the production registry", () => {
     expect(getHoidEditorialRegistryStatus()).toBe("empty");
   });

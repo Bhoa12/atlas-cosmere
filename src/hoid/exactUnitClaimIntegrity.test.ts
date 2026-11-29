@@ -241,6 +241,16 @@ describe("Hoid exact-unit approved-claim attestation v2", () => {
     expect(validated.claim).not.toHaveProperty("assertionKind");
   });
 
+  it("rejects non-canonical Unicode before exact-unit claim attestation", () => {
+    for (const text of [
+      "Afirmación exacta Cafe\u0301.",
+      "Afirmación exacta.\u0085",
+      "Afirmación exacta.\u202e",
+    ]) {
+      expect(createHoidExactApprovedClaimAttestation({ ...core, text }, evidence, [policy], reviewer).status).toBe("invalid");
+    }
+  });
+
   it("rejects an unknown epistemic assertion kind", () => {
     expect(createHoidExactApprovedClaimAttestation({
       ...core,

@@ -334,6 +334,25 @@ describe("Hoid atomic editorial claim drafts", () => {
     expect(getHoidEditorialRegistryStatus()).toBe("empty");
   });
 
+  it("rejects non-canonical Unicode before staging an atomic editorial claim", () => {
+    const statements = [
+      "Afirmación sintética con acento descompuesto Cafe\u0301.",
+      "Afirmación sintética con control C1.\u0085",
+      "Afirmación sintética con control bidi.\u202e",
+    ];
+    for (const statement of statements) {
+      expect(createHoidEditorialClaimDraft({
+        id: "synthetic.unicode-claim",
+        subjectId: "synthetic-subject",
+        subjectKind: "concept",
+        assertionKind: "interpretation",
+        intent: "explain",
+        statement,
+        evidence: [evidence("twok")],
+      }).status).toBe("invalid");
+    }
+  });
+
   it("keeps the Cosmere claim locked while chapter two is open", () => {
     const value = HOID_EDITORIAL_CLAIM_DRAFTS[0];
     const before = evaluateHoidEditorialClaimDrafts([value], progress([

@@ -11,6 +11,7 @@ import {
 } from "./unitEvidenceAuthorizationV2";
 import { sha256Hex } from "./sha256";
 import type { HoidEditorialClaimAssertionKind } from "./editorialClaimDrafts";
+import { isHoidCanonicalNarrativeText } from "./canonicalNarrativeText";
 
 export type HoidExactEvidenceRecord = Readonly<{
   id: string;
@@ -198,11 +199,7 @@ function canonicalCore(value: unknown): HoidExactApprovedClaimCore | null {
     id.length < 1 ||
     id.length > 128 ||
     !ID_PATTERN.test(id) ||
-    typeof text !== "string" ||
-    text !== text.trim() ||
-    text.length < 1 ||
-    text.length > MAX_TEXT ||
-    /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(text) ||
+    !isHoidCanonicalNarrativeText(text, MAX_TEXT, true) ||
     typeof intent !== "string" ||
     !INTENTS.has(intent as HoidExactApprovedClaimIntent) ||
     !evidenceIds
@@ -264,11 +261,7 @@ function canonicalEvidence(value: unknown): HoidExactEvidenceRecord | null {
     !ID_PATTERN.test(record.id) ||
     !isHoidKnowledgeKind(record.kind) ||
     record.provenance !== "verified" ||
-    typeof record.summary !== "string" ||
-    record.summary !== record.summary.trim() ||
-    record.summary.length < 1 ||
-    record.summary.length > MAX_TEXT ||
-    /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(record.summary)
+    !isHoidCanonicalNarrativeText(record.summary, MAX_TEXT, true)
   ) return null;
   const aliases = canonicalAliases(record.aliases);
   if (!aliases) return null;

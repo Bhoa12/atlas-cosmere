@@ -1,0 +1,76 @@
+name: Hoid Run 415 - canonical narrative text boundaries
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run415
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run414
+    paths:
+      - src/hoid/canonicalNarrativeText.ts
+      - src/hoid/canonicalNarrativeText.test.ts
+      - src/hoid/providerAdapter.ts
+      - src/hoid/providerAdapter.test.ts
+      - src/hoid/editorialClaimDrafts.ts
+      - src/hoid/editorialClaimDrafts.test.ts
+      - src/hoid/editorialRelationshipDrafts.ts
+      - src/hoid/editorialRelationshipDrafts.test.ts
+      - src/hoid/approvedClaimIntegrity.ts
+      - src/hoid/approvedClaimIntegrity.test.ts
+      - src/hoid/exactUnitClaimIntegrity.ts
+      - src/hoid/exactUnitClaimIntegrity.test.ts
+      - src/hoid/answerPresentation.ts
+      - src/hoid/answerPresentation.test.ts
+      - src/hoid/answerDisplayProjection.ts
+      - src/hoid/answerDisplayProjection.test.ts
+      - src/hoid/narrativeAnswerEnvelope.ts
+      - src/hoid/narrativeAnswerEnvelope.test.ts
+      - docs/hoid/RUN415_CANONICAL_NARRATIVE_TEXT.md
+      - .github/workflows/hoid-run415-canonical-narrative-text.yml
+
+permissions:
+  contents: read
+
+jobs:
+  canonical-narrative-text:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Run canonical text and boundary regressions
+        run: >-
+          npx vitest run
+          src/hoid/canonicalNarrativeText.test.ts
+          src/hoid/providerAdapter.test.ts
+          src/hoid/editorialClaimDrafts.test.ts
+          src/hoid/editorialRelationshipDrafts.test.ts
+          src/hoid/approvedClaimIntegrity.test.ts
+          src/hoid/exactUnitClaimIntegrity.test.ts
+          src/hoid/answerPresentation.test.ts
+          src/hoid/answerDisplayProjection.test.ts
+          src/hoid/narrativeAnswerEnvelope.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict --skipLibCheck
+          --target ES2022 --module ES2020 --moduleResolution bundler
+          --lib ES2022,DOM
+          src/hoid/canonicalNarrativeText.test.ts
+          src/hoid/providerAdapter.test.ts
+          src/hoid/editorialClaimDrafts.test.ts
+          src/hoid/editorialRelationshipDrafts.test.ts
+          src/hoid/approvedClaimIntegrity.test.ts
+          src/hoid/exactUnitClaimIntegrity.test.ts
+          src/hoid/answerPresentation.test.ts
+          src/hoid/answerDisplayProjection.test.ts
+          src/hoid/narrativeAnswerEnvelope.test.ts
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run414...HEAD

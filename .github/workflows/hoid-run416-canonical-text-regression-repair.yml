@@ -1,0 +1,89 @@
+name: Hoid Run 416 — canonical narrative guard regression repair
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run416
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run415
+    paths:
+      - src/hoid/canonicalNarrativeText.ts
+      - src/hoid/canonicalNarrativeText.test.ts
+      - src/hoid/providerAdapter.ts
+      - src/hoid/editorialClaimDrafts.ts
+      - src/hoid/editorialRelationshipDrafts.ts
+      - src/hoid/approvedClaimIntegrity.ts
+      - src/hoid/exactUnitClaimIntegrity.ts
+      - src/hoid/answerPresentation.ts
+      - src/hoid/answerDisplayProjection.ts
+      - src/hoid/narrativeAnswerEnvelope.ts
+      - src/hoid/editorialEntityDrafts.ts
+      - src/hoid/editorialKnowledgeBundle.ts
+      - src/hoid/editorialReviewBundle.ts
+      - src/hoid/exactUnitProviderAdapter.ts
+      - src/hoid/exactUnitEvidenceRuntime.ts
+      - src/hoid/trustedExactUnitAnswerHost.ts
+      - src/hoid/trustedScreenAnswer.ts
+      - src/hoid/trustedVerifiedAnswerPresentation.ts
+      - src/hoid/verifiedAnswerPresentation.ts
+      - src/hoid/localReviewToAtomicClaimBridge.ts
+      - docs/hoid/RUN416_CANONICAL_TEXT_REGRESSION_REPAIR.md
+      - .github/workflows/hoid-run416-canonical-text-regression-repair.yml
+
+permissions:
+  contents: read
+
+jobs:
+  canonical-text-regressions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Run canonical text and downstream regressions
+        run: >-
+          npx vitest run
+          src/hoid/canonicalNarrativeText.test.ts
+          src/hoid/providerAdapter.test.ts
+          src/hoid/editorialClaimDrafts.test.ts
+          src/hoid/editorialRelationshipDrafts.test.ts
+          src/hoid/approvedClaimIntegrity.test.ts
+          src/hoid/exactUnitClaimIntegrity.test.ts
+          src/hoid/answerPresentation.test.ts
+          src/hoid/answerDisplayProjection.test.ts
+          src/hoid/narrativeAnswerEnvelope.test.ts
+          src/hoid/editorialEntityDrafts.test.ts
+          src/hoid/editorialKnowledgeBundle.test.ts
+          src/hoid/editorialReviewBundle.test.ts
+          src/hoid/editorialReviewBundleQuorum.test.ts
+          src/hoid/exactUnitProviderAdapter.test.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+          src/hoid/trustedExactUnitAnswerHost.test.ts
+          src/hoid/trustedScreenAnswer.test.ts
+          src/hoid/trustedVerifiedAnswerPresentation.test.ts
+          src/hoid/verifiedAnswerPresentation.test.ts
+          src/hoid/localReviewToAtomicClaimBridge.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict --skipLibCheck
+          --target ES2022 --module ES2020 --moduleResolution bundler
+          --lib ES2022,DOM
+          src/hoid/canonicalNarrativeText.test.ts
+          src/hoid/providerAdapter.test.ts
+          src/hoid/editorialClaimDrafts.test.ts
+          src/hoid/editorialRelationshipDrafts.test.ts
+          src/hoid/approvedClaimIntegrity.test.ts
+          src/hoid/exactUnitClaimIntegrity.test.ts
+          src/hoid/answerPresentation.test.ts
+          src/hoid/answerDisplayProjection.test.ts
+          src/hoid/narrativeAnswerEnvelope.test.ts
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run415...HEAD

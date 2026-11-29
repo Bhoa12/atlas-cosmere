@@ -20,6 +20,6 @@ export function isHoidCanonicalNarrativeText(
   // Provider-bound questions/candidates use the strict default. Editorial and
   // reader-facing prose may retain LF/TAB layout separators, but no other Cc,
   // Cf or invisible combining grapheme joiner is accepted.
-  const textToScan = allowLayoutWhitespace ? value.replace(/[\\t\\n]/gu, "") : value;
-  return !/[\\p{Cc}\\p{Cf}\\u034F]/u.test(textToScan);
+  const textToScan = allowLayoutWhitespace ? value.replace(/[\t\n]/gu, "") : value;
+  return !/[\p{Cc}\p{Cf}\u034F]/u.test(textToScan);
 }

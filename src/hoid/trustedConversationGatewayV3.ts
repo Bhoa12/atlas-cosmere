@@ -230,7 +230,7 @@ function conversationContextFromPreviousContexts(
     }
   }
 
-  if (priorClaimIds.length === 0) return undefined;
+  if (priorClaimIds.length === 0 || bookIds.size > MAX_CONTEXT_BOOKS) return undefined;
   return Object.freeze({
     schemaVersion: 1,
     priorClaimIds: Object.freeze(priorClaimIds),

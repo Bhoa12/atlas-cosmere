@@ -5,7 +5,6 @@ import {
 } from "./editorialClaimReviewPackets";
 import {
   validateHoidEditorialClaimDraftBatch,
-  type HoidEditorialClaimDraft,
 } from "./editorialClaimDrafts";
 import {
   validateHoidEditorialClaimDependencyGraph,
@@ -14,7 +13,6 @@ import {
 import { sha256Hex } from "./sha256";
 
 const MAX_PACKETS = 512;
-const MAX_DEPENDENCIES = 32;
 const PACKET_KEYS = Object.freeze([
   "schemaVersion", "packetId", "graphFingerprint", "claimReviewFingerprint",
   "claimId", "claimSha256", "claimReviewPacketId", "dependsOnClaimIds",

@@ -772,7 +772,11 @@ export type HoidReviewerBoundPayloadSignatureBatchVerification =
         | "signature-invalid";
       index?: number;
     }>
-  | Readonly<{ status: "aborted" }>;
+  | Readonly<{
+      status: "aborted";
+      reason: "verification-aborted";
+      index?: number;
+    }>;
 
 const BOUND_PAYLOAD_REQUEST_KEYS = Object.freeze([
   "repositoryFullName", "reviewerId", "reviewedAt", "keyId", "message", "signatureHex",
@@ -822,7 +826,7 @@ export async function verifyHoidReviewerBoundPayloadSignatures(
   minimumRevisionInput: unknown,
   signal?: AbortSignal,
 ): Promise<HoidReviewerBoundPayloadSignatureBatchVerification> {
-  if (signal?.aborted) return Object.freeze({ status: "aborted" });
+  if (signal?.aborted) return Object.freeze({ status: "aborted", reason: "verification-aborted" });
   const rawRequests = denseValues(requestsInput, 2_048);
   if (!rawRequests || rawRequests.length === 0) {
     return Object.freeze({ status: "invalid", reason: "invalid-requests" });
@@ -869,7 +873,7 @@ export async function verifyHoidReviewerBoundPayloadSignatures(
     signatureHex: registry.rootSignature.signatureHex,
     signal,
   });
-  if (rootOutcome === "aborted") return Object.freeze({ status: "aborted" });
+  if (rootOutcome === "aborted") return Object.freeze({ status: "aborted", reason: "verification-aborted" });
   if (rootOutcome === "error") {
     return Object.freeze({ status: "invalid", reason: "cryptographic-verification-failed" });
   }
@@ -879,7 +883,7 @@ export async function verifyHoidReviewerBoundPayloadSignatures(
 
   const messageFingerprints: string[] = [];
   for (let index = 0; index < requests.length; index += 1) {
-    if (signal?.aborted) return Object.freeze({ status: "aborted" });
+    if (signal?.aborted) return Object.freeze({ status: "aborted", reason: "verification-aborted" });
     const request = requests[index];
     const key = registry.keys.find(candidate => candidate.keyId === request.keyId);
     if (!key) return Object.freeze({ status: "invalid", reason: "key-not-found", index });
@@ -907,14 +911,14 @@ export async function verifyHoidReviewerBoundPayloadSignatures(
       signatureHex: request.signatureHex,
       signal,
     });
-    if (outcome === "aborted") return Object.freeze({ status: "aborted" });
+    if (outcome === "aborted") return Object.freeze({ status: "aborted", reason: "verification-aborted" });
     if (outcome === "error") {
       return Object.freeze({ status: "invalid", reason: "cryptographic-verification-failed", index });
     }
     if (outcome !== "valid") {
       return Object.freeze({ status: "invalid", reason: "signature-invalid", index });
     }
-    if (signal?.aborted) return Object.freeze({ status: "aborted" });
+    if (signal?.aborted) return Object.freeze({ status: "aborted", reason: "verification-aborted" });
     messageFingerprints.push(sha256Hex(request.message));
   }
 

@@ -221,8 +221,45 @@ describe("Hoid dependency-bound promotion composition", () => {
       promotionAllowed: false,
       productionWritePerformed: false,
     });
+    const verificationSignal = mocks.verifyDependencies.mock.calls[0]?.[1] as AbortSignal;
+    expect(verificationSignal.aborted).toBe(true);
     expect(mocks.createAdapter).not.toHaveBeenCalled();
     expect(mocks.authorizeClaimPromotion).not.toHaveBeenCalled();
+    expect(fixture.sourceAccessPort.inspectChapter).not.toHaveBeenCalled();
+  });
+
+  it("propagates caller cancellation into the Ed25519 verification port", async () => {
+    const fixture = makeInput();
+    const controller = new AbortController();
+    let markStarted!: () => void;
+    const started = new Promise<void>(resolve => { markStarted = resolve; });
+    mocks.verifyDependencies.mockImplementation((_input: unknown, signal: AbortSignal) => {
+      markStarted();
+      return new Promise(resolve => {
+        signal.addEventListener("abort", () => resolve(Object.freeze({
+          status: "blocked",
+          reason: "verification-aborted",
+          promotionAllowed: false,
+          productionWritePerformed: false,
+        })), { once: true });
+      });
+    });
+
+    const pending = authorizeHoidDependencyBoundClaimPromotion(fixture.value, controller.signal);
+    await started;
+    controller.abort();
+    const result = await pending;
+
+    expect(result).toMatchObject({
+      status: "blocked",
+      reason: "dependency-authorization-aborted",
+      dependencyStatus: "blocked",
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
+    const verificationSignal = mocks.verifyDependencies.mock.calls[0]?.[1] as AbortSignal;
+    expect(verificationSignal.aborted).toBe(true);
+    expect(mocks.createAdapter).not.toHaveBeenCalled();
     expect(fixture.sourceAccessPort.inspectChapter).not.toHaveBeenCalled();
   });
 

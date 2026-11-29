@@ -21,6 +21,8 @@ No recibe progreso, capítulos, cursores, ámbito de libro, localizadores EPUB, 
 
 El adaptador exige la capability en memoria emitida por la fábrica canónica; un objeto congelado de aspecto equivalente, clonado o serializado se rechaza. Esta marca acredita el origen del snapshot, no sustituye la validación editorial de los candidatos que realiza el runtime.
 
+Antes del egress, tanto la pregunta como el texto de cada candidato deben estar ya en Unicode NFC y no contener caracteres de control ni de formato invisible (categoría Unicode Cf, incluidos controles bidi). El adaptador rechaza entradas no canónicas en vez de reescribir texto editorial silenciosamente; así el fingerprint sigue identificando exactamente el contenido revisado.
+
 ### Proveedores de generación (providerRequestSnapshot)
 
 Cuando un flujo de generación necesita contexto, recibe una instantánea separada con la pregunta, el progreso canónico mínimo y, solo si se habilita desde el pipeline interno, hechos originales con procedencia verified y desbloqueados. Nunca recibe el estado mutable de la aplicación, texto íntegro EPUB/XHTML, bloques de capítulo, localizadores privados ni handles de archivos. Los flujos que no necesitan contexto no deben recibirlo.

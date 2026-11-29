@@ -471,13 +471,13 @@ export class HoidTrustedConversationSessionV3 {
         readingPositions: readingPositions(after.snapshot),
       });
       this.memory = nextMemory;
-      this.contextHistory = Object.freeze([
+      this.contextHistory = [
         ...this.contextHistory.filter(context =>
           context.progressRevision === after.snapshot.revision &&
           context.progressFingerprint === after.fingerprint
         ),
         nextMemory,
-      ].slice(-MAX_CONTEXT_TURNS)) as HoidConversationLocalContextV3[];
+      ].slice(-MAX_CONTEXT_TURNS);
       return Object.freeze({
         status: "presented", turnId, registryRevision: presentation.registryRevision,
         progressRevision: presentation.progressRevision,

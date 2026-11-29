@@ -243,6 +243,20 @@ describe("Hoid trusted conversation gateway v3", () => {
     h.session.dispose();
   });
 
+
+  it("purges cumulative context when a presented answer is retracted by the trusted host", async () => {
+    const h = harness();
+    expect((await h.session.send({ question: "Explica Entidad Alfa.", intent: "explain" })).status).toBe("presented");
+    expect((await h.session.send({ question: "¿Y qué relación tiene con ella?", intent: "context" })).status).toBe("presented");
+    const latestSink = [...h.host.active][h.host.active.size - 1];
+    if (!latestSink) throw new Error("Expected an active presentation sink");
+    h.host.clearSink(latestSink, "progress-changed");
+    expect(h.session.getContextSnapshot()).toBeNull();
+    expect(await h.session.send({ question: "¿Y qué decidió ella?", intent: "context" }))
+      .toEqual({ status: "needs-clarification", reason: "missing-follow-up-context" });
+    h.session.dispose();
+  });
+
   it("rejects accessor-backed requests without invoking getters", async () => {
     const h = harness(); let invoked = false;
     const hostile = Object.defineProperty({}, "question", { enumerable: true, get() { invoked = true; return "x"; } });

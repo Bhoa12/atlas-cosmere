@@ -5,7 +5,6 @@ import {
   reconcileHoidEvidenceBalanceReceiptLedgerAnchor,
   validateHoidEvidenceBalanceReceiptLedgerSnapshot,
   type HoidEvidenceBalanceReceiptLedgerAnchorPort,
-  type HoidEvidenceBalanceReceiptLedgerHead,
   type HoidEvidenceBalanceReceiptLedgerSnapshot,
   type HoidEvidenceBalanceReceiptLedgerStorePort,
 } from "./epistemicEvidenceBalanceReceiptLedger";

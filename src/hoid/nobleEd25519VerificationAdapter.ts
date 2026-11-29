@@ -59,8 +59,11 @@ function canonicalRequest(value: unknown): HoidEd25519VerificationRequest | null
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) return null;
     const keys = Reflect.ownKeys(value);
+    const allowed = ["publicKeyHex", "message", "signatureHex", "signal"];
     if (
-      keys.length !== 3 ||
+      keys.length < 3 ||
+      keys.length > 4 ||
+      keys.some(key => typeof key !== "string" || !allowed.includes(key)) ||
       !keys.includes("publicKeyHex") ||
       !keys.includes("message") ||
       !keys.includes("signatureHex")
@@ -78,17 +81,32 @@ function canonicalRequest(value: unknown): HoidEd25519VerificationRequest | null
     const publicKeyHex = read("publicKeyHex");
     const message = read("message");
     const signatureHex = read("signatureHex");
+    const signal = keys.includes("signal") ? read("signal") : undefined;
     if (
       typeof publicKeyHex !== "string" ||
       !/^[a-f0-9]{64}$/.test(publicKeyHex) ||
       typeof message !== "string" ||
       message.length > 32_768 ||
       typeof signatureHex !== "string" ||
-      !/^[a-f0-9]{128}$/.test(signatureHex)
+      !/^[a-f0-9]{128}$/.test(signatureHex) ||
+      (signal !== undefined && (signal === null || typeof signal !== "object"))
     ) return null;
-    return Object.freeze({ publicKeyHex, message, signatureHex });
+    return Object.freeze({
+      publicKeyHex,
+      message,
+      signatureHex,
+      ...(signal === undefined ? {} : { signal: signal as AbortSignal }),
+    });
   } catch {
     return null;
+  }
+}
+
+function signalIsAborted(signal?: AbortSignal): boolean {
+  try {
+    return signal?.aborted === true;
+  } catch {
+    return true;
   }
 }
 
@@ -105,15 +123,17 @@ export function createHoidNobleEd25519VerificationPort(
   return Object.freeze({
     async verify(requestInput: HoidEd25519VerificationRequest): Promise<boolean> {
       const request = canonicalRequest(requestInput);
-      if (!request) return false;
+      if (!request || signalIsAborted(request.signal)) return false;
       try {
         const publicKey = decodeLowerHex(request.publicKeyHex, 32);
         const signature = decodeLowerHex(request.signatureHex, 64);
         if (!publicKey || !signature) return false;
         const message = encodeUtf8(request.message);
         if (!(message instanceof Uint8Array)) return false;
+        if (signalIsAborted(request.signal)) return false;
         // RFC 8032 strict verification; do not accept ZIP-215 relaxed encodings.
-        return ed25519.verify(signature, message, publicKey, { zip215: false });
+        const valid = ed25519.verify(signature, message, publicKey, { zip215: false });
+        return !signalIsAborted(request.signal) && valid;
       } catch {
         return false;
       }

@@ -1,0 +1,73 @@
+name: Hoid Run 410 — trusted recommendation screen explanations
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run410
+    paths:
+      - "src/hoid/curatedPathRecommendationExplanation.ts"
+      - "src/hoid/curatedPathRecommendationExplanation.test.ts"
+      - "src/hoid/readerRecommendationPreferences.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/curatedReadingPathCatalogue.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "src/hoid/trustedScreenIntegration.test.ts"
+      - "docs/hoid/RUN410_TRUSTED_RECOMMENDATION_SCREEN_EXPLANATIONS.md"
+      - ".github/workflows/hoid-run410-trusted-recommendation-screen-explanations.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run409
+    paths:
+      - "src/hoid/curatedPathRecommendationExplanation.ts"
+      - "src/hoid/curatedPathRecommendationExplanation.test.ts"
+      - "src/hoid/readerRecommendationPreferences.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/curatedReadingPathCatalogue.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "src/hoid/trustedScreenIntegration.test.ts"
+      - "docs/hoid/RUN410_TRUSTED_RECOMMENDATION_SCREEN_EXPLANATIONS.md"
+      - ".github/workflows/hoid-run410-trusted-recommendation-screen-explanations.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run410-trusted-recommendation-screen-explanations-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trusted-recommendation-screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run trusted recommendation and screen integration suites
+        run: >-
+          npx vitest run
+          src/hoid/curatedPathRecommendationExplanation.test.ts
+          src/hoid/curatedReadingPathCatalogue.test.ts
+          src/hoid/curatedPathProjectionBinding.test.ts
+          src/hoid/readerRecommendationPreferences.test.ts
+          src/hoid/trustedScreenIntegration.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          src/hoid/curatedPathRecommendationExplanation.ts
+          src/hoid/curatedPathRecommendationExplanation.test.ts
+          src/hoid/curatedPathRecommendationDisplayProjection.ts
+          src/hoid/curatedReadingPathCatalogue.ts
+          src/hoid/readerRecommendationPreferences.ts
+          src/hoid/unitProgressLedger.ts
+      - name: Diff whitespace check
+        run: git diff --check

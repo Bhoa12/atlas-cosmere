@@ -176,6 +176,7 @@ import {
   type HoidReaderRecommendationPreferences,
   type HoidReaderRecommendationPreferencesStorePort,
 } from '../hoid/readerRecommendationPreferences';
+import { projectHoidCuratedPathRecommendationScreenOutcome } from '../hoid/curatedPathRecommendationExplanation';
 import {
   HoidReaderPreferencesEditor,
   type HoidReaderPreferencesStoreStatus,
@@ -1282,20 +1283,17 @@ export const HoidScreen: React.FC<{
           );
           if (!conversationTurnSession.isCurrent(ticket)) return;
           if (ticket.signal.aborted) { commitCancelledTurn(); return; }
-          const ranked = rankHoidCuratedPathRecommendationsForReader(
+          const outcome = projectHoidCuratedPathRecommendationScreenOutcome(
             safeProjection,
             readerPreferences,
           );
-          if (ranked.status === 'ready') {
-            respuesta = ranked.items.length === 0
-              ? 'No hay itinerarios editoriales aprobados que pueda recomendar con tu progreso actual.'
-              : 'Opciones de descubrimiento respaldadas por itinerarios editoriales firmados:\n\n'
-                + ranked.items.map(item =>
-                  `• ${item.workTitle} — ${item.pathTitle}\n${item.whyNow}\nLa selección es manual; no se abrirá ningún capítulo ni se modificará tu progreso.`,
-                ).join('\n\n');
-          } else {
-            respuesta = 'No hay una recomendación de descubrimiento que pueda mostrarse con seguridad. La validación editorial o de progreso no ha autorizado ningún resultado.';
-          }
+          respuesta = outcome.status === 'available'
+            ? outcome.message + '\n\n' + outcome.items.map(item =>
+                '• ' + item.workTitle + ' — ' + item.pathTitle + '\n' +
+                item.whyNow + '\n' +
+                'La selección es manual; no se abrirá ningún capítulo ni se modificará tu progreso.',
+              ).join('\n\n')
+            : outcome.message;
         }
       } else if (routeExecution.route === 'reading-progress') {
         conversationContextRef.current = null;
@@ -2579,7 +2577,7 @@ export const HoidScreen: React.FC<{
             progressScope: requestScope,
             reason: 'invalid-projection',
           }), trustedCuratedPathRecommendationPort, requestScope, generation);
-          setCuratedPathMessage('No se pudo validar la presentación firmada. No se mostrará ninguna ruta parcial.');
+          setCuratedPathMessage(projectHoidCuratedPathRecommendationScreenOutcome(null, readerPreferences).message);
           return;
         }
         if (!commitCuratedPathProjection(
@@ -2588,17 +2586,17 @@ export const HoidScreen: React.FC<{
           requestScope,
           generation,
         )) {
-          setCuratedPathMessage('No se pudo vincular la presentación a la capacidad editorial vigente.');
+          setCuratedPathMessage(projectHoidCuratedPathRecommendationScreenOutcome(null, readerPreferences).message);
           return;
         }
-        setCuratedPathMessage('Itinerarios revalidados. La elección de una obra sigue siendo manual.');
+        setCuratedPathMessage(projectHoidCuratedPathRecommendationScreenOutcome(result, readerPreferences).message);
       } else {
         commitCuratedPathProjection(createHoidRecommendationAbstentionEnvelope({
           kind: 'curated-path',
           progressScope: requestScope,
           reason: 'trust-unavailable',
         }), trustedCuratedPathRecommendationPort, requestScope, generation);
-        setCuratedPathMessage('No hay un itinerario que pueda mostrarse con seguridad. No se ha abierto ninguna obra.');
+        setCuratedPathMessage(projectHoidCuratedPathRecommendationScreenOutcome(result, readerPreferences).message);
       }
     } catch {
       if (
@@ -2611,7 +2609,7 @@ export const HoidScreen: React.FC<{
         reason: 'unavailable',
       }), trustedCuratedPathRecommendationPort, requestScope, generation);
       setCuratedPathMessage(
-        'No se pudo verificar el catálogo editorial. Las recomendaciones permanecen ocultas.',
+        projectHoidCuratedPathRecommendationScreenOutcome(null, readerPreferences).message,
       );
     } finally {
       if (generation === curatedPathRequestGenerationRef.current) {

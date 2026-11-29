@@ -104,3 +104,15 @@ describe("Hoid screen trusted presentation wiring", () => {
     expect(host).toContain("trustedConversationPort={screenPort}");
   });
 });
+
+
+describe("Hoid curated recommendation explanation wiring", () => {
+  it("uses the trusted screen outcome for conversation and panel messages", () => {
+    const screen = readFileSync(screenPath, "utf8");
+    expect(screen).toContain("projectHoidCuratedPathRecommendationScreenOutcome(\n            safeProjection,\n            readerPreferences,\n          )");
+    expect(screen).toContain("projectHoidCuratedPathRecommendationScreenOutcome(result, readerPreferences).message");
+    expect(screen).toContain("projectHoidCuratedPathRecommendationScreenOutcome(null, readerPreferences).message");
+    expect(screen).not.toContain("Opciones de descubrimiento respaldadas por itinerarios editoriales firmados:");
+    expect(screen).toContain("La selección es manual; no se abrirá ningún capítulo ni se modificará tu progreso.");
+  });
+});

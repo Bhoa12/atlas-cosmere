@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -32,4 +34,4 @@ jobs:
       - name: Strict TypeScript check
         run: npx tsc --noEmit --strict --skipLibCheck --target ES2022 --module ES2020 --moduleResolution bundler --lib ES2022,DOM src/hoid/providerAdapter.test.ts src/hoid/selectionProtocol.test.ts src/hoid/providerTimeout.test.ts
       - name: Diff whitespace check
-        run: git show --format= --check HEAD
+        run: git diff --check origin/feat/hoid-ia-core-run413...HEAD

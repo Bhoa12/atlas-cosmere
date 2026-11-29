@@ -135,7 +135,7 @@ export type HoidEditorialClaimDependencyReviewAuthorizationResult =
     }>
   | Readonly<{
       status: "blocked";
-      reason: "dependency-receipts-incomplete" | "dependency-review-needs-revision";
+      reason: "dependency-receipts-incomplete" | "dependency-review-needs-revision" | "verification-aborted";
       promotionAllowed: false;
       productionWritePerformed: false;
     }>
@@ -313,7 +313,16 @@ function invalid(
  */
 export async function verifyHoidEditorialClaimDependencyReviewAuthorization(
   input: unknown,
+  signal?: AbortSignal,
 ): Promise<HoidEditorialClaimDependencyReviewAuthorizationResult> {
+  if (signal?.aborted) {
+    return Object.freeze({
+      status: "blocked",
+      reason: "verification-aborted",
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
+  }
   const raw = exactRecord(input, INPUT_KEYS);
   if (!raw) return invalid("invalid-input");
 
@@ -436,7 +445,24 @@ export async function verifyHoidEditorialClaimDependencyReviewAuthorization(
     raw.verifier as HoidEd25519VerificationPort,
     raw.now,
     raw.minimumRegistryRevision,
+    signal,
   );
+  if (trust.status === "aborted") {
+    return Object.freeze({
+      status: "blocked",
+      reason: "verification-aborted",
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
+  }
+  if (signal?.aborted) {
+    return Object.freeze({
+      status: "blocked",
+      reason: "verification-aborted",
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
+  }
   if (trust.status !== "verified") {
     return Object.freeze({
       status: "invalid",

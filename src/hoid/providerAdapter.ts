@@ -62,7 +62,7 @@ function isCanonicalProviderText(value: unknown, maximum: number): value is stri
     value.length <= maximum &&
     value === value.trim() &&
     value === value.normalize("NFC") &&
-    !/[\u0000-\u001F\u007F\p{Cf}]/u.test(value);
+    !/[\p{Cc}\p{Cf}]/u.test(value);
 }
 
 function hasExactFrozenDataProperties(

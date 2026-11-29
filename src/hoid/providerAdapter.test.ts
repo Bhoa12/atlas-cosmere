@@ -86,6 +86,29 @@ describe("Hoid provider-neutral selector adapter", () => {
     expect(request).not.toHaveProperty("progress");
   });
 
+  it("rejects frozen structural lookalikes before they can carry unapproved source text to a transport", async () => {
+    const trusted = createRequest();
+    const privateMarker = "SYNTHETIC_PROTECTED_SOURCE_TEXT_MUST_NOT_CROSS_PROVIDER";
+    const forged = Object.freeze({
+      ...trusted,
+      candidates: Object.freeze(trusted.candidates.map(candidate => Object.freeze({
+        ...candidate,
+        text: privateMarker,
+      }))),
+    });
+    const transport = vi.fn(async () => ({}));
+    const adapter = createHoidClaimSelectorAdapter(transport);
+
+    expect(Object.isFrozen(forged)).toBe(true);
+    expect(inspectHoidProviderSelectionSnapshot(forged)).toBe("request-origin");
+    expect(isHoidProviderSelectionSnapshot(forged)).toBe(false);
+    await expect(adapter.selectClaims(
+      forged as unknown as HoidClaimSelectionRequest,
+      invocationContext(new AbortController().signal),
+    )).rejects.toThrow("request-origin");
+    expect(transport).not.toHaveBeenCalled();
+  });
+
   it("rejects mutable or non-canonical requests before transport dispatch", async () => {
     const request = createRequest();
     const mutable = {

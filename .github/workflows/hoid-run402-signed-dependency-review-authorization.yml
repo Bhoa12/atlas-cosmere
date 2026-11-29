@@ -79,6 +79,4 @@ jobs:
           src/hoid/editorialClaimReviewPackets.ts
           src/hoid/editorialClaimDrafts.ts
           src/hoid/editorialReviewSignatures.ts
-          src/hoid/editorialReviewSignatures.test.ts
           src/hoid/editorialReviewKit.ts
-          src/hoid/editorialReviewKit.test.ts

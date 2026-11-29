@@ -1,0 +1,68 @@
+name: Hoid Run 418 — reader-facing epistemic explanation guide
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run418
+    paths:
+      - "src/hoid/epistemicSummaryPresentation.ts"
+      - "src/hoid/epistemicSummaryPresentation.test.ts"
+      - "src/hoid/narrativeAnswerEnvelope.ts"
+      - "src/hoid/claimEpistemicKind.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN418_EPISTEMIC_EXPLANATION_GUIDE.md"
+      - ".github/workflows/hoid-run418-epistemic-explanation-guide.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run417
+    paths:
+      - "src/hoid/epistemicSummaryPresentation.ts"
+      - "src/hoid/epistemicSummaryPresentation.test.ts"
+      - "src/hoid/narrativeAnswerEnvelope.ts"
+      - "src/hoid/claimEpistemicKind.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN418_EPISTEMIC_EXPLANATION_GUIDE.md"
+      - ".github/workflows/hoid-run418-epistemic-explanation-guide.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run418-epistemic-explanation-guide-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  epistemic-guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run epistemic guide and narrative regressions
+        run: >-
+          npx vitest run
+          src/hoid/epistemicSummaryPresentation.test.ts
+          src/hoid/narrativeAnswerEnvelope.test.ts
+          src/hoid/claimEpistemicKind.test.ts
+          src/hoid/answerDisplayProjection.test.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          src/hoid/epistemicSummaryPresentation.ts
+          src/hoid/epistemicSummaryPresentation.test.ts
+          src/screens/HoidScreen.tsx
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run417...HEAD

@@ -7,6 +7,7 @@ on:
     paths:
       - "src/hoid/readingScopeBoundarySnapshot.ts"
       - "src/hoid/readingScopeBoundarySnapshot.test.ts"
+      - "src/hoid/readingScopeBoundaryPanelIntegration.test.ts"
       - "src/components/HoidReadingScopeBoundaryPanel.tsx"
       - "src/components/HoidReadingCataloguePanel.tsx"
       - "src/hoid/readingCatalogueOverview.test.ts"
@@ -48,6 +49,7 @@ jobs:
         run: >-
           npx vitest run
           src/hoid/readingScopeBoundarySnapshot.test.ts
+          src/hoid/readingScopeBoundaryPanelIntegration.test.ts
           src/hoid/readingCatalogueOverview.test.ts
           src/hoid/readingCatalogueOverviewScreenIntegration.test.ts
           src/hoid/readingFocus.test.ts

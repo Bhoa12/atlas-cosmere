@@ -295,6 +295,55 @@ describe("Hoid provider-neutral selector adapter", () => {
     });
   });
 
+  it("rejects non-NFC text and invisible Unicode format controls before provider egress", async () => {
+    const decomposed = createHoidClaimSelectionRequest({
+      question: "Pregunta sintética.",
+      intent: "explain",
+      candidates: [{
+        id: "claim.alpha",
+        text: "Cafe\u0301 sintético.",
+        evidenceIds: ["evidence.alpha"],
+      }],
+      selectionBudget: budget,
+      reading: [{ bookId: "tfe", chapter: 4 }],
+    });
+    const bidi = createHoidClaimSelectionRequest({
+      question: "Pregunta sintética.",
+      intent: "explain",
+      candidates: [{
+        id: "claim.alpha",
+        text: "Texto\u202e oculto.",
+        evidenceIds: ["evidence.alpha"],
+      }],
+      selectionBudget: budget,
+      reading: [{ bookId: "tfe", chapter: 4 }],
+    });
+    const decomposedQuestion = createHoidClaimSelectionRequest({
+      question: "Cafe\u0301?",
+      intent: "explain",
+      candidates: [{
+        id: "claim.alpha",
+        text: "Afirmación sintética.",
+        evidenceIds: ["evidence.alpha"],
+      }],
+      selectionBudget: budget,
+      reading: [{ bookId: "tfe", chapter: 4 }],
+    });
+    const transport = vi.fn(async () => ({}));
+    const adapter = createHoidClaimSelectorAdapter(transport);
+
+    expect(inspectHoidProviderSelectionSnapshot(decomposed)).toBe("candidate-values");
+    expect(inspectHoidProviderSelectionSnapshot(bidi)).toBe("candidate-values");
+    expect(inspectHoidProviderSelectionSnapshot(decomposedQuestion)).toBe("request-fields");
+    await expect(adapter.selectClaims(decomposed, invocationContext(new AbortController().signal)))
+      .rejects.toThrow("candidate-values");
+    await expect(adapter.selectClaims(bidi, invocationContext(new AbortController().signal)))
+      .rejects.toThrow("candidate-values");
+    await expect(adapter.selectClaims(decomposedQuestion, invocationContext(new AbortController().signal)))
+      .rejects.toThrow("request-fields");
+    expect(transport).not.toHaveBeenCalled();
+  });
+
   it("rejects unknown intents and non-canonical candidate text", () => {
     const request = createRequest();
     const invalidIntent = Object.freeze({

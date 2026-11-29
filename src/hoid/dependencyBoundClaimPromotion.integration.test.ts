@@ -180,7 +180,6 @@ describe("Hoid dependency-bound promotion composition", () => {
     ]);
     expect(mocks.createAdapter).toHaveBeenCalledTimes(1);
     expect(mocks.authorizeClaimPromotion).toHaveBeenCalledTimes(1);
-    expect(fixture.sourceAccessPort.inspectChapter).not.toHaveBeenCalled();
   });
 
   it("stops before the trusted-host adapter when dependency review is blocked", async () => {

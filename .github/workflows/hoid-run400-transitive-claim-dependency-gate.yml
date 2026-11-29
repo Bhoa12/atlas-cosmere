@@ -1,0 +1,52 @@
+name: Hoid Run 400 — transitive claim dependency gate
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run400
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run399
+    paths:
+      - "src/hoid/editorialClaimDependencyGraph.ts"
+      - "src/hoid/editorialClaimDependencyGraph.test.ts"
+      - "src/hoid/editorialClaimDrafts.ts"
+      - "src/hoid/editorialClaimDrafts.test.ts"
+      - ".github/workflows/hoid-run400-transitive-claim-dependency-gate.yml"
+      - "docs/hoid/RUN400_TRANSITIVE_CLAIM_DEPENDENCY_GATE.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run400-transitive-claim-dependency-gate-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  transitive-claim-dependency-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run dependency and atomic-claim regressions
+        run: >-
+          npx vitest run
+          src/hoid/editorialClaimDependencyGraph.test.ts
+          src/hoid/editorialClaimDrafts.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          --esModuleInterop
+          src/hoid/editorialClaimDependencyGraph.ts
+          src/hoid/editorialClaimDependencyGraph.test.ts
+          src/hoid/editorialClaimDrafts.ts
+          src/hoid/editorialClaimDrafts.test.ts

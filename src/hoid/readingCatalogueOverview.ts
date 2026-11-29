@@ -181,7 +181,7 @@ export function buildHoidReadingCatalogueOverview(
   ) return unavailable("stale-progress");
 
   const positions = new Map<string, HoidCursorProgressPosition>(
-    progressValidation.snapshot.positions.map(position => [position.bookId, position]),
+    progressValidation.snapshot.positions.map(position => [position.bookId, position] as const),
   );
   const inProgress: HoidReadingCatalogueInProgressItem[] = [];
   const completed: HoidReadingCatalogueCompletedItem[] = [];

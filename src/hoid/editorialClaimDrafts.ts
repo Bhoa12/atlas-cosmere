@@ -16,7 +16,8 @@ export type HoidEditorialClaimAssertionKind =
   | "relationship"
   | "event"
   | "location"
-  | "interpretation";
+  | "interpretation"
+  | "theory";
 
 export type HoidEditorialClaimEvidence = Readonly<{
   source: Readonly<{ bookId: string; chapter: number; locatorId: string }>;
@@ -86,7 +87,7 @@ const SOURCE_INTEGRITY_KEYS = new Set(["editionId", "navigationSha256", "documen
 const INTEGRITY_KEYS = new Set(["statementSha256", "claimSha256"]);
 const REVIEW_KEYS = new Set(["status"]);
 const ASSERTION_KINDS = new Set<HoidEditorialClaimAssertionKind>([
-  "identity", "appearance", "ability", "limitation", "relationship", "event", "location", "interpretation",
+  "identity", "appearance", "ability", "limitation", "relationship", "event", "location", "interpretation", "theory",
 ]);
 const INTENTS = new Set(["explain", "context", "recommend"]);
 const MAX_EVIDENCE = 8;

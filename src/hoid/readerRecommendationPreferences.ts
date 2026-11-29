@@ -1,4 +1,5 @@
 import { HOID_SOURCE_BIBLIOGRAPHY } from "./bibliography";
+import { isHoidCuratedPathRecommendationDisplayProjection } from "./curatedPathRecommendationDisplayProjection";
 import { sha256Hex } from "./sha256";
 
 /**
@@ -314,12 +315,20 @@ export function rankHoidCuratedPathRecommendationsForReader(
     return Object.freeze({ status: "withheld", reason: "invalid-preferences" });
   }
 
+  const withheldProjection = exactRecord(projectionInput, ["status", "reason"]);
+  if (withheldProjection?.status === "withheld") {
+    return Object.freeze({ status: "withheld", reason: "source-withheld" });
+  }
+
+  // A shape and a caller-supplied authority label are not proof that the
+  // signed route/evidence/progress projector produced this value. Require its
+  // in-process capability brand before reading any display item.
+  if (!isHoidCuratedPathRecommendationDisplayProjection(projectionInput)) {
+    return Object.freeze({ status: "withheld", reason: "invalid-projection" });
+  }
   const projection = exactRecord(projectionInput, ["status", "items"]);
   if (!projection || projection.status !== "ready") {
-    const withheldProjection = exactRecord(projectionInput, ["status", "reason"]);
-    return withheldProjection?.status === "withheld"
-      ? Object.freeze({ status: "withheld", reason: "source-withheld" })
-      : Object.freeze({ status: "withheld", reason: "invalid-projection" });
+    return Object.freeze({ status: "withheld", reason: "invalid-projection" });
   }
 
   const items = denseDisplayItems(projection.items);

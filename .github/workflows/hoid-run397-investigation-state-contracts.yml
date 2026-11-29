@@ -1,0 +1,56 @@
+name: Hoid Run 397 — explicit investigation state contracts
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run397
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run396
+    paths:
+      - "src/hoid/investigationDomainTopics.ts"
+      - "src/hoid/investigationDomainTopics.test.ts"
+      - "src/hoid/investigationSession.test.ts"
+      - "docs/hoid/RUN397_INVESTIGATION_STATE_CONTRACTS.md"
+      - ".github/workflows/hoid-run397-investigation-state-contracts.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run397-investigation-state-contracts-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  investigation-state-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run domain and session regressions
+        run: >-
+          npx vitest run
+          src/hoid/investigationDomainTopics.test.ts
+          src/hoid/conversationTurnEnvelope.test.ts
+          src/hoid/investigationSession.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --skipLibCheck
+          --esModuleInterop
+          --jsx react-native
+          src/hoid/investigationDomainTopics.ts
+          src/hoid/investigationDomainTopics.test.ts
+          src/hoid/conversationTurnEnvelope.ts
+          src/hoid/conversationTurnEnvelope.test.ts
+          src/hoid/investigationSession.ts
+          src/hoid/investigationSession.test.ts
+          src/screens/HoidScreen.tsx

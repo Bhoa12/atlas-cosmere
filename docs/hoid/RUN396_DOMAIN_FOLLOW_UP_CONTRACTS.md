@@ -16,7 +16,7 @@ Unificar la taxonomía de dimensiones de investigación para que el contrato del
 | Relación entre entidades | Relación, causa, desarrollo y consecuencia |
 | Cronología de entidad | Acontecimiento, secuencia documental y evidencia |
 
-`overview` y la raíz `timeline` son estados de investigación, no dimensiones de seguimiento.
+`overview` solo es un estado válido en `entity-dossier`, y la raíz `timeline` solo en `entity-timeline`. Ambos pueden registrarse como estado de investigación, pero nunca son dimensiones de seguimiento. El validador expone esta distinción mediante `isHoidInvestigationState`.
 
 ## Fronteras de seguridad
 

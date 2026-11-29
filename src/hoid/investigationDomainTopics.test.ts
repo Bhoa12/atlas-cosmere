@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isHoidConversationFollowUpDimension,
   isHoidInvestigationDomain,
+  isHoidInvestigationState,
   isHoidInvestigationTopic,
 } from "./investigationDomainTopics";
 
@@ -49,7 +50,14 @@ describe("Hoid investigation domain topic taxonomy", () => {
     expect(isHoidConversationFollowUpDimension("entity-timeline", "overview")).toBe(false);
   });
 
-  it("keeps overview and the timeline root as history topics, not follow-up dimensions", () => {
+  it("binds overview and timeline roots to their owning investigation domains", () => {
+    expect(isHoidInvestigationState("entity-dossier", "overview")).toBe(true);
+    expect(isHoidInvestigationState("entity-timeline", "timeline")).toBe(true);
+    expect(isHoidInvestigationState("character-evolution", "overview")).toBe(false);
+    expect(isHoidInvestigationState("magic-system", "overview")).toBe(false);
+    expect(isHoidInvestigationState("entity-dossier", "timeline")).toBe(false);
+    expect(isHoidInvestigationState("entity-timeline", "overview")).toBe(false);
+
     expect(isHoidInvestigationTopic("entity-dossier", "overview")).toBe(true);
     expect(isHoidInvestigationTopic("entity-timeline", "timeline")).toBe(true);
     expect(isHoidConversationFollowUpDimension("entity-dossier", "overview")).toBe(false);

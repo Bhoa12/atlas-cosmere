@@ -99,17 +99,72 @@ describe("Hoid session-scoped investigation history", () => {
     expect(forCrossWorkScope).toHaveLength(3);
   });
 
-  it("does not treat a broad overview as completion of every individual dimension", () => {
+  it("does not treat a broad dossier overview as completion of individual dimensions", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    expect(session.recordCompleted(ticket, context({ topic: "overview" }))).toBe(true);
+    const dossierContext = context({
+      subjectLabel: "Entidad Alfa",
+      domain: "entity-dossier",
+      topic: "overview",
+    });
+    expect(session.recordCompleted(ticket, dossierContext)).toBe(true);
 
     const visible = session.filterSuggestions(ticket, {
-      subjectLabel: "Personaje Alfa",
+      subjectLabel: "Entidad Alfa",
+      domain: "entity-dossier",
       progressRevision: 7,
       progressFingerprint: FINGERPRINT_A,
       bookScope: SINGLE_SCOPE,
-      suggestions: suggestions(),
+      suggestions: [
+        {
+          topic: "knowledge",
+          question: "¿Qué conocimientos están documentados?",
+          citations: [{ title: "El Imperio Final", chapter: 2 }],
+        },
+        {
+          topic: "capability",
+          question: "¿Qué capacidades están documentadas?",
+          citations: [{ title: "El Imperio Final", chapter: 3 }],
+        },
+      ],
+    });
+
+    expect(visible).toHaveLength(2);
+  });
+
+  it("does not treat the timeline root as completion of event or evidence dimensions", () => {
+    const session = createHoidInvestigationSession();
+    const ticket = session.begin();
+    const timelineContext = context({
+      subjectLabel: "Entidad Alfa",
+      domain: "entity-timeline",
+      topic: "timeline",
+    });
+    expect(session.recordCompleted(ticket, timelineContext)).toBe(true);
+
+    const visible = session.filterSuggestions(ticket, {
+      subjectLabel: "Entidad Alfa",
+      domain: "entity-timeline",
+      progressRevision: 7,
+      progressFingerprint: FINGERPRINT_A,
+      bookScope: SINGLE_SCOPE,
+      suggestions: [
+        {
+          topic: "event",
+          question: "¿Qué acontecimientos están documentados?",
+          citations: [{ title: "El Imperio Final", chapter: 2 }],
+        },
+        {
+          topic: "sequence",
+          question: "¿Qué orden documental está respaldado?",
+          citations: [{ title: "El Imperio Final", chapter: 3 }],
+        },
+        {
+          topic: "evidence",
+          question: "¿Qué evidencias respaldan la secuencia?",
+          citations: [{ title: "El Imperio Final", chapter: 4 }],
+        },
+      ],
     });
 
     expect(visible).toHaveLength(3);

@@ -1,10 +1,13 @@
+import { isKnownHoidSource } from "./bibliography";
+import { sha256Hex } from "./sha256";
+import { getVerifiedChapterDocumentSha256 } from "./verifiedChapterDocuments";
+
 /**
  * Provider-neutral answer safety kernel.
  *
- * The model/provider is deliberately unable to decide reading eligibility.
- * Only verified, original summaries or metadata whose complete unlock
- * requirements are satisfied by a trusted progress snapshot are sent to it.
- * The output must cite only the evidence supplied to that generation call.
+ * The model/provider cannot decide reading eligibility. Only source-bound,
+ * editorially authenticated evidence whose complete unlock requirements are
+ * satisfied by an authenticated progress snapshot is sent to generation.
  */
 
 export type HoidAnswerIntent = "explanation" | "recommendation";
@@ -16,7 +19,6 @@ export type HoidProgressRequirement = Readonly<{
 
 export type HoidProgressSnapshot = Readonly<{
   revision: string;
-  trusted: true;
   readThrough: Readonly<Record<string, number>>;
 }>;
 
@@ -24,11 +26,20 @@ export type HoidProgressPort = Readonly<{
   readSnapshot(): Promise<unknown>;
 }>;
 
+export type HoidProgressTrustPort = Readonly<{
+  verifySnapshot(snapshot: HoidProgressSnapshot): Promise<boolean>;
+}>;
+
 export type HoidEvidenceRecord = Readonly<{
   id: string;
   sourceWorkId: string;
   sourceChapter: number;
+  editionId: string;
+  navigationSha256: string;
   sourceFingerprint: string;
+  summaryFingerprint: string;
+  editorialBundleFingerprint: string;
+  approvalReceiptFingerprint: string;
   contentKind: "original-summary" | "metadata";
   text: string;
   unlockRequirements: readonly HoidProgressRequirement[];
@@ -36,6 +47,14 @@ export type HoidEvidenceRecord = Readonly<{
 
 export type HoidEvidenceRetrievalPort = Readonly<{
   retrieve(query: string): Promise<unknown>;
+}>;
+
+export type HoidEvidenceTrustPort = Readonly<{
+  /**
+   * Must authenticate the approved editorial receipt and bind it to the exact
+   * summaryFingerprint, source fingerprint and evidence identity.
+   */
+  verifyApprovedEvidence(evidence: HoidEvidenceRecord): Promise<boolean>;
 }>;
 
 export type HoidAuthorizedEvidence = HoidEvidenceRecord;
@@ -60,10 +79,30 @@ export type HoidGenerationPort = Readonly<{
   }>): Promise<unknown>;
 }>;
 
+export type HoidClaimVerificationPort = Readonly<{
+  /**
+   * Verify semantic support, not just citation existence. The verifier must
+   * not retrieve additional sources or widen the supplied evidence set.
+   */
+  verifyClaims(input: Readonly<{
+    intent: HoidAnswerIntent;
+    progressRevision: string;
+    claims: readonly Readonly<{
+      id: string;
+      text: string;
+      evidenceIds: readonly string[];
+    }>[];
+    evidence: readonly HoidAuthorizedEvidence[];
+  }>): Promise<unknown>;
+}>;
+
 export type HoidAnswerSafetyDependencies = Readonly<{
   progress: HoidProgressPort;
+  progressTrust: HoidProgressTrustPort;
   evidence: HoidEvidenceRetrievalPort;
+  evidenceTrust: HoidEvidenceTrustPort;
   generator: HoidGenerationPort;
+  claimVerifier: HoidClaimVerificationPort;
 }>;
 
 export type HoidSafeAnswerClaim = Readonly<{
@@ -93,6 +132,7 @@ export type HoidAnswerResult =
         | "insufficient-evidence"
         | "blocked-by-progress"
         | "provider-failed"
+        | "verification-unavailable"
         | "progress-changed"
         | "unsafe-output";
     }>;
@@ -107,10 +147,66 @@ const MAX_CLAIMS = 20;
 const MAX_CLAIM_TEXT_LENGTH = 3_000;
 const MAX_EVIDENCE_PER_CLAIM = 10;
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+function plainDataRecord(value: unknown): Record<string, unknown> | null {
+  try {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return null;
+    const output = Object.create(null) as Record<string, unknown>;
+    for (const key of Reflect.ownKeys(value)) {
+      if (typeof key !== "string") return null;
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (
+        !descriptor ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value") ||
+        descriptor.enumerable !== true
+      ) return null;
+      output[key] = descriptor.value;
+    }
+    return output;
+  } catch {
+    return null;
+  }
+}
+
+function exactDataRecord(
+  value: unknown,
+  expectedKeys: readonly string[],
+): Record<string, unknown> | null {
+  const record = plainDataRecord(value);
+  if (!record) return null;
+  const keys = Object.keys(record);
+  if (keys.length !== expectedKeys.length ||
+    expectedKeys.some(key => !Object.prototype.hasOwnProperty.call(record, key))) return null;
+  return record;
+}
+
+function denseArray(value: unknown, maximum: number, minimum = 0): readonly unknown[] | null {
+  try {
+    if (
+      !Array.isArray(value) ||
+      value.length < minimum ||
+      value.length > maximum ||
+      Object.getPrototypeOf(value) !== Array.prototype
+    ) return null;
+
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== value.length + 1 || !keys.includes("length")) return null;
+
+    const output: unknown[] = [];
+    for (let index = 0; index < value.length; index += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+      if (
+        !descriptor ||
+        !Object.prototype.hasOwnProperty.call(descriptor, "value") ||
+        descriptor.enumerable !== true
+      ) return null;
+      output.push(descriptor.value);
+    }
+    return Object.freeze(output);
+  } catch {
+    return null;
+  }
 }
 
 function isIdentifier(value: unknown): value is string {
@@ -118,28 +214,30 @@ function isIdentifier(value: unknown): value is string {
 }
 
 function normalizeProgressSnapshot(value: unknown): HoidProgressSnapshot | null {
-  if (!isPlainRecord(value)) return null;
-  if (value.trusted !== true) return null;
+  const record = exactDataRecord(value, ["revision", "readThrough"]);
+  if (!record) return null;
   if (
-    typeof value.revision !== "string" ||
-    value.revision.trim().length === 0 ||
-    value.revision.length > 256 ||
-    !isPlainRecord(value.readThrough)
+    typeof record.revision !== "string" ||
+    record.revision.trim().length === 0 ||
+    record.revision.length > 256
   ) return null;
 
-  const entries = Object.entries(value.readThrough);
+  const rawPositions = plainDataRecord(record.readThrough);
+  if (!rawPositions) return null;
+  const entries = Object.entries(rawPositions);
   if (entries.length > MAX_PROGRESS_WORKS) return null;
 
   const readThrough: Record<string, number> = Object.create(null) as Record<string, number>;
   for (const [workId, chapter] of entries) {
-    if (!isIdentifier(workId) || typeof chapter !== "number" ||
-      !Number.isSafeInteger(chapter) || chapter < 0) return null;
+    if (!isKnownHoidSource(workId) ||
+      typeof chapter !== "number" ||
+      !Number.isSafeInteger(chapter) ||
+      chapter < 0) return null;
     readThrough[workId] = chapter;
   }
 
   return Object.freeze({
-    revision: value.revision,
-    trusted: true,
+    revision: record.revision,
     readThrough: Object.freeze(readThrough),
   });
 }
@@ -158,59 +256,102 @@ function progressSnapshotsMatch(
   );
 }
 
-function normalizeEvidenceRecord(value: unknown): HoidEvidenceRecord | null {
-  if (!isPlainRecord(value)) return null;
-  if (
-    !isIdentifier(value.id) ||
-    !isIdentifier(value.sourceWorkId) ||
-    typeof value.sourceChapter !== "number" ||
-    !Number.isSafeInteger(value.sourceChapter) ||
-    value.sourceChapter < 1 ||
-    typeof value.sourceFingerprint !== "string" ||
-    !SHA256.test(value.sourceFingerprint) ||
-    (value.contentKind !== "original-summary" && value.contentKind !== "metadata") ||
-    typeof value.text !== "string" ||
-    value.text.trim().length === 0 ||
-    value.text.length > MAX_EVIDENCE_TEXT_LENGTH ||
-    !Array.isArray(value.unlockRequirements) ||
-    value.unlockRequirements.length > MAX_UNLOCK_REQUIREMENTS
-  ) return null;
+function normalizeRequirement(value: unknown): HoidProgressRequirement | null {
+  const record = exactDataRecord(value, ["workId", "chapter"]);
+  if (!record ||
+    !isIdentifier(record.workId) ||
+    !isKnownHoidSource(record.workId) ||
+    typeof record.chapter !== "number" ||
+    !Number.isSafeInteger(record.chapter) ||
+    record.chapter < 1) return null;
 
+  return Object.freeze({ workId: record.workId, chapter: record.chapter });
+}
+
+function normalizeEvidenceRecord(value: unknown): HoidEvidenceRecord | null {
+  const record = exactDataRecord(value, [
+    "id",
+    "sourceWorkId",
+    "sourceChapter",
+    "editionId",
+    "navigationSha256",
+    "sourceFingerprint",
+    "summaryFingerprint",
+    "editorialBundleFingerprint",
+    "approvalReceiptFingerprint",
+    "contentKind",
+    "text",
+    "unlockRequirements",
+  ]);
+  if (!record ||
+    !isIdentifier(record.id) ||
+    !isIdentifier(record.sourceWorkId) ||
+    !isKnownHoidSource(record.sourceWorkId) ||
+    typeof record.sourceChapter !== "number" ||
+    !Number.isSafeInteger(record.sourceChapter) ||
+    record.sourceChapter < 1 ||
+    !isIdentifier(record.editionId) ||
+    typeof record.navigationSha256 !== "string" ||
+    !SHA256.test(record.navigationSha256) ||
+    typeof record.sourceFingerprint !== "string" ||
+    !SHA256.test(record.sourceFingerprint) ||
+    typeof record.summaryFingerprint !== "string" ||
+    !SHA256.test(record.summaryFingerprint) ||
+    typeof record.editorialBundleFingerprint !== "string" ||
+    !SHA256.test(record.editorialBundleFingerprint) ||
+    typeof record.approvalReceiptFingerprint !== "string" ||
+    !SHA256.test(record.approvalReceiptFingerprint) ||
+    (record.contentKind !== "original-summary" && record.contentKind !== "metadata") ||
+    typeof record.text !== "string" ||
+    record.text.trim().length === 0 ||
+    record.text.length > MAX_EVIDENCE_TEXT_LENGTH) return null;
+
+  const verifiedSourceFingerprint = getVerifiedChapterDocumentSha256(
+    record.sourceWorkId,
+    record.editionId,
+    record.navigationSha256,
+    record.sourceChapter,
+  );
+  if (verifiedSourceFingerprint === null ||
+    verifiedSourceFingerprint !== record.sourceFingerprint ||
+    sha256Hex(record.text.trim()) !== record.summaryFingerprint) return null;
+
+  const rawRequirements = denseArray(record.unlockRequirements, MAX_UNLOCK_REQUIREMENTS);
+  if (rawRequirements === null) return null;
   const requirements: HoidProgressRequirement[] = [];
   const seen = new Set<string>();
-  for (const requirement of value.unlockRequirements) {
-    if (!isPlainRecord(requirement) ||
-      !isIdentifier(requirement.workId) ||
-      typeof requirement.chapter !== "number" ||
-      !Number.isSafeInteger(requirement.chapter) ||
-      requirement.chapter < 1) return null;
-
+  for (const rawRequirement of rawRequirements) {
+    const requirement = normalizeRequirement(rawRequirement);
+    if (requirement === null) return null;
     const key = requirement.workId + ":" + String(requirement.chapter);
     if (seen.has(key)) return null;
     seen.add(key);
-    requirements.push(Object.freeze({
-      workId: requirement.workId,
-      chapter: requirement.chapter,
-    }));
+    requirements.push(requirement);
   }
 
   return Object.freeze({
-    id: value.id,
-    sourceWorkId: value.sourceWorkId,
-    sourceChapter: value.sourceChapter,
-    sourceFingerprint: value.sourceFingerprint,
-    contentKind: value.contentKind,
-    text: value.text.trim(),
+    id: record.id,
+    sourceWorkId: record.sourceWorkId,
+    sourceChapter: record.sourceChapter,
+    editionId: record.editionId,
+    navigationSha256: record.navigationSha256,
+    sourceFingerprint: record.sourceFingerprint,
+    summaryFingerprint: record.summaryFingerprint,
+    editorialBundleFingerprint: record.editorialBundleFingerprint,
+    approvalReceiptFingerprint: record.approvalReceiptFingerprint,
+    contentKind: record.contentKind,
+    text: record.text.trim(),
     unlockRequirements: Object.freeze(requirements),
   });
 }
 
 function normalizeEvidenceSet(value: unknown): readonly HoidEvidenceRecord[] | null {
-  if (!Array.isArray(value) || value.length > MAX_EVIDENCE_RECORDS) return null;
+  const candidates = denseArray(value, MAX_EVIDENCE_RECORDS);
+  if (candidates === null) return null;
   const normalized: HoidEvidenceRecord[] = [];
   const ids = new Set<string>();
 
-  for (const candidate of value) {
+  for (const candidate of candidates) {
     const evidence = normalizeEvidenceRecord(candidate);
     if (evidence === null || ids.has(evidence.id)) return null;
     ids.add(evidence.id);
@@ -238,32 +379,34 @@ function normalizeDraft(
   intent: HoidAnswerIntent,
   allowedEvidence: readonly HoidEvidenceRecord[],
 ): readonly HoidSafeAnswerClaim[] | null {
-  if (!isPlainRecord(value) || !Array.isArray(value.claims) ||
-    value.claims.length === 0 || value.claims.length > MAX_CLAIMS) return null;
+  const draft = exactDataRecord(value, ["claims"]);
+  if (!draft) return null;
+  const rawClaims = denseArray(draft.claims, MAX_CLAIMS, 1);
+  if (rawClaims === null) return null;
 
   const evidenceById = new Map(allowedEvidence.map(item => [item.id, item]));
   const claimIds = new Set<string>();
   const claims: HoidSafeAnswerClaim[] = [];
 
-  for (const rawClaim of value.claims) {
-    if (!isPlainRecord(rawClaim) ||
-      !isIdentifier(rawClaim.id) ||
-      claimIds.has(rawClaim.id) ||
-      rawClaim.intent !== intent ||
-      typeof rawClaim.text !== "string" ||
-      rawClaim.text.trim().length === 0 ||
-      rawClaim.text.length > MAX_CLAIM_TEXT_LENGTH ||
-      !Array.isArray(rawClaim.evidenceIds) ||
-      rawClaim.evidenceIds.length === 0 ||
-      rawClaim.evidenceIds.length > MAX_EVIDENCE_PER_CLAIM) return null;
+  for (const rawClaim of rawClaims) {
+    const claim = exactDataRecord(rawClaim, ["id", "intent", "text", "evidenceIds"]);
+    if (!claim ||
+      !isIdentifier(claim.id) ||
+      claimIds.has(claim.id) ||
+      claim.intent !== intent ||
+      typeof claim.text !== "string" ||
+      claim.text.trim().length === 0 ||
+      claim.text.length > MAX_CLAIM_TEXT_LENGTH) return null;
 
-    const sourceIds = new Set<string>();
+    const rawEvidenceIds = denseArray(claim.evidenceIds, MAX_EVIDENCE_PER_CLAIM, 1);
+    if (rawEvidenceIds === null) return null;
+    const seenEvidenceIds = new Set<string>();
     const sources: Array<Readonly<{ evidenceId: string; workId: string; chapter: number }>> = [];
-    for (const evidenceId of rawClaim.evidenceIds) {
-      if (!isIdentifier(evidenceId) || sourceIds.has(evidenceId)) return null;
+    for (const evidenceId of rawEvidenceIds) {
+      if (!isIdentifier(evidenceId) || seenEvidenceIds.has(evidenceId)) return null;
       const evidence = evidenceById.get(evidenceId);
       if (!evidence) return null;
-      sourceIds.add(evidenceId);
+      seenEvidenceIds.add(evidenceId);
       sources.push(Object.freeze({
         evidenceId: evidence.id,
         workId: evidence.sourceWorkId,
@@ -271,11 +414,11 @@ function normalizeDraft(
       }));
     }
 
-    claimIds.add(rawClaim.id);
+    claimIds.add(claim.id);
     claims.push(Object.freeze({
-      id: rawClaim.id,
+      id: claim.id,
       intent,
-      text: rawClaim.text.trim(),
+      text: claim.text.trim(),
       sources: Object.freeze(sources),
     }));
   }
@@ -283,24 +426,56 @@ function normalizeDraft(
   return Object.freeze(claims);
 }
 
+function normalizeVerificationVerdicts(
+  value: unknown,
+  claims: readonly HoidSafeAnswerClaim[],
+  evidenceByClaim: ReadonlyMap<string, readonly string[]>,
+): boolean {
+  const verdicts = denseArray(value, MAX_CLAIMS, 1);
+  if (verdicts === null || verdicts.length !== claims.length) return false;
+  const seen = new Set<string>();
+
+  for (const rawVerdict of verdicts) {
+    const verdict = exactDataRecord(rawVerdict, ["claimId", "decision", "evidenceIds"]);
+    if (!verdict ||
+      !isIdentifier(verdict.claimId) ||
+      seen.has(verdict.claimId) ||
+      verdict.decision !== "supported") return false;
+    const expectedEvidence = evidenceByClaim.get(verdict.claimId);
+    const rawEvidenceIds = denseArray(verdict.evidenceIds, MAX_EVIDENCE_PER_CLAIM, 1);
+    if (!expectedEvidence || rawEvidenceIds === null) return false;
+
+    const actual = rawEvidenceIds.slice().sort();
+    const expected = expectedEvidence.slice().sort();
+    if (actual.length !== expected.length ||
+      actual.some((id, index) => id !== expected[index])) return false;
+    seen.add(verdict.claimId);
+  }
+
+  return seen.size === claims.length;
+}
+
 /**
  * Execute one answer request through the trust boundary.
  *
- * The first progress snapshot is immutable for the generation call. Evidence
- * is filtered before it reaches the provider. The progress revision and
- * positions are re-read after generation; any change discards the draft.
+ * Progress is authenticated before retrieval and again before release.
+ * Evidence is checked against the exact chapter-document allowlist, its summary
+ * fingerprint and an editorial approval port before reaching the generator.
+ * Every claim then passes a separate semantic-support verifier.
  */
 export async function runHoidAnswerSafetyKernel(
   request: Readonly<{ query: string; intent: HoidAnswerIntent }>,
   dependencies: HoidAnswerSafetyDependencies,
 ): Promise<HoidAnswerResult> {
-  if (
-    !request ||
-    typeof request.query !== "string" ||
-    request.query.trim().length === 0 ||
-    request.query.length > 4_000 ||
-    (request.intent !== "explanation" && request.intent !== "recommendation")
-  ) return Object.freeze({ status: "invalid-request" });
+  const canonicalRequest = exactDataRecord(request, ["query", "intent"]);
+  if (!canonicalRequest ||
+    typeof canonicalRequest.query !== "string" ||
+    canonicalRequest.query.trim().length === 0 ||
+    canonicalRequest.query.length > 4_000 ||
+    (canonicalRequest.intent !== "explanation" &&
+      canonicalRequest.intent !== "recommendation")) {
+    return Object.freeze({ status: "invalid-request" });
+  }
 
   let initialRaw: unknown;
   try {
@@ -312,9 +487,17 @@ export async function runHoidAnswerSafetyKernel(
   const initialProgress = normalizeProgressSnapshot(initialRaw);
   if (initialProgress === null) return Object.freeze({ status: "invalid-progress" });
 
+  try {
+    if (await dependencies.progressTrust.verifySnapshot(initialProgress) !== true) {
+      return Object.freeze({ status: "invalid-progress" });
+    }
+  } catch {
+    return Object.freeze({ status: "progress-unavailable" });
+  }
+
   let retrieved: unknown;
   try {
-    retrieved = await dependencies.evidence.retrieve(request.query);
+    retrieved = await dependencies.evidence.retrieve(canonicalRequest.query.trim());
   } catch {
     return Object.freeze({ status: "evidence-unavailable" });
   }
@@ -328,16 +511,54 @@ export async function runHoidAnswerSafetyKernel(
   );
   if (allowedEvidence.length === 0) return Object.freeze({ status: "blocked-by-progress" });
 
+  try {
+    for (const candidate of allowedEvidence) {
+      if (await dependencies.evidenceTrust.verifyApprovedEvidence(candidate) !== true) {
+        return Object.freeze({ status: "invalid-evidence" });
+      }
+    }
+  } catch {
+    return Object.freeze({ status: "evidence-unavailable" });
+  }
+
   let generated: unknown;
   try {
     generated = await dependencies.generator.generate(Object.freeze({
-      query: request.query.trim(),
-      intent: request.intent,
+      query: canonicalRequest.query.trim(),
+      intent: canonicalRequest.intent,
       progressRevision: initialProgress.revision,
       evidence: allowedEvidence,
     }));
   } catch {
     return Object.freeze({ status: "provider-failed" });
+  }
+
+  const claims = normalizeDraft(generated, canonicalRequest.intent, allowedEvidence);
+  if (claims === null) return Object.freeze({ status: "unsafe-output" });
+
+  const evidenceByClaim = new Map<string, readonly string[]>();
+  for (const rawClaim of (generated as { claims: readonly HoidGeneratedClaim[] }).claims) {
+    evidenceByClaim.set(rawClaim.id, Object.freeze([...rawClaim.evidenceIds]));
+  }
+
+  let verdicts: unknown;
+  try {
+    verdicts = await dependencies.claimVerifier.verifyClaims(Object.freeze({
+      intent: canonicalRequest.intent,
+      progressRevision: initialProgress.revision,
+      claims: Object.freeze(claims.map(claim => Object.freeze({
+        id: claim.id,
+        text: claim.text,
+        evidenceIds: evidenceByClaim.get(claim.id) ?? Object.freeze([]),
+      }))),
+      evidence: allowedEvidence,
+    }));
+  } catch {
+    return Object.freeze({ status: "verification-unavailable" });
+  }
+
+  if (!normalizeVerificationVerdicts(verdicts, claims, evidenceByClaim)) {
+    return Object.freeze({ status: "unsafe-output" });
   }
 
   let latestRaw: unknown;
@@ -349,12 +570,18 @@ export async function runHoidAnswerSafetyKernel(
 
   const latestProgress = normalizeProgressSnapshot(latestRaw);
   if (latestProgress === null) return Object.freeze({ status: "invalid-progress" });
+
+  try {
+    if (await dependencies.progressTrust.verifySnapshot(latestProgress) !== true) {
+      return Object.freeze({ status: "invalid-progress" });
+    }
+  } catch {
+    return Object.freeze({ status: "progress-unavailable" });
+  }
+
   if (!progressSnapshotsMatch(initialProgress, latestProgress)) {
     return Object.freeze({ status: "progress-changed" });
   }
-
-  const claims = normalizeDraft(generated, request.intent, allowedEvidence);
-  if (claims === null) return Object.freeze({ status: "unsafe-output" });
 
   return Object.freeze({
     status: "answered",

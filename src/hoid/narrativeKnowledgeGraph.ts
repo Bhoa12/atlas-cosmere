@@ -197,7 +197,8 @@ export type HoidNarrativeKnowledgeGraphResult =
         | "signature-verification-failed"
         | "progress-unavailable"
         | "invalid-progress"
-        | "conflicting-evidence-identity";
+        | "conflicting-evidence-identity"
+        | "internal-error";
       promotionAllowed: false;
       productionWritePerformed: false;
     }>;
@@ -359,6 +360,7 @@ function createProjection(
 export async function createHoidNarrativeKnowledgeGraphProjection(
   input: unknown,
 ): Promise<HoidNarrativeKnowledgeGraphResult> {
+  try {
   const config = exactRecord(input, CONFIG_KEYS);
   if (
     !config ||
@@ -528,4 +530,12 @@ export async function createHoidNarrativeKnowledgeGraphProjection(
     promotionAllowed: false,
     productionWritePerformed: false,
   });
+  } catch {
+    return Object.freeze({
+      status: "blocked",
+      reason: "internal-error",
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
+  }
 }

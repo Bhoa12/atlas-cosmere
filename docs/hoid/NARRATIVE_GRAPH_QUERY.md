@@ -35,6 +35,10 @@ queryHoidNarrativeKnowledgeGraphProjection exige un objeto de proyección emitid
 
 Si la revisión o la huella de progreso no coincide con la proyección, el resultado se retira como stale-projection o progress-changed. No se modifica el cursor ni se escribe conocimiento.
 
+## Límite de confianza editorial
+
+La consulta comprueba que la proyección procede del constructor exact-unit firmado, pero no vuelve a ejecutar el quorum del bundle editorial ni la autorización protegida de promoción. Por ello, esta API sigue siendo una capacidad de staging/revisión y no puede conectarse directamente a producción. La composición que la use debe exigir primero el gate de Trusted Narrative Graph Preview y, antes de presentar cualquier claim, volver a validar el claim con el runtime exact-unit de respuestas y citas.
+
 ## Frontera con proveedores
 
 La consulta trabaja sobre el provider view ya minimizado. Sus resultados contienen exclusivamente alias opacos de nodos y claims; nunca contienen IDs reales, localizadores, nombres de obra, capítulos, hashes ni metadatos de confianza.

@@ -23,7 +23,7 @@ Antes de inspeccionar cada capítulo 11, el digest del capítulo 10 correspondie
 |---|---|---|---|
 | Palabras radiantes | `wor.chapter-011.shallan-shadesmar-and-tvlakv` | `e3acbd4f25e4773592c2473ae24b5eade364a276a3ec3567c50aba9ca4c3e1aa` | pending-review |
 | Juramentada | `ob.chapter-011.dalinar-rathalas-and-oathbringer` | `f260eb1611e5b5266cfdf40430218b80472afe7ea6e5761ab9e16996d02045c4` | pending-review |
-| El Ritmo de la Guerra | `row.chapter-011.venli-listeners-and-leshwi-warning` | `5a1c359d4b6455ba0ee44c19b53bb973892d67520a96e95a615525071b862e60` | pending-review |
+| El Ritmo de la Guerra | `row.chapter-011.venli-listeners-and-leshwi-warning` | `6b8a926c83ec9127f5eca676068dd9d8bc9e5bb06d072b20df10e09042df1b1b` | pending-review |
 
 Los tres borradores son paráfrasis editoriales originales, no transcripciones. Cada uno está ligado a la edición exacta, a su localizador de capítulo 11 y al SHA-256 del documento inspeccionado. El watermark de evidencia es capítulo 11; el primer cursor elegible es capítulo 12. Los borradores no entran en recuperación de producción hasta completar el proceso editorial independiente.
 

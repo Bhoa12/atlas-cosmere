@@ -56,10 +56,10 @@ Counts are: verified navigation locators / individually inspected chapter docume
 | Work ID | Work | Locators | Inspected bodies | Staged summaries | Progress limitation |
 |---|---|---:|---:|---:|---|
 | `twok` | El Camino de los Reyes | 75 | 23 | 22 | Numeric chapters |
-| `wor` | Palabras radiantes | 89 | 0 | 0 | Numeric chapters |
-| `ob` | Juramentada | 122 | 0 | 0 | Numeric chapters |
-| `row` | El Ritmo de la Guerra | 117 | 0 | 0 | Numeric chapters |
-| `sawt` | Viento y Verdad | 15 | 0 | 0 | Four distinct locators preserve duplicate labels 12 and 14; numeric progress remains capped at chapter 11 |
+| `wor` | Palabras radiantes | 89 | 10 | 0 | Numeric chapters |
+| `ob` | Juramentada | 122 | 10 | 0 | Numeric chapters |
+| `row` | El Ritmo de la Guerra | 117 | 10 | 0 | Numeric chapters |
+| `sawt` | Viento y Verdad | 15 | 11 | 0 | Four distinct locators preserve duplicate labels 12 and 14; numeric progress remains capped at chapter 11 |
 | `edgedancer` | Danzante del Filo | 20 | 20 | 19 | Numeric chapters |
 | `dawnshard` | Esquirla del amanecer | 19 | 19 | 18 | Numeric chapters |
 
@@ -358,4 +358,4 @@ The current Library EPUB-filtered listing still does not contain `cosmere.epub`.
 
 The current inventory above is now checked against `getHoidSourceCoverageReport()` by `src/hoid/sourceCoverage.test.ts`. The test compares all 24 per-work rows (navigation locators, individually inspected chapter documents and staged summaries) as well as the aggregate catalogue, navigation, chapter-body and editorial counts. This prevents a future code update from silently leaving the human-readable audit stale.
 
-The reconciled snapshot contains 69 original staged summaries, all pending review. El Camino de los Reyes accounts for 22 staged summaries (chapters 1–17 and 19–23); chapter 18 remains absent from staging. Production knowledge entries and approved claims remain at zero. This is a documentation/report consistency change only: it does not inspect a source, approve a summary, unlock a chapter or assert current EPUB-byte availability.
+The reconciled snapshot contains 114 individually inspected chapter documents across eight works and 69 original staged summaries, all pending review. The five main Roshar novels account for 64 inspected chapter documents (23 in El Camino de los Reyes, 10 each in Palabras radiantes, Juramentada and El Ritmo de la Guerra, and the safe 11-chapter prefix in Viento y Verdad). El Camino de los Reyes has 22 staged summaries (chapters 1–17 and 19–23); chapter 18 remains absent from staging. Production knowledge entries and approved claims remain at zero. This is a documentation/report consistency change only: it does not inspect a source, approve a summary, unlock a chapter or assert current EPUB-byte availability.

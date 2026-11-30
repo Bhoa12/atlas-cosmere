@@ -11,4 +11,3 @@ Esta fijación es una mitigación de reproducibilidad de CI, no una afirmación 
 Referencias de disponibilidad observada:
 - [Historial de versiones de Rollup en npm](https://www.npmjs.com/package/rollup?activeTab=versions)
 - [Versiones publicadas de Rollup](https://security.snyk.io/package/npm/rollup/versions)
-

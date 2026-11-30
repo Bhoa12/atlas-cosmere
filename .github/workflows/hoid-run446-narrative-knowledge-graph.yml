@@ -1,28 +1,6 @@
 name: Hoid Run 446 — exact-unit narrative knowledge graph
 
 on:
-  push:
-    branches:
-      - feat/hoid-ia-core-run446
-    paths:
-      - "src/hoid/narrativeKnowledgeGraph.ts"
-      - "src/hoid/narrativeKnowledgeGraph.test.ts"
-      - "src/hoid/exactUnitClaimSignatures.ts"
-      - "src/hoid/exactUnitClaimIntegrity.ts"
-      - "src/hoid/exactUnitEvidenceRuntime.ts"
-      - "src/hoid/unitEvidenceAuthorizationV2.ts"
-      - "src/hoid/unitProgressCoordinator.ts"
-      - "src/hoid/unitProgressLedger.ts"
-      - "src/hoid/unitProgressCursor.ts"
-      - "src/hoid/chapterReference.ts"
-      - "src/hoid/verifiedChapterDocuments.ts"
-      - "src/hoid/readingManifest.ts"
-      - "src/hoid/editorialReviewSignatures.ts"
-      - "src/hoid/nobleEd25519VerificationAdapter.ts"
-      - "src/hoid/knowledgeKinds.ts"
-      - "src/hoid/sha256.ts"
-      - "docs/hoid/NARRATIVE_KNOWLEDGE_GRAPH.md"
-      - ".github/workflows/hoid-run446-narrative-knowledge-graph.yml"
   pull_request:
     branches:
       - feat/hoid-ia-core-run445
@@ -50,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hoid-run446-narrative-knowledge-graph
+  group: hoid-run446-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:

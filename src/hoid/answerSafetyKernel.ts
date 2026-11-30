@@ -68,6 +68,7 @@ export type HoidAuthorizedEvidence = HoidEvidenceRecord;
  * thresholds and progress state remain inside the application boundary.
  */
 export type HoidProviderEvidence = Readonly<{
+  /** Request-scoped alias (e0, e1, ...), never the internal evidence identity. */
   id: string;
   contentKind: HoidEvidenceRecord["contentKind"];
   text: string;
@@ -396,14 +397,13 @@ function isEvidenceUnlocked(
 function normalizeDraft(
   value: unknown,
   intent: HoidAnswerIntent,
-  allowedEvidence: readonly HoidEvidenceRecord[],
+  providerEvidenceById: ReadonlyMap<string, HoidEvidenceRecord>,
 ): readonly HoidSafeAnswerClaim[] | null {
   const draft = exactDataRecord(value, ["claims"]);
   if (!draft) return null;
   const rawClaims = denseArray(draft.claims, MAX_CLAIMS, 1);
   if (rawClaims === null) return null;
 
-  const evidenceById = new Map(allowedEvidence.map(item => [item.id, item]));
   const claimIds = new Set<string>();
   const claims: HoidSafeAnswerClaim[] = [];
 
@@ -423,7 +423,7 @@ function normalizeDraft(
     const sources: Array<Readonly<{ evidenceId: string; workId: string; chapter: number }>> = [];
     for (const evidenceId of rawEvidenceIds) {
       if (!isIdentifier(evidenceId) || seenEvidenceIds.has(evidenceId)) return null;
-      const evidence = evidenceById.get(evidenceId);
+      const evidence = providerEvidenceById.get(evidenceId);
       if (!evidence) return null;
       seenEvidenceIds.add(evidenceId);
       sources.push(Object.freeze({
@@ -542,11 +542,18 @@ export async function runHoidAnswerSafetyKernel(
 
   let generated: unknown;
   try {
-    const providerEvidence = Object.freeze(allowedEvidence.map(item => Object.freeze({
-      id: item.id,
-      contentKind: item.contentKind,
-      text: item.text,
-    })));
+    const providerEvidenceById = new Map<string, HoidEvidenceRecord>();
+    const providerAliasByEvidenceId = new Map<string, string>();
+    const providerEvidence = Object.freeze(allowedEvidence.map((item, index) => {
+      const alias = "e" + String(index);
+      providerEvidenceById.set(alias, item);
+      providerAliasByEvidenceId.set(item.id, alias);
+      return Object.freeze({
+        id: alias,
+        contentKind: item.contentKind,
+        text: item.text,
+      });
+    }));
     generated = await dependencies.generator.generate(Object.freeze({
       query: canonicalRequest.query.trim(),
       intent: canonicalRequest.intent,
@@ -556,20 +563,23 @@ export async function runHoidAnswerSafetyKernel(
     return Object.freeze({ status: "provider-failed" });
   }
 
-  const claims = normalizeDraft(generated, canonicalRequest.intent, allowedEvidence);
+  const claims = normalizeDraft(generated, canonicalRequest.intent, providerEvidenceById);
   if (claims === null) return Object.freeze({ status: "unsafe-output" });
 
   const evidenceByClaim = new Map<string, readonly string[]>();
   for (const claim of claims) {
-    evidenceByClaim.set(
-      claim.id,
-      Object.freeze(claim.sources.map(source => source.evidenceId)),
+    const providerIds = claim.sources.map(source =>
+      providerAliasByEvidenceId.get(source.evidenceId)
     );
+    if (providerIds.some(id => id === undefined)) {
+      return Object.freeze({ status: "unsafe-output" });
+    }
+    evidenceByClaim.set(claim.id, Object.freeze(providerIds as string[]));
   }
 
   let verdicts: unknown;
   try {
-    const verificationEvidence = Object.freeze(allowedEvidence.map(item => Object.freeze({
+    const verificationEvidence = Object.freeze(providerEvidence.map(item => Object.freeze({
       id: item.id,
       text: item.text,
     })));

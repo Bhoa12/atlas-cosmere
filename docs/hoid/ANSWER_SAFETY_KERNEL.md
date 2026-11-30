@@ -46,11 +46,16 @@ They do not receive the internal evidence record.
 
 The generator receives only:
 - the user query and requested intent;
-- evidence ID, content kind and original-summary/metadata text.
+- request-scoped opaque aliases (`e0`, `e1`, ...) with content kind and
+  original-summary/metadata text.
 
 The claim verifier receives only:
-- claim ID, claim text and cited evidence IDs;
-- evidence ID and evidence text.
+- claim ID, claim text and the same opaque evidence aliases;
+- opaque evidence aliases and evidence text.
+
+Internal evidence IDs are never sent to either adapter. Returned aliases are
+resolved back to internal evidence identities only inside the kernel, after the
+provider response has passed shape validation.
 
 Neither adapter receives:
 - source work IDs or chapter numbers;

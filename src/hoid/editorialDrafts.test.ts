@@ -117,7 +117,7 @@ describe("Hoid editorial draft staging", () => {
 
   it("loads the original-summary batch as pending review, not as production knowledge", () => {
     expect(getHoidEditorialDraftStatus()).toBe("pending-review");
-    expect(HOID_EDITORIAL_DRAFTS).toHaveLength(74);
+    expect(HOID_EDITORIAL_DRAFTS).toHaveLength(75);
     expect(HOID_EDITORIAL_DRAFTS[0].review.status).toBe("pending-review");
     expect(HOID_EDITORIAL_DRAFTS[0].summaryKind).toBe("original-editorial-summary");
     expect(getHoidEditorialRegistryStatus()).toBe("empty");
@@ -206,9 +206,10 @@ describe("Hoid editorial draft staging", () => {
       "row.chapter-011.venli-listeners-and-leshwi-warning",
       "twok.chapter-024.dalinar-roion-adolin-and-sadeas-inquiry",
       "twok.chapter-025.kaladin-lirin-hesina-and-roshone-arrival",
+      "twok.chapter-026.dalinar-battle-and-radiant-doubts",
 ]);
     for (const draft of HOID_EDITORIAL_DRAFTS) {
-      expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]).toContain(draft.evidenceSource.chapter);
+      expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]).toContain(draft.evidenceSource.chapter);
       expect(draft.evidenceUnlock).toEqual({
         bookId: draft.evidenceSource.bookId,
         chapter: draft.evidenceSource.chapter,
@@ -754,4 +755,26 @@ describe("Hoid editorial draft staging", () => {
     expect(draft.summaryIntegrity.sha256).toBe("25647b66b4403e574d6fd3a8922ad9609eb3dc5272d65b20065aa0898884feff");
     expect(draft.review.status).toBe("pending-review");
   });
+  it("stages El Camino de los Reyes chapter 26 with exact source and unlock watermark", () => {
+    const draft = HOID_EDITORIAL_DRAFTS.find(candidate =>
+      candidate.id === "twok.chapter-026.dalinar-battle-and-radiant-doubts"
+    );
+    expect(draft).toBeDefined();
+    if (!draft) return;
+    expect(draft.evidenceSource).toEqual({
+      bookId: "twok",
+      chapter: 26,
+      locatorId: "nav:roshar-omnibus-v1:08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025:L1-049.xhtml",
+    });
+    expect(draft.firstSafeAppearance).toEqual({ bookId: "twok", chapter: 26 });
+    expect(draft.evidenceUnlock).toEqual({ bookId: "twok", chapter: 26 });
+    expect(draft.sourceIntegrity).toEqual({
+      editionId: "roshar-omnibus-v1",
+      navigationSha256: "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025",
+      documentSha256: "7c813a865f7ec27aaef17af267d387f05991f7223cde66f5e566d3c306efe15c",
+    });
+    expect(draft.summaryIntegrity.sha256).toBe("a0103460365ebe6be960a8ab7b1252b503a70565b58c1c72362c803506661f10");
+    expect(draft.review.status).toBe("pending-review");
+  });
+
 });

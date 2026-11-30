@@ -346,7 +346,9 @@ export function validateHoidNarrativeKnowledgeGraphProviderView(
 type SearchResult =
   | Readonly<{ status: "ready"; paths: readonly HoidNarrativeGraphQueryPath[]; truncated: boolean }>
   | Readonly<{ status: "no-path" }>
-  | Readonly<{ status: "invalid-query" | "invalid-graph" | "query-budget-exceeded" }>;
+  | Readonly<{ status: "invalid-query" }>
+  | Readonly<{ status: "invalid-graph" }>
+  | Readonly<{ status: "query-budget-exceeded" }>;
 
 function searchProviderView(view: unknown, rawQuery: unknown): SearchResult {
   const query = canonicalQuery(rawQuery);

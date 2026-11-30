@@ -5,8 +5,11 @@ import {
   type HoidEvidenceRecord,
   type HoidProgressSnapshot,
 } from "./answerSafetyKernel";
+import { sha256Hex } from "./sha256";
 
-const fingerprint = "a".repeat(64);
+const navigationSha256 = "85c53b4a8a24bffdd1c2cbba99bcd5da47d47b78589d784047e0fcb9cfab7aee";
+const sourceFingerprint = "cfc6a6057a477cfba6e7795d30dca2324a97a5dbdefa86b6500aa437a625844a";
+const summaryText = "Resumen original verificado para la prueba.";
 
 function progress(
   revision = "revision-1",
@@ -14,19 +17,24 @@ function progress(
 ): HoidProgressSnapshot {
   return Object.freeze({
     revision,
-    trusted: true,
     readThrough: Object.freeze({ ...readThrough }),
   });
 }
 
 function evidence(overrides: Partial<HoidEvidenceRecord> = {}): HoidEvidenceRecord {
+  const text = overrides.text ?? summaryText;
   return Object.freeze({
-    id: "evidence-tfe-4",
+    id: "evidence-tfe-1",
     sourceWorkId: "tfe",
-    sourceChapter: 4,
-    sourceFingerprint: fingerprint,
+    sourceChapter: 1,
+    editionId: "cosmere-epub-merged-v1",
+    navigationSha256,
+    sourceFingerprint,
+    summaryFingerprint: sha256Hex(text.trim()),
+    editorialBundleFingerprint: "b".repeat(64),
+    approvalReceiptFingerprint: "c".repeat(64),
     contentKind: "original-summary",
-    text: "Resumen original verificado para la prueba.",
+    text,
     unlockRequirements: Object.freeze([]),
     ...overrides,
   });
@@ -39,6 +47,11 @@ function dependencies(options: Readonly<{
   onGenerate?: (input: Readonly<{ evidence: readonly HoidEvidenceRecord[] }>) => void;
   retrieveError?: boolean;
   generateError?: boolean;
+  progressTrusted?: boolean;
+  evidenceTrusted?: boolean;
+  verificationError?: boolean;
+  verificationDecision?: "supported" | "unsupported" | "uncertain";
+  verificationEvidenceIds?: readonly string[];
 }> = {}): HoidAnswerSafetyDependencies {
   const snapshots = options.snapshots ?? [progress(), progress()];
   let snapshotIndex = 0;
@@ -51,11 +64,17 @@ function dependencies(options: Readonly<{
         return selected;
       },
     },
+    progressTrust: {
+      verifySnapshot: async () => options.progressTrusted ?? true,
+    },
     evidence: {
       retrieve: async () => {
         if (options.retrieveError) throw new Error("retrieval unavailable");
         return options.candidates ?? [evidence()];
       },
+    },
+    evidenceTrust: {
+      verifyApprovedEvidence: async () => options.evidenceTrusted ?? true,
     },
     generator: {
       generate: async input => {
@@ -66,21 +85,29 @@ function dependencies(options: Readonly<{
             id: "claim-1",
             intent: "explanation",
             text: "Explicación limitada a la evidencia autorizada.",
-            evidenceIds: ["evidence-tfe-4"],
+            evidenceIds: ["evidence-tfe-1"],
           }],
         };
+      },
+    },
+    claimVerifier: {
+      verifyClaims: async input => {
+        if (options.verificationError) throw new Error("claim verifier unavailable");
+        return input.claims.map(claim => ({
+          claimId: claim.id,
+          decision: options.verificationDecision ?? "supported",
+          evidenceIds: options.verificationEvidenceIds ?? claim.evidenceIds,
+        }));
       },
     },
   };
 }
 
 describe("Hoid provider-neutral answer safety kernel", () => {
-  it("sends only evidence unlocked by the trusted reading snapshot", async () => {
+  it("sends only source-bound, editorially approved evidence unlocked by the trusted snapshot", async () => {
     let sentEvidence: readonly HoidEvidenceRecord[] = [];
     const blocked = evidence({
       id: "evidence-cross-book",
-      sourceWorkId: "tfe",
-      sourceChapter: 3,
       unlockRequirements: Object.freeze([{ workId: "twok", chapter: 11 }]),
     });
 
@@ -93,23 +120,27 @@ describe("Hoid provider-neutral answer safety kernel", () => {
     );
 
     expect(result.status).toBe("answered");
-    expect(sentEvidence.map(item => item.id)).toEqual(["evidence-tfe-4"]);
+    expect(sentEvidence.map(item => item.id)).toEqual(["evidence-tfe-1"]);
     expect(Object.isFrozen(sentEvidence)).toBe(true);
     if (result.status === "answered") {
       expect(result.claims[0].sources).toEqual([{
-        evidenceId: "evidence-tfe-4",
+        evidenceId: "evidence-tfe-1",
         workId: "tfe",
-        chapter: 4,
+        chapter: 1,
       }]);
     }
   });
 
   it("blocks generation when every candidate is beyond the reader's progress", async () => {
     let generated = false;
+    const candidate = evidence({
+      unlockRequirements: Object.freeze([{ workId: "tfe", chapter: 6 }]),
+    });
+
     const result = await runHoidAnswerSafetyKernel(
       { query: "Pregunta sobre contenido posterior", intent: "explanation" },
       dependencies({
-        candidates: [evidence({ sourceChapter: 6 })],
+        candidates: [candidate],
         onGenerate: () => { generated = true; },
       }),
     );
@@ -139,9 +170,9 @@ describe("Hoid provider-neutral answer safety kernel", () => {
     expect(generated).toBe(false);
   });
 
-  it("fails closed for an untrusted progress snapshot before retrieval", async () => {
+  it("fails closed for a progress snapshot that the trust port does not authenticate", async () => {
     let retrieved = false;
-    const deps = dependencies({ snapshots: [{ ...progress(), trusted: false }] });
+    const deps = dependencies({ progressTrusted: false });
     const guarded: HoidAnswerSafetyDependencies = {
       ...deps,
       evidence: {
@@ -161,7 +192,30 @@ describe("Hoid provider-neutral answer safety kernel", () => {
     expect(retrieved).toBe(false);
   });
 
-  it("rejects malformed or duplicate evidence identities", async () => {
+  it("rejects source hashes that are syntactically valid but not in the inspected-document allowlist", async () => {
+    const result = await runHoidAnswerSafetyKernel(
+      { query: "Pregunta", intent: "explanation" },
+      dependencies({ candidates: [evidence({ sourceFingerprint: "d".repeat(64) })] }),
+    );
+
+    expect(result.status).toBe("invalid-evidence");
+  });
+
+  it("rejects an unknown bibliography work and a mismatched summary fingerprint", async () => {
+    const unknownWork = await runHoidAnswerSafetyKernel(
+      { query: "Pregunta", intent: "explanation" },
+      dependencies({ candidates: [evidence({ sourceWorkId: "future-book" })] }),
+    );
+    const mismatchedSummary = await runHoidAnswerSafetyKernel(
+      { query: "Pregunta", intent: "explanation" },
+      dependencies({ candidates: [evidence({ summaryFingerprint: "e".repeat(64) })] }),
+    );
+
+    expect(unknownWork.status).toBe("invalid-evidence");
+    expect(mismatchedSummary.status).toBe("invalid-evidence");
+  });
+
+  it("rejects duplicate evidence identities and malformed editorial fingerprints", async () => {
     const duplicate = evidence();
     const duplicateResult = await runHoidAnswerSafetyKernel(
       { query: "Pregunta", intent: "explanation" },
@@ -169,11 +223,25 @@ describe("Hoid provider-neutral answer safety kernel", () => {
     );
     const malformedResult = await runHoidAnswerSafetyKernel(
       { query: "Pregunta", intent: "explanation" },
-      dependencies({ candidates: [evidence({ sourceFingerprint: "not-a-sha256" })] }),
+      dependencies({ candidates: [evidence({ approvalReceiptFingerprint: "bad" })] }),
     );
 
     expect(duplicateResult.status).toBe("invalid-evidence");
     expect(malformedResult.status).toBe("invalid-evidence");
+  });
+
+  it("rejects evidence whose editorial approval port does not authenticate its receipt", async () => {
+    let generated = false;
+    const result = await runHoidAnswerSafetyKernel(
+      { query: "Pregunta", intent: "explanation" },
+      dependencies({
+        evidenceTrusted: false,
+        onGenerate: () => { generated = true; },
+      }),
+    );
+
+    expect(result.status).toBe("invalid-evidence");
+    expect(generated).toBe(false);
   });
 
   it("rejects claims that cite evidence not supplied to the provider", async () => {
@@ -203,7 +271,7 @@ describe("Hoid provider-neutral answer safety kernel", () => {
             id: "claim-1",
             intent: "explanation",
             text: "Una explicación no es una recomendación.",
-            evidenceIds: ["evidence-tfe-4"],
+            evidenceIds: ["evidence-tfe-1"],
           }],
         },
       }),
@@ -212,7 +280,21 @@ describe("Hoid provider-neutral answer safety kernel", () => {
     expect(result).toEqual({ status: "unsafe-output" });
   });
 
-  it("discards a generated answer if reading progress changes during generation", async () => {
+  it("requires a semantic-support verdict for every claim and exact evidence binding", async () => {
+    const unsupported = await runHoidAnswerSafetyKernel(
+      { query: "Pregunta", intent: "explanation" },
+      dependencies({ verificationDecision: "unsupported" }),
+    );
+    const mismatchedEvidence = await runHoidAnswerSafetyKernel(
+      { query: "Pregunta", intent: "explanation" },
+      dependencies({ verificationEvidenceIds: ["different-evidence"] }),
+    );
+
+    expect(unsupported.status).toBe("unsafe-output");
+    expect(mismatchedEvidence.status).toBe("unsafe-output");
+  });
+
+  it("discards a generated answer if reading progress changes during generation or verification", async () => {
     const result = await runHoidAnswerSafetyKernel(
       { query: "Pregunta", intent: "explanation" },
       dependencies({
@@ -254,7 +336,7 @@ describe("Hoid provider-neutral answer safety kernel", () => {
     expect(generated).toBe(false);
   });
 
-  it("returns a bounded failure when retrieval or generation throws", async () => {
+  it("returns bounded failures when retrieval, generation or verification throws", async () => {
     const retrievalResult = await runHoidAnswerSafetyKernel(
       { query: "Pregunta", intent: "explanation" },
       dependencies({ retrieveError: true }),
@@ -263,9 +345,14 @@ describe("Hoid provider-neutral answer safety kernel", () => {
       { query: "Pregunta", intent: "explanation" },
       dependencies({ generateError: true }),
     );
+    const verifierResult = await runHoidAnswerSafetyKernel(
+      { query: "Pregunta", intent: "explanation" },
+      dependencies({ verificationError: true }),
+    );
 
     expect(retrievalResult).toEqual({ status: "evidence-unavailable" });
     expect(providerResult).toEqual({ status: "provider-failed" });
+    expect(verifierResult).toEqual({ status: "verification-unavailable" });
   });
 
   it("rejects empty or malformed requests without reading progress", async () => {
@@ -290,7 +377,7 @@ describe("Hoid provider-neutral answer safety kernel", () => {
     expect(read).toBe(false);
   });
 
-  it("applies the same evidence gate to recommendations", async () => {
+  it("applies the same evidence, editorial and claim-verification gates to recommendations", async () => {
     const result = await runHoidAnswerSafetyKernel(
       { query: "Qué podría leer después", intent: "recommendation" },
       dependencies({
@@ -299,7 +386,7 @@ describe("Hoid provider-neutral answer safety kernel", () => {
             id: "recommendation-1",
             intent: "recommendation",
             text: "Una recomendación respaldada por metadatos autorizados.",
-            evidenceIds: ["evidence-tfe-4"],
+            evidenceIds: ["evidence-tfe-1"],
           }],
         },
       }),

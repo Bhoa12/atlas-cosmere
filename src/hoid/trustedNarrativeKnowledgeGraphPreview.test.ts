@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sha256Hex } from "./sha256";
 import {
   validateHoidNarrativeGraphPackageCoverage,
   validateHoidNarrativeGraphPromotionEnvelope,
@@ -10,9 +11,9 @@ const SHA_C = "c".repeat(64);
 const SHA_D = "d".repeat(64);
 
 function plan() {
-  return Object.freeze({
-    schemaVersion: 1,
-    status: "ready-for-protected-review",
+  const base = Object.freeze({
+    schemaVersion: 1 as const,
+    status: "ready-for-protected-review" as const,
     reviewBundleFingerprint: SHA_A,
     knowledgeBundleFingerprint: SHA_B,
     receiptsFingerprint: SHA_C,
@@ -20,25 +21,36 @@ function plan() {
     packetCount: 2,
     packets: Object.freeze([
       Object.freeze({
-        category: "atomic-claim",
-        draftId: "claim.one",
-        packetId: SHA_D,
-        contentSha256: SHA_A,
-      }),
-      Object.freeze({
-        category: "summary",
+        category: "summary" as const,
         draftId: "summary.one",
         packetId: "review:" + SHA_B,
         contentSha256: SHA_C,
       }),
+      Object.freeze({
+        category: "atomic-claim" as const,
+        draftId: "claim.one",
+        packetId: SHA_D,
+        contentSha256: SHA_A,
+      }),
     ]),
     progressRevision: 7,
     progressFingerprint: SHA_D,
-    requiresProtectedReview: true,
-    promotionAllowed: false,
-    productionWritePerformed: false,
-    fingerprint: SHA_D,
+    requiresProtectedReview: true as const,
+    promotionAllowed: false as const,
+    productionWritePerformed: false as const,
   });
+  const fingerprint = sha256Hex(JSON.stringify([
+    "hoid-editorial-bundle-promotion-plan-v1",
+    base.reviewBundleFingerprint,
+    base.knowledgeBundleFingerprint,
+    base.receiptsFingerprint,
+    base.receiptReviewerIds,
+    base.packetCount,
+    base.packets,
+    base.progressRevision,
+    base.progressFingerprint,
+  ]));
+  return Object.freeze({ ...base, fingerprint });
 }
 
 function request() {
@@ -59,16 +71,17 @@ function request() {
 }
 
 function readyPromotionResult() {
+  const currentPlan = plan();
   const approved = Object.freeze({
     status: "ready-for-maintainer-commit",
     repositoryFullName: "Bhoa12/atlas-cosmere",
     pullRequestNumber: 447,
     baseSha: "1".repeat(40),
     headSha: "2".repeat(40),
-    promotionPlanFingerprint: SHA_D,
+    promotionPlanFingerprint: currentPlan.fingerprint,
     reviewBundleFingerprint: SHA_A,
     receiptsFingerprint: SHA_C,
-    authenticatedReceiptReviewerIds: Object.freeze(["reviewer-a", "reviewer-b"]),
+    authenticatedReceiptReviewerIds: Object.freeze(["reviewer-b", "reviewer-a"]),
     approvalReviewerIds: Object.freeze(["reviewer-a", "reviewer-b"]),
     requiredApprovals: 2,
     protectedReviewVerified: true,
@@ -93,7 +106,7 @@ function readyPromotionResult() {
   const quorum = Object.freeze({
     status: "verified",
     reviewBundleFingerprint: SHA_A,
-    promotionPlanFingerprint: SHA_D,
+    promotionPlanFingerprint: currentPlan.fingerprint,
     progressRevision: 7,
     verifiedReviewerCount: 2,
     independentReviewerCount: 2,
@@ -141,16 +154,17 @@ describe("Hoid trusted narrative graph preview gate", () => {
   });
 
   it("accepts a trusted-host result only when quorum, packet receipts, protected review and revision floor agree", () => {
+    const currentPlan = plan();
     expect(validateHoidNarrativeGraphPromotionEnvelope(
       readyPromotionResult(),
-      plan(),
+      currentPlan,
       request(),
     )).toMatchObject({
       status: "valid",
       envelope: {
         repositoryFullName: "Bhoa12/atlas-cosmere",
         pullRequestNumber: 447,
-        promotionPlanFingerprint: SHA_D,
+        promotionPlanFingerprint: currentPlan.fingerprint,
         reviewBundleFingerprint: SHA_A,
         independentReviewerCount: 2,
         trustRegistryRevision: 5,

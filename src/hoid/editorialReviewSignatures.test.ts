@@ -6,6 +6,7 @@ import {
   createHoidWebCryptoEd25519VerificationPort,
   verifyHoidApprovedClaimReviewSignature,
   verifyHoidReviewerTrustRegistry,
+  verifyHoidReviewerBoundPayloadSignatures,
   type HoidReviewerTrustKey,
   type HoidReviewerTrustRegistryUnsigned,
 } from "./editorialReviewSignatures";
@@ -21,6 +22,7 @@ const rootKey = Object.freeze({
 const reviewerKey: HoidReviewerTrustKey = Object.freeze({
   keyId: "reviewer-key-1",
   reviewerId: "reviewer-a",
+  independenceDomain: "editorial-cosmere",
   algorithm: "Ed25519",
   publicKeyHex: "22".repeat(32),
   status: "active",
@@ -96,7 +98,7 @@ function createFakeVerifier() {
 function createRegistry(overrides: Partial<HoidReviewerTrustKey> = {}) {
   const key = Object.freeze({ ...reviewerKey, ...overrides });
   const unsigned: HoidReviewerTrustRegistryUnsigned = Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision: 3,
     issuedAt: "2026-11-01T00:00:00.000Z",
     expiresAt: "2026-12-01T00:00:00.000Z",
@@ -145,6 +147,63 @@ describe("Hoid cryptographic editorial review trust", () => {
       revision: 3,
       keyCount: 1,
       expiresAt: "2026-12-01T00:00:00.000Z",
+    });
+  });
+
+  it("rejects legacy v1 registries that do not authenticate reviewer independence domains", async () => {
+    const registry = createRegistry();
+    expect(await verifyHoidReviewerTrustRegistry(
+      { ...registry, schemaVersion: 1 },
+      rootKey,
+      createFakeVerifier(),
+      now,
+      1,
+    )).toEqual({ status: "invalid", reason: "invalid-registry" });
+  });
+
+  it("rejects one reviewer identity assigned to multiple independence domains", () => {
+    const secondKey: HoidReviewerTrustKey = Object.freeze({
+      ...reviewerKey,
+      keyId: "reviewer-key-2",
+      publicKeyHex: "33".repeat(32),
+      independenceDomain: "editorial-other",
+    });
+    const unsigned: HoidReviewerTrustRegistryUnsigned = Object.freeze({
+      schemaVersion: 2,
+      revision: 4,
+      issuedAt: "2026-11-01T00:00:00.000Z",
+      expiresAt: "2026-12-01T00:00:00.000Z",
+      keys: Object.freeze([reviewerKey, secondKey]),
+    });
+    expect(buildHoidReviewerTrustRegistrySigningMessage(unsigned)).toBeNull();
+  });
+
+  it("returns independence domains only from the root-authenticated reviewer registry", async () => {
+    const registry = createRegistry();
+    const message = "synthetic reviewer-bound payload";
+    const result = await verifyHoidReviewerBoundPayloadSignatures(
+      [Object.freeze({
+        repositoryFullName: "Bhoa12/atlas-cosmere",
+        reviewerId: reviewerKey.reviewerId,
+        reviewedAt: "2026-11-18T10:00:00.000Z",
+        keyId: reviewerKey.keyId,
+        message,
+        signatureHex: fakeSignature(message, reviewerKey.publicKeyHex),
+      })],
+      registry,
+      rootKey,
+      createFakeVerifier(),
+      now,
+      3,
+    );
+    expect(result).toMatchObject({
+      status: "verified",
+      verifiedCount: 1,
+      verifiedReviewers: [{
+        reviewerId: "reviewer-a",
+        keyId: "reviewer-key-1",
+        independenceDomain: "editorial-cosmere",
+      }],
     });
   });
 

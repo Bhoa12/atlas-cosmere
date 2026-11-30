@@ -6,6 +6,7 @@ import {
 import { sha256Hex } from "./sha256";
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,126}$/i;
+const DOMAIN_PATTERN = /^[a-z0-9][a-z0-9._-]{0,126}$/;
 const SHA_PATTERN = /^[a-f0-9]{64}$/;
 const COMMIT_PATTERN = /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/;
 const REPOSITORY_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -30,6 +31,7 @@ export type HoidEd25519VerificationPort = Readonly<{
 export type HoidReviewerTrustKey = Readonly<{
   keyId: string;
   reviewerId: string;
+  independenceDomain: string;
   algorithm: "Ed25519";
   publicKeyHex: string;
   status: "active" | "revoked";
@@ -40,7 +42,7 @@ export type HoidReviewerTrustKey = Readonly<{
 }>;
 
 export type HoidReviewerTrustRegistryUnsigned = Readonly<{
-  schemaVersion: 1;
+  schemaVersion: 2;
   revision: number;
   issuedAt: string;
   expiresAt: string;
@@ -273,7 +275,7 @@ function canonicalRootKey(value: unknown): CanonicalRootKey | null {
 
 function canonicalKey(value: unknown): HoidReviewerTrustKey | null {
   const raw = exactRecord(value, [
-    "keyId", "reviewerId", "algorithm", "publicKeyHex", "status", "validFrom",
+    "keyId", "reviewerId", "independenceDomain", "algorithm", "publicKeyHex", "status", "validFrom",
     "validUntil", "revokedAt", "allowedRepositoryFullNames",
   ]);
   if (
@@ -282,6 +284,8 @@ function canonicalKey(value: unknown): HoidReviewerTrustKey | null {
     !ID_PATTERN.test(raw.keyId) ||
     typeof raw.reviewerId !== "string" ||
     !ID_PATTERN.test(raw.reviewerId) ||
+    typeof raw.independenceDomain !== "string" ||
+    !DOMAIN_PATTERN.test(raw.independenceDomain) ||
     raw.algorithm !== "Ed25519" ||
     typeof raw.publicKeyHex !== "string" ||
     !/^[a-f0-9]{64}$/.test(raw.publicKeyHex) ||
@@ -308,6 +312,7 @@ function canonicalKey(value: unknown): HoidReviewerTrustKey | null {
   return Object.freeze({
     keyId: raw.keyId,
     reviewerId: raw.reviewerId,
+    independenceDomain: raw.independenceDomain,
     algorithm: "Ed25519",
     publicKeyHex: raw.publicKeyHex,
     status: raw.status,
@@ -318,13 +323,23 @@ function canonicalKey(value: unknown): HoidReviewerTrustKey | null {
   });
 }
 
+function hasConsistentReviewerDomains(keys: readonly HoidReviewerTrustKey[]): boolean {
+  const domains = new Map<string, string>();
+  for (const key of keys) {
+    const previous = domains.get(key.reviewerId);
+    if (previous !== undefined && previous !== key.independenceDomain) return false;
+    domains.set(key.reviewerId, key.independenceDomain);
+  }
+  return true;
+}
+
 function canonicalRegistry(value: unknown): CanonicalRegistry | null {
   const raw = exactRecord(value, [
     "schemaVersion", "revision", "issuedAt", "expiresAt", "keys", "rootSignature",
   ]);
   if (
     !raw ||
-    raw.schemaVersion !== 1 ||
+    raw.schemaVersion !== 2 ||
     !Number.isSafeInteger(raw.revision) ||
     (raw.revision as number) < 1 ||
     !isoTimestamp(raw.issuedAt) ||
@@ -344,6 +359,7 @@ function canonicalRegistry(value: unknown): CanonicalRegistry | null {
     publicKeys.add(key.publicKeyHex);
     keys.push(key);
   }
+  if (!hasConsistentReviewerDomains(keys)) return null;
   const sortedKeys = [...keys].sort((left, right) => left.keyId.localeCompare(right.keyId));
   if (JSON.stringify(sortedKeys) !== JSON.stringify(keys)) return null;
 
@@ -358,7 +374,7 @@ function canonicalRegistry(value: unknown): CanonicalRegistry | null {
   ) return null;
 
   return Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision: raw.revision as number,
     issuedAt: raw.issuedAt,
     expiresAt: raw.expiresAt,
@@ -394,7 +410,7 @@ function registryPayload(
   registry: Pick<HoidReviewerTrustRegistryUnsigned, "schemaVersion" | "revision" | "issuedAt" | "expiresAt" | "keys">,
 ): string {
   return JSON.stringify([
-    "hoid-reviewer-trust-registry-ed25519-v1",
+    "hoid-reviewer-trust-registry-ed25519-v2",
     registry.schemaVersion,
     registry.revision,
     registry.issuedAt,
@@ -402,6 +418,7 @@ function registryPayload(
     registry.keys.map(key => [
       key.keyId,
       key.reviewerId,
+      key.independenceDomain,
       key.algorithm,
       key.publicKeyHex,
       key.status,
@@ -418,7 +435,7 @@ export function buildHoidReviewerTrustRegistrySigningMessage(value: unknown): st
   const raw = exactRecord(value, ["schemaVersion", "revision", "issuedAt", "expiresAt", "keys"]);
   if (
     !raw ||
-    raw.schemaVersion !== 1 ||
+    raw.schemaVersion !== 2 ||
     !Number.isSafeInteger(raw.revision) ||
     (raw.revision as number) < 1 ||
     !isoTimestamp(raw.issuedAt) ||
@@ -432,6 +449,7 @@ export function buildHoidReviewerTrustRegistrySigningMessage(value: unknown): st
     if (!key) return null;
     keys.push(key);
   }
+  if (!hasConsistentReviewerDomains(keys)) return null;
   const sorted = [...keys].sort((left, right) => left.keyId.localeCompare(right.keyId));
   if (
     new Set(keys.map(key => key.keyId)).size !== keys.length ||
@@ -439,7 +457,7 @@ export function buildHoidReviewerTrustRegistrySigningMessage(value: unknown): st
     JSON.stringify(sorted) !== JSON.stringify(keys)
   ) return null;
   return registryPayload(Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision: raw.revision as number,
     issuedAt: raw.issuedAt,
     expiresAt: raw.expiresAt,
@@ -743,12 +761,19 @@ export type HoidReviewerBoundPayloadSignatureRequest = Readonly<{
   signatureHex: string;
 }>;
 
+export type HoidVerifiedReviewerBinding = Readonly<{
+  reviewerId: string;
+  keyId: string;
+  independenceDomain: string;
+}>;
+
 export type HoidReviewerBoundPayloadSignatureBatchVerification =
   | Readonly<{
       status: "verified";
       registryRevision: number;
       verifiedCount: number;
       messageFingerprints: readonly string[];
+      verifiedReviewers: readonly HoidVerifiedReviewerBinding[];
     }>
   | Readonly<{
       status: "invalid";
@@ -882,6 +907,7 @@ export async function verifyHoidReviewerBoundPayloadSignatures(
   }
 
   const messageFingerprints: string[] = [];
+  const verifiedReviewers: HoidVerifiedReviewerBinding[] = [];
   for (let index = 0; index < requests.length; index += 1) {
     if (signal?.aborted) return Object.freeze({ status: "aborted", reason: "verification-aborted" });
     const request = requests[index];
@@ -920,6 +946,11 @@ export async function verifyHoidReviewerBoundPayloadSignatures(
     }
     if (signal?.aborted) return Object.freeze({ status: "aborted", reason: "verification-aborted" });
     messageFingerprints.push(sha256Hex(request.message));
+    verifiedReviewers.push(Object.freeze({
+      reviewerId: key.reviewerId,
+      keyId: key.keyId,
+      independenceDomain: key.independenceDomain,
+    }));
   }
 
   return Object.freeze({
@@ -927,5 +958,6 @@ export async function verifyHoidReviewerBoundPayloadSignatures(
     registryRevision: registry.revision,
     verifiedCount: requests.length,
     messageFingerprints: Object.freeze(messageFingerprints),
+    verifiedReviewers: Object.freeze(verifiedReviewers),
   });
 }

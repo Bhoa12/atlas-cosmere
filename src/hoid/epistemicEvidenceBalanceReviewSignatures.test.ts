@@ -35,6 +35,7 @@ const reviewerKeys: readonly HoidReviewerTrustKey[] = Object.freeze([
   Object.freeze({
     keyId: "reviewer-key-a",
     reviewerId: "reviewer-a",
+    independenceDomain: "epistemic-primary",
     algorithm: "Ed25519" as const,
     publicKeyHex: "22".repeat(32),
     status: "active" as const,
@@ -46,6 +47,7 @@ const reviewerKeys: readonly HoidReviewerTrustKey[] = Object.freeze([
   Object.freeze({
     keyId: "reviewer-key-b",
     reviewerId: "reviewer-b",
+    independenceDomain: "epistemic-independent",
     algorithm: "Ed25519" as const,
     publicKeyHex: "33".repeat(32),
     status: "active" as const,
@@ -172,7 +174,7 @@ function createRegistry(overrides: readonly Partial<HoidReviewerTrustKey>[] = []
     ...(overrides[index] ?? {}),
   })).sort((left, right) => left.keyId.localeCompare(right.keyId));
   const unsigned: HoidReviewerTrustRegistryUnsigned = Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision: 7,
     issuedAt: "2026-11-20T00:00:00.000Z",
     expiresAt: "2026-12-01T00:00:00.000Z",
@@ -242,6 +244,7 @@ describe("Hoid authenticated epistemic evidence-balance receipts", () => {
       status: "verified",
       registryRevision: 7,
       verifiedReviewerCount: 2,
+      independentReviewerCount: 2,
       assessmentDigest: balance.status === "consensus" ? balance.assessmentDigest : "",
       providerEgress: "none",
       authorizationEffect: "none",
@@ -252,6 +255,22 @@ describe("Hoid authenticated epistemic evidence-balance receipts", () => {
     expect(JSON.stringify(result)).not.toContain("reviewer-a");
     expect(JSON.stringify(result)).not.toContain("evidence.alpha");
     expect(JSON.stringify(result)).not.toContain("Justificación editorial");
+  });
+
+  it("rejects two authenticated reviewers assigned to the same independence domain", async () => {
+    const balance = createBalance();
+    const sharedDomainRegistry = createRegistry([
+      { independenceDomain: "epistemic-shared" },
+      { independenceDomain: "epistemic-shared" },
+    ]);
+    expect(await verify(balance, signaturesFor(balance), sharedDomainRegistry)).toMatchObject({
+      status: "invalid",
+      reason: "independent-reviewer-quorum-not-reached",
+      providerEgress: "none",
+      authorizationEffect: "none",
+      spoilerUnlockEffect: "none",
+      productionAuthority: "none",
+    });
   });
 
   it("authenticates a disputed assessment without resolving or hiding the dispute", async () => {

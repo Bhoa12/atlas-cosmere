@@ -36,7 +36,7 @@ function sign(message: string, seed: Uint8Array): string {
 }
 const rootKey = Object.freeze({ keyId: "root-2026", publicKeyHex: hex(ed25519.getPublicKey(rootSeed)) });
 const reviewerKey: HoidReviewerTrustKey = Object.freeze({
-  keyId: "reviewer-key-1", reviewerId: "reviewer-a", algorithm: "Ed25519",
+  keyId: "reviewer-key-1", reviewerId: "reviewer-a", independenceDomain: "trusted-host-tests", algorithm: "Ed25519",
   publicKeyHex: hex(ed25519.getPublicKey(reviewerSeed)), status: "active",
   validFrom: "2026-01-01T00:00:00.000Z", validUntil: "2027-01-01T00:00:00.000Z",
   revokedAt: null, allowedRepositoryFullNames: Object.freeze([repository]),
@@ -87,7 +87,7 @@ function signedPackage(text: string = core.text): HoidSignedExactUnitClaimPackag
 }
 function createRegistry(revision: number, key: HoidReviewerTrustKey = reviewerKey) {
   const unsigned: HoidReviewerTrustRegistryUnsigned = Object.freeze({
-    schemaVersion: 1, revision, issuedAt: "2026-11-24T18:00:00.000Z",
+    schemaVersion: 2, revision, issuedAt: "2026-11-24T18:00:00.000Z",
     expiresAt: "2026-12-01T00:00:00.000Z", keys: Object.freeze([key]),
   });
   const message = buildHoidReviewerTrustRegistrySigningMessage(unsigned);
@@ -327,7 +327,7 @@ describe("Hoid trusted exact-unit answer host", () => {
   it("rejects stale registries even when their signatures and expiry are otherwise valid", async () => {
     const harness = createHostHarness();
     const unsigned: HoidReviewerTrustRegistryUnsigned = Object.freeze({
-      schemaVersion: 1, revision: 3, issuedAt: "2026-11-01T00:00:00.000Z",
+      schemaVersion: 2, revision: 3, issuedAt: "2026-11-01T00:00:00.000Z",
       expiresAt: "2026-12-01T00:00:00.000Z", keys: Object.freeze([reviewerKey]),
     });
     const message = buildHoidReviewerTrustRegistrySigningMessage(unsigned);

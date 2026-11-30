@@ -111,6 +111,7 @@ export type HoidReadingPathApprovalVerification =
       registryRevision: number;
       reviewerIds: readonly string[];
       keyIds: readonly string[];
+      independentReviewerCount: number;
       promotionAllowed: false;
       productionWritePerformed: false;
     }>
@@ -119,13 +120,18 @@ export type HoidReadingPathApprovalVerification =
       catalogueFingerprint: string;
       registryRevision: number;
       reviewerIds: readonly string[];
+      independentReviewerCount: number;
       promotionAllowed: false;
       productionWritePerformed: false;
     }>
   | Readonly<{
       status: "blocked";
-      reason: "trust-verification-failed" | "verifier-failed";
+      reason: "trust-verification-failed" | "verifier-failed" | "independent-reviewer-quorum-not-reached";
       trustReason?: string;
+      catalogueFingerprint?: string;
+      registryRevision?: number;
+      reviewerIds?: readonly string[];
+      independentReviewerCount?: number;
       promotionAllowed: false;
       productionWritePerformed: false;
     }>
@@ -189,7 +195,7 @@ export type HoidCuratedReadingPathEvaluation =
     }>
   | Readonly<{
       status: "blocked";
-      reason: "approval-required" | "approval-rejected" | "progress-invalid" | "evidence-unverified";
+      reason: "approval-required" | "approval-rejected" | "approval-independent-reviewer-quorum-not-reached" | "progress-invalid" | "evidence-unverified";
       promotionAllowed: false;
       productionWritePerformed: false;
     }>
@@ -665,12 +671,34 @@ export async function verifyHoidCuratedReadingPathCatalogueApproval(
 
   const reviewerIds = Object.freeze(attestations.map(item => item.reviewerId));
   const keyIds = Object.freeze(attestations.map(item => item.keyId));
+  const domainByReviewer = new Map(
+    trust.verifiedReviewers.map(item => [item.reviewerId, item.independenceDomain] as const),
+  );
+  const independentReviewerCount = new Set(
+    attestations
+      .filter(item => item.decision === "approve")
+      .map(item => domainByReviewer.get(item.reviewerId))
+      .filter((domain): domain is string => typeof domain === "string"),
+  ).size;
   if (attestations.some(item => item.decision === "reject")) {
     return Object.freeze({
       status: "rejected",
       catalogueFingerprint: catalogue.fingerprint,
       registryRevision: trust.registryRevision,
       reviewerIds,
+      independentReviewerCount,
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
+  }
+  if (independentReviewerCount < MINIMUM_APPROVALS) {
+    return Object.freeze({
+      status: "blocked",
+      reason: "independent-reviewer-quorum-not-reached",
+      catalogueFingerprint: catalogue.fingerprint,
+      registryRevision: trust.registryRevision,
+      reviewerIds,
+      independentReviewerCount,
       promotionAllowed: false,
       productionWritePerformed: false,
     });
@@ -681,6 +709,7 @@ export async function verifyHoidCuratedReadingPathCatalogueApproval(
     registryRevision: trust.registryRevision,
     reviewerIds,
     keyIds,
+    independentReviewerCount,
     promotionAllowed: false,
     productionWritePerformed: false,
   });
@@ -909,8 +938,12 @@ export async function evaluateHoidCuratedReadingPathRecommendations(
     promotionAllowed: false, productionWritePerformed: false,
   });
   if (approval.status === "blocked") return Object.freeze({
-    status: "blocked", reason: "approval-required",
-    promotionAllowed: false, productionWritePerformed: false,
+    status: "blocked",
+    reason: approval.reason === "independent-reviewer-quorum-not-reached"
+      ? "approval-independent-reviewer-quorum-not-reached"
+      : "approval-required",
+    promotionAllowed: false,
+    productionWritePerformed: false,
   });
   if (approval.status !== "verified") return Object.freeze({
     status: "invalid", reason: "invalid-approval",

@@ -20,13 +20,14 @@ const verifier = Object.freeze({ verify: async () => true });
 
 function registry(revision = 2): HoidReviewerTrustRegistry {
   return Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision,
     issuedAt: "2026-11-19T09:00:00.000Z",
     expiresAt: "2026-12-01T00:00:00.000Z",
     keys: Object.freeze([Object.freeze({
       keyId: "reviewer-one-key",
       reviewerId: "reviewer-one",
+      independenceDomain: "editorial-primary",
       algorithm: "Ed25519" as const,
       publicKeyHex: "22".repeat(32),
       status: "active" as const,

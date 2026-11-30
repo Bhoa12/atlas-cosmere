@@ -31,9 +31,10 @@ Cambiar de PR, HEAD, plan, paquete, revisor, evidencia o revisión invalida la f
 
 ## Registro de confianza
 
-El registro tiene versión, revisión monotónica, fecha de emisión, caducidad y claves ordenadas. Cada clave contiene:
+El registro usa schema v2, revisión monotónica, fecha de emisión, caducidad y claves ordenadas. Cada clave contiene:
 
 - `keyId` y `reviewerId` estable;
+- `independenceDomain`, asignado por la autoridad raíz y no por la atestación;
 - algoritmo Ed25519 y clave pública hexadecimal de 32 bytes;
 - estado activo o revocado;
 - intervalo de validez;
@@ -43,6 +44,8 @@ El registro tiene versión, revisión monotónica, fecha de emisión, caducidad 
 El registro completo lleva una firma raíz Ed25519. La clave pública raíz se fija fuera del propio registro, en la configuración de confianza del host. No se acepta una raíz que venga junto al registro como si se autenticara a sí misma. El host debe conservar una revisión mínima ya aceptada en almacenamiento resistente a rollback y pasarla obligatoriamente al verificador; el núcleo no proporciona un valor predeterminado.
 
 La vigencia del registro está limitada a 90 días. Una revisión inferior a la revisión mínima persistida se rechaza aunque su firma raíz siga siendo matemáticamente válida. Las claves revocadas, caducadas, fuera de su intervalo o no autorizadas para el repositorio fallan cerradas.
+
+El payload raíz usa el dominio `hoid-reviewer-trust-registry-ed25519-v2` e incluye cada `independenceDomain`. El verificador rechaza registros v1: no hay fallback ni migración implícita. Una misma identidad `reviewerId` no puede aparecer asociada a dominios diferentes, aunque disponga de varias claves. Varios revisores pueden compartir dominio, pero cuentan como una sola unidad de independencia.
 
 ## Contratos y adaptadores
 

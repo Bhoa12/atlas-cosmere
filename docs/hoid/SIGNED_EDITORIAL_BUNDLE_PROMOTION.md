@@ -25,6 +25,10 @@ El mensaje no contiene prosa editorial, resúmenes, pasajes, XHTML, EPUB, URI pr
 
 La firma queda ligada al HEAD exacto. Cualquier cambio de commit, paquete, recibo, progreso, revisor, decisión o clave exige una nueva firma.
 
+## Quórum de independencia — registro de confianza v2
+
+La verificación criptográfica ya no equivale a independencia. Cada clave Ed25519 se resuelve contra un `independenceDomain` autenticado por la firma raíz del registro v2. El lote de firmas debe alcanzar `minimumApprovals` dominios distintos, no solo IDs de revisor o claves diferentes. Una misma identidad no puede pertenecer a dos dominios en el registro. Si no se alcanza el quórum, la operación se bloquea antes de consultar la autoridad protegida de GitHub o leer el progreso para promoción.
+
 **Contrato actualizado en Run 157:** la revisión protegida utiliza schema v2 y exige tanto `baseRef` como `baseSha`, además de `headRef` y `headSha`. El adaptador GitHub debe obtener `baseSha` del commit real de la rama base del Pull Request; el núcleo compara ese SHA con `expectedBaseSha`. Los mensajes de firma usan el dominio v2 e incluyen `expectedBaseSha`. Los snapshots schema v1 se rechazan sin fallback.
 
 ## Cobertura completa

@@ -77,6 +77,7 @@ export type HoidSignedEditorialBundlePromotionAuthorization =
   | (Extract<HoidEditorialBundlePromotionAuthorization, { status: "ready-for-maintainer-commit" }> & Readonly<{
       verifiedReceiptCount: number;
       trustRegistryRevision: number;
+      independentReviewerCount: number;
       signatureBatchFingerprint: string;
     }>)
   | Extract<HoidEditorialBundlePromotionAuthorization, { status: "blocked" }>
@@ -87,7 +88,8 @@ export type HoidSignedEditorialBundlePromotionAuthorization =
         | "signature-verification-failed"
         | "signature-verification-timeout"
         | "invalid-progress-snapshot"
-        | "insufficient-signed-reviewers";
+        | "insufficient-signed-reviewers"
+        | "insufficient-independent-reviewer-domains";
       verificationReason?: string;
       promotionAllowed: false;
       productionWritePerformed: false;
@@ -604,6 +606,12 @@ export async function authorizeHoidSignedEditorialBundlePromotion(
     return blocked("signature-verification-failed", verification.value.reason +
       (verification.value.index === undefined ? "" : ":index=" + verification.value.index));
   }
+  const independentReviewerCount = new Set(
+    verification.value.verifiedReviewers.map(item => item.independenceDomain),
+  ).size;
+  if (independentReviewerCount < request.minimumApprovals) {
+    return blocked("insufficient-independent-reviewer-domains");
+  }
 
   const authorization = await authorizeHoidEditorialBundlePromotion(
     plan,
@@ -618,6 +626,7 @@ export async function authorizeHoidSignedEditorialBundlePromotion(
     ...authorization,
     verifiedReceiptCount: verification.value.verifiedCount,
     trustRegistryRevision: verification.value.registryRevision,
+    independentReviewerCount,
     signatureBatchFingerprint: signatureBatchFingerprint(batch),
     promotionAllowed: false,
     productionWritePerformed: false,

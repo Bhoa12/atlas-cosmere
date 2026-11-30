@@ -211,7 +211,7 @@ function canonicalCheckpoint(value: unknown): HoidReviewerTrustCheckpoint | null
 
 function registryHeader(value: unknown): Readonly<{ revision: number; issuedAt: string }> | null {
   const record = exactRecord(value, REGISTRY_KEYS);
-  if (!record || record.schemaVersion !== 1 || !Number.isSafeInteger(record.revision) ||
+  if (!record || record.schemaVersion !== 2 || !Number.isSafeInteger(record.revision) ||
     (record.revision as number) < 1 || !canonicalIso(record.issuedAt)) return null;
   return Object.freeze({ revision: record.revision as number, issuedAt: record.issuedAt });
 }
@@ -220,12 +220,12 @@ function registryUnsignedPayload(
   value: unknown,
 ): Parameters<typeof buildHoidReviewerTrustRegistrySigningMessage>[0] | null {
   const record = exactRecord(value, REGISTRY_KEYS);
-  if (!record || record.schemaVersion !== 1 ||
+  if (!record || record.schemaVersion !== 2 ||
     !Number.isSafeInteger(record.revision) || (record.revision as number) < 1 ||
     !canonicalIso(record.issuedAt) || !canonicalIso(record.expiresAt) ||
     !Array.isArray(record.keys)) return null;
   return Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision: record.revision as number,
     issuedAt: record.issuedAt,
     expiresAt: record.expiresAt,

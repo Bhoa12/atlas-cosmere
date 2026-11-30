@@ -55,6 +55,7 @@ const packets = reviewResult.packets;
 const reviewerA: HoidReviewerTrustKey = Object.freeze({
   keyId: "reviewer-key-a",
   reviewerId: "reviewer-a",
+  independenceDomain: "editorial-core",
   algorithm: "Ed25519",
   publicKeyHex: "22".repeat(32),
   status: "active",
@@ -66,6 +67,7 @@ const reviewerA: HoidReviewerTrustKey = Object.freeze({
 const reviewerB: HoidReviewerTrustKey = Object.freeze({
   keyId: "reviewer-key-b",
   reviewerId: "reviewer-b",
+  independenceDomain: "editorial-independent",
   algorithm: "Ed25519",
   publicKeyHex: "33".repeat(32),
   status: "active",
@@ -210,13 +212,13 @@ function createVerifier() {
   });
 }
 
-function createRegistry(): HoidReviewerTrustRegistry {
+function createRegistry(keys: readonly HoidReviewerTrustKey[] = [reviewerA, reviewerB]): HoidReviewerTrustRegistry {
   const unsigned: HoidReviewerTrustRegistryUnsigned = Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision: 7,
     issuedAt: "2026-11-01T00:00:00.000Z",
     expiresAt: "2026-12-01T00:00:00.000Z",
-    keys: Object.freeze([reviewerA, reviewerB]),
+    keys: Object.freeze(keys),
   });
   const message = buildHoidReviewerTrustRegistrySigningMessage(unsigned);
   if (!message) throw new Error("Synthetic reviewer trust registry is invalid");
@@ -308,7 +310,26 @@ describe("Hoid whole-bundle editorial review quorum", () => {
       promotionPlanFingerprint: plan.fingerprint,
       progressRevision: plan.progressRevision,
       verifiedReviewerCount: 2,
+      independentReviewerCount: 2,
       reviewerIds: ["reviewer-a", "reviewer-b"],
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
+  });
+
+  it("does not count two reviewers in the same root-authenticated domain as independent", async () => {
+    const sharedDomainRegistry = createRegistry([
+      reviewerA,
+      Object.freeze({ ...reviewerB, independenceDomain: reviewerA.independenceDomain }),
+    ]);
+    const result = await verifyHoidEditorialKnowledgeBundleReviewQuorum(createInput({
+      registry: sharedDomainRegistry,
+    }));
+    expect(result).toMatchObject({
+      status: "blocked",
+      reason: "independent-reviewer-quorum-not-reached",
+      verifiedReviewerCount: 2,
+      independentReviewerCount: 1,
       promotionAllowed: false,
       productionWritePerformed: false,
     });
@@ -392,6 +413,7 @@ describe("Hoid whole-bundle editorial review quorum", () => {
     expect(result).toMatchObject({
       status: "rejected",
       verifiedReviewerCount: 2,
+      independentReviewerCount: 1,
       reviewerIds: ["reviewer-a", "reviewer-b"],
       promotionAllowed: false,
       productionWritePerformed: false,

@@ -4,7 +4,6 @@ import {
 } from "./trustedHostPromotionAuthority";
 import {
   loadHoidTrustedHostBootstrap,
-  type HoidTrustedHostBootstrapConfiguration,
 } from "./trustedHostBootstrap";
 import {
   validateHoidEditorialBundlePromotionPlan,
@@ -135,20 +134,26 @@ function booleanField(value: unknown, key: string): boolean | null {
   return typeof field === "boolean" ? field : null;
 }
 
-function validSortedIds(value: unknown, minimum: number, maximum: number): boolean {
+function validUniqueIds(value: unknown, minimum: number, maximum: number): boolean {
   const items = denseArray(value, minimum, maximum);
   if (!items) return false;
-  let previous = "";
   const seen = new Set<string>();
   for (const item of items) {
     if (
       typeof item !== "string" ||
       !/^[A-Za-z0-9_.-]{1,100}$/u.test(item) ||
-      seen.has(item) ||
-      (previous !== "" && previous >= item)
+      seen.has(item)
     ) return false;
-    previous = item;
     seen.add(item);
+  }
+  return true;
+}
+
+function validSortedIds(value: unknown, minimum: number, maximum: number): boolean {
+  const items = denseArray(value, minimum, maximum);
+  if (!items || !validUniqueIds(value, minimum, maximum)) return false;
+  for (let index = 1; index < items.length; index += 1) {
+    if ((items[index - 1] as string) >= (items[index] as string)) return false;
   }
   return true;
 }
@@ -357,8 +362,8 @@ export function validateHoidNarrativeGraphPromotionEnvelope(
     independentReviewers !== null &&
     independentReviewers >= requiredApprovals &&
     verifiedReceipts === plan.packetCount &&
-    validSortedIds(ownValue(signedAuthorization, "authenticatedReceiptReviewerIds"), requiredApprovals, 128) &&
-    validSortedIds(ownValue(signedAuthorization, "approvalReviewerIds"), requiredApprovals, 128) &&
+    validUniqueIds(ownValue(signedAuthorization, "authenticatedReceiptReviewerIds"), requiredApprovals, 128) &&
+    validUniqueIds(ownValue(signedAuthorization, "approvalReviewerIds"), requiredApprovals, 128) &&
     stringField(quorum, "status") === "verified" &&
     stringField(quorum, "reviewBundleFingerprint") === plan.reviewBundleFingerprint &&
     stringField(quorum, "promotionPlanFingerprint") === plan.fingerprint &&
@@ -367,6 +372,9 @@ export function validateHoidNarrativeGraphPromotionEnvelope(
     quorumVerified >= requiredApprovals &&
     quorumIndependent !== null &&
     quorumIndependent >= requiredApprovals &&
+    validSortedIds(ownValue(quorum, "reviewerIds"), requiredApprovals, 8) &&
+    numberField(signedAuthorization, "trustRegistryRevision") === trustRegistryRevision &&
+    SHA_PATTERN.test(stringField(signedAuthorization, "signatureBatchFingerprint") ?? "") &&
     booleanField(quorum, "promotionAllowed") === false &&
     booleanField(quorum, "productionWritePerformed") === false;
 

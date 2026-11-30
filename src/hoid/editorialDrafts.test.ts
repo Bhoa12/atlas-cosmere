@@ -92,6 +92,9 @@ describe("Hoid editorial draft staging", () => {
       "ac7e05bf315a566f32da1f1dff741c7bbf80fb4b45bf76f3c0ce490c3bf47ce7",
       "a44a3e6fd6533b40f0662fe18f4b305d6c1c2e39688cacaa1ecf933e59b6dfd7",
           "cd46838d190f810cebec4a90575e6c681defe13fc5d4ce723e2b27ce4fed6833",
+      "e3acbd4f25e4773592c2473ae24b5eade364a276a3ec3567c50aba9ca4c3e1aa",
+      "f260eb1611e5b5266cfdf40430218b80472afe7ea6e5761ab9e16996d02045c4",
+      "6b8a926c83ec9127f5eca676068dd9d8bc9e5bb06d072b20df10e09042df1b1b",
 ]);
     for (const draft of HOID_EDITORIAL_DRAFTS) {
       expect(draft.summaryIntegrity.sha256).toBe(sha256Hex(draft.summary));
@@ -112,7 +115,7 @@ describe("Hoid editorial draft staging", () => {
 
   it("loads the original-summary batch as pending review, not as production knowledge", () => {
     expect(getHoidEditorialDraftStatus()).toBe("pending-review");
-    expect(HOID_EDITORIAL_DRAFTS).toHaveLength(69);
+    expect(HOID_EDITORIAL_DRAFTS).toHaveLength(72);
     expect(HOID_EDITORIAL_DRAFTS[0].review.status).toBe("pending-review");
     expect(HOID_EDITORIAL_DRAFTS[0].summaryKind).toBe("original-editorial-summary");
     expect(getHoidEditorialRegistryStatus()).toBe("empty");
@@ -125,7 +128,7 @@ describe("Hoid editorial draft staging", () => {
     expect(getHoidEditorialRegistryStatus()).toBe("empty");
   });
 
-  it("stages independently sourced chapter-one through chapter-twenty-two drafts for the accessible EPUBs", () => {
+  it("stages the complete independently sourced chapter-summary set for the accessible EPUBs", () => {
     expect(HOID_EDITORIAL_DRAFTS.map(draft => draft.id)).toEqual([
       "twok.chapter-001.cenn-battle",
       "edgedancer.chapter-001.lift-departure",
@@ -196,6 +199,9 @@ describe("Hoid editorial draft staging", () => {
       "tfe.chapter-011.vin-kelsier-camon-attack",
       "twok.chapter-022.dalinar-sadeas-information-highprince",
           "twok.chapter-023.kaladin-roca-teft-matopomo-and-bridge-four-bond",
+      "wor.chapter-011.shallan-shadesmar-and-tvlakv",
+      "ob.chapter-011.dalinar-rathalas-and-oathbringer",
+      "row.chapter-011.venli-listeners-and-leshwi-warning",
 ]);
     for (const draft of HOID_EDITORIAL_DRAFTS) {
       expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]).toContain(draft.evidenceSource.chapter);
@@ -474,7 +480,7 @@ describe("Hoid editorial draft staging", () => {
 
   it("keeps the chapter-eleven summaries unavailable until chapter twelve is completed", () => {
     const chapterElevenDrafts = HOID_EDITORIAL_DRAFTS.filter(draft => draft.evidenceSource.chapter === 11);
-    expect(chapterElevenDrafts).toHaveLength(4);
+    expect(chapterElevenDrafts).toHaveLength(7);
     for (const draft of chapterElevenDrafts) {
       expect(draft.evidenceUnlock).toEqual({ bookId: draft.evidenceSource.bookId, chapter: draft.evidenceSource.chapter });
       expect(draft.review.status).toBe("pending-review");
@@ -678,5 +684,30 @@ describe("Hoid editorial draft staging", () => {
     expect(draft.summaryIntegrity.sha256).toBe("cd46838d190f810cebec4a90575e6c681defe13fc5d4ce723e2b27ce4fed6833");
     expect(draft.review.status).toBe("pending-review");
   });
+  it("keeps the Run 437 Roshar chapter-11 summaries bound to exact edition documents and pending until cursor 12", () => {
+    const expected = [
+      { id: "wor.chapter-011.shallan-shadesmar-and-tvlakv", bookId: "wor", href: "L2-023.xhtml", documentSha256: "e11a64cad876b993e164e7c01e08a6c1d3e367d7de2ef665ee34114995b6d921", summarySha256: "e3acbd4f25e4773592c2473ae24b5eade364a276a3ec3567c50aba9ca4c3e1aa" },
+      { id: "ob.chapter-011.dalinar-rathalas-and-oathbringer", bookId: "ob", href: "L3-024.xhtml", documentSha256: "e29619abc61105d7db4b40a847f534b59d9cbff3d02e0299e95c76cd4ceffbea", summarySha256: "f260eb1611e5b5266cfdf40430218b80472afe7ea6e5761ab9e16996d02045c4" },
+      { id: "row.chapter-011.venli-listeners-and-leshwi-warning", bookId: "row", href: "L4-025.xhtml", documentSha256: "567f4f1151fab40c53a4668aecbe066812d42b9733cb618d683fe04bcc7644a4", summarySha256: "6b8a926c83ec9127f5eca676068dd9d8bc9e5bb06d072b20df10e09042df1b1b" },
+    ];
+    for (const item of expected) {
+      const draft = HOID_EDITORIAL_DRAFTS.find(candidate => candidate.id === item.id);
+      expect(draft).toBeDefined();
+      if (!draft) continue;
+      expect(draft.evidenceSource).toMatchObject({ bookId: item.bookId, chapter: 11 });
+      expect(draft.evidenceSource.locatorId).toBe(`nav:roshar-omnibus-v1:08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025:${item.href}`);
+      expect(draft.firstSafeAppearance).toEqual({ bookId: item.bookId, chapter: 11 });
+      expect(draft.evidenceUnlock).toEqual({ bookId: item.bookId, chapter: 11 });
+      expect(draft.sourceIntegrity).toEqual({
+        editionId: "roshar-omnibus-v1",
+        navigationSha256: "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025",
+        documentSha256: item.documentSha256,
+      });
+      expect(draft.summaryIntegrity.sha256).toBe(item.summarySha256);
+      expect(draft.review.status).toBe("pending-review");
+    }
+    expect(getHoidEditorialRegistryStatus()).toBe("empty");
+  });
+
 
 });

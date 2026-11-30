@@ -16,10 +16,10 @@ The checked-in catalogue contains 24 works: 17 assigned to `cosmere.epub` and 7 
 | Edition structures | 24 | A conservative progress policy is recorded for every catalogue work |
 | Verified numbered-chapter locators | 1,110 | Relative navigation hrefs are bound to an edition and navigation digest |
 | Works with at least one verified locator | 20 | Navigation metadata exists for those work IDs |
-| Individually inspected chapter documents | 114 | Exact XHTML document bytes were fingerprinted from edition-matched private EPUBs; no prose is stored |
+| Individually inspected chapter documents | 117 | Exact XHTML document bytes were fingerprinted from edition-matched private EPUBs; no prose is stored |
 | Works with inspected chapter documents | 8 | Byte-level coverage spans TFE, the five Roshar novels (safe numeric prefix for Viento y Verdad), Danzante del Filo and Esquirla del amanecer |
-| Original staged chapter summaries | 69 | Original editorial summaries exist in staging |
-| Summaries pending review | 69 | None of those summaries is approved for production |
+| Original staged chapter summaries | 72 | Original editorial summaries exist in staging |
+| Summaries pending review | 72 | None of those summaries is approved for production |
 | Production knowledge entries | 0 | No narrative knowledge entry is active |
 | Approved production claims | 0 | No claim can currently be served as verified narrative knowledge |
 
@@ -56,9 +56,9 @@ Counts are: verified navigation locators / individually inspected chapter docume
 | Work ID | Work | Locators | Inspected bodies | Staged summaries | Progress limitation |
 |---|---|---:|---:|---:|---|
 | `twok` | El Camino de los Reyes | 75 | 23 | 22 | Numeric chapters |
-| `wor` | Palabras radiantes | 89 | 10 | 0 | Numeric chapters |
-| `ob` | Juramentada | 122 | 10 | 0 | Numeric chapters |
-| `row` | El Ritmo de la Guerra | 117 | 10 | 0 | Numeric chapters |
+| `wor` | Palabras radiantes | 89 | 11 | 1 | Numeric chapters |
+| `ob` | Juramentada | 122 | 11 | 1 | Numeric chapters |
+| `row` | El Ritmo de la Guerra | 117 | 11 | 1 | Numeric chapters |
 | `sawt` | Viento y Verdad | 15 | 11 | 0 | Four distinct locators preserve duplicate labels 12 and 14; numeric progress remains capped at chapter 11 |
 | `edgedancer` | Danzante del Filo | 20 | 20 | 19 | Numeric chapters |
 | `dawnshard` | Esquirla del amanecer | 19 | 19 | 18 | Numeric chapters |
@@ -69,7 +69,7 @@ Counts are: verified navigation locators / individually inspected chapter docume
 2. **Edition structure is not navigation coverage.** Chapter counts are derived from the recorded edition structure and exclude unmodelled front/back matter and special sections.
 3. **Navigation locator is not body inspection.** A TOC href plus navigation digest proves only that the target is represented in the inspected navigation document.
 4. **Body inspection is sparse and exact.** A chapter counts as inspected only when its exact XHTML bytes have an edition-bound locator and an allowlisted SHA-256 digest.
-5. **Staging is not approval.** All 69 summaries remain `pending-review`. The 85-record editorial bundle being `ready-for-review` means its cross-references are structurally complete, not that any record has been approved.
+5. **Staging is not approval.** All 72 summaries remain `pending-review`. The 88-record editorial bundle being `ready-for-review` means its cross-references are structurally complete, not that any record has been approved.
 6. **Production remains empty.** The knowledge registry, approved-claim registry and topic-assignment activation receipt remain empty/null.
 7. **Ambiguity remains blocked.** Elantris, Viento y Verdad, Arena blanca and Arcanum ilimitado retain their conservative progress policies. This report does not infer missing locators or section boundaries.
 8. **No cross-book unlock.** A verified chapter or cursor in one work never authorizes evidence from another work.
@@ -78,7 +78,7 @@ Counts are: verified navigation locators / individually inspected chapter docume
 
 - `src/hoid/sourceCoverage.ts` builds the immutable report from the checked-in bibliography, edition policies, reading manifests, sparse navigation/document allowlists, staging drafts and production registry.
 - `src/hoid/verifiedChapterDocuments.ts` exposes the sorted chapter numbers whose original XHTML bytes were individually inspected. It exposes no prose or hashes through the coverage report.
-- `src/hoid/sourceCoverage.test.ts` asserts the 24-work inventory, 1,110 locators, 114 byte-fingerprinted chapter documents, 69 pending summaries, ambiguous/segmented policies and empty production registries.
+- `src/hoid/sourceCoverage.test.ts` asserts the 24-work inventory, 1,110 locators, 117 byte-fingerprinted chapter documents, 72 pending summaries, ambiguous/segmented policies and empty production registries.
 - `hoid-source-coverage-audit.yml` runs the coverage and source-boundary regressions with strict TypeScript checks.
 
 ## Scope of Run 165 (historical)
@@ -363,3 +363,20 @@ The reconciled snapshot contains 114 individually inspected chapter documents ac
 ## Current private-source availability snapshot (2026-11-30)
 
 The current Library observation is recorded separately in [PRIVATE_SOURCE_AVAILABILITY_2026-11-30.md](PRIVATE_SOURCE_AVAILABILITY_2026-11-30.md). It confirms three unique Roshar EPUB packages (five main novels plus Danzante del Filo and Esquirla del amanecer), with duplicate copies byte-identical. `cosmere.epub` was not present in the Library inventory for this observation, so its 17 catalogue entries remain metadata-only. This snapshot does not change the catalogue manifest's `accessStatus: "not-asserted"` and does not authorize narrative claims or spoiler unlocks.
+
+
+## Run 437 — tres documentos adicionales de capítulo 11 de Roshar
+
+El EPUB omnibus de Roshar se volvió a seleccionar desde el inventario EPUB de la Biblioteca. La validación CRC del ZIP pasó y la huella de navegación registrada coincidió con `08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025`. Para cada destino, el digest del XHTML del capítulo 10 coincidió con la allowlist previa; el capítulo 11 se resolvió desde la navegación, se encontró en una única entrada del manifiesto OPF, se confirmó en el spine y se fingerprintó desde los bytes XHTML descomprimidos.
+
+| Obra | Capítulo | XHTML relativo | Ordinal del spine | Digest anterior | Digest nuevo | Borrador editorial |
+|---|---:|---|---:|---|---|---|
+| Palabras radiantes | 11 | `L2-023.xhtml` | 154 | `9ded7cabd6c50f30182c3f236cc8e206f3d9af6ed1e0bed28ecdfb48d1fa002d` | `e11a64cad876b993e164e7c01e08a6c1d3e367d7de2ef665ee34114995b6d921` | `wor.chapter-011.shallan-shadesmar-and-tvlakv` |
+| Juramentada | 11 | `L3-024.xhtml` | 299 | `6b26b6bd6284aedb121000a803bc4873e3d610d60d2117290354eb1bf7cee307` | `e29619abc61105d7db4b40a847f534b59d9cbff3d02e0299e95c76cd4ceffbea` | `ob.chapter-011.dalinar-rathalas-and-oathbringer` |
+| El Ritmo de la Guerra | 11 | `L4-025.xhtml` | 481 | `5c131c44ae47518fa09aa445a989667332ecaf639ad6fde95b47206d00118c63` | `567f4f1151fab40c53a4668aecbe066812d42b9733cb618d683fe04bcc7644a4` | `row.chapter-011.venli-listeners-and-leshwi-warning` |
+
+Se añadieron tres resúmenes originales en español a staging. Cada uno está ligado a la obra, capítulo, edición, localizador y digest de documento exactos. Los tres permanecen `pending-review`; su watermark de evidencia es el capítulo 11, por lo que el primer cursor de lectura elegible es el capítulo 12. No se aprobó ninguna afirmación, no se añadió conocimiento de producción ni recibo de activación y no se modificaron el progreso ni las autorizaciones de spoilers.
+
+El inventario actual es de **117 documentos de capítulo inspeccionados y 72 resúmenes originales pendientes de revisión independiente**, distribuidos en siete obras con resúmenes en staging. Las cinco novelas principales de Roshar suman 67 documentos inspeccionados: 23 en El Camino de los Reyes y 11 en cada una de Palabras radiantes, Juramentada y El Ritmo de la Guerra, además del prefijo numérico seguro de 11 capítulos de Viento y Verdad. La bibliografía de 24 obras, los 1.110 localizadores verificados, el conocimiento de producción en cero y las afirmaciones aprobadas en cero permanecen sin cambios.
+
+Consulta [RUN437_ROSHAR_CHAPTER_11_EXPANSION.md](RUN437_ROSHAR_CHAPTER_11_EXPANSION.md) para el método de verificación de fuentes y los límites de privacidad.

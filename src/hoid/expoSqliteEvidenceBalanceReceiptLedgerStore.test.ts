@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { SQLiteDatabase } from "expo-sqlite";
 import {
   HOID_EVIDENCE_BALANCE_RECEIPT_GENESIS_DIGEST,
 } from "./epistemicEvidenceBalanceReceiptLedger";
+import type {
+  HoidSqliteEvidenceBalanceReceiptDatabasePort,
+} from "./expoSqliteEvidenceBalanceReceiptLedgerStore";
 import {
   ExpoSqliteHoidEvidenceBalanceReceiptLedgerStore,
 } from "./expoSqliteEvidenceBalanceReceiptLedgerStore";
@@ -214,8 +216,8 @@ function createRecord(sequence: number, previousDigest: string, recordDigest: st
   return JSON.stringify(record);
 }
 
-const databaseAsExpo = (database: FakeDatabase): SQLiteDatabase =>
-  database as unknown as SQLiteDatabase;
+const databaseAsExpo = (database: FakeDatabase): HoidSqliteEvidenceBalanceReceiptDatabasePort =>
+  database as unknown as HoidSqliteEvidenceBalanceReceiptDatabasePort;
 
 describe("Expo SQLite append-only receipt store", () => {
   it("initializes a single genesis head and immutable record triggers", async () => {

@@ -87,7 +87,7 @@ function dependencies(options: Readonly<{
             id: "claim-1",
             intent: "explanation",
             text: "Explicación limitada a la evidencia autorizada.",
-            evidenceIds: ["evidence-tfe-1"],
+            evidenceIds: ["e0"],
           }],
         };
       },
@@ -123,7 +123,7 @@ describe("Hoid provider-neutral answer safety kernel", () => {
     );
 
     expect(result.status).toBe("answered");
-    expect(sentEvidence.map(item => item.id)).toEqual(["evidence-tfe-1"]);
+    expect(sentEvidence.map(item => item.id)).toEqual(["e0"]);
     expect(Object.isFrozen(sentEvidence)).toBe(true);
     if (result.status === "answered") {
       expect(result.claims[0].sources).toEqual([{

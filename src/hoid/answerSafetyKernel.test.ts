@@ -135,8 +135,10 @@ describe("Hoid provider-neutral answer safety kernel", () => {
   });
 
   it("keeps source, unlock, fingerprint and progress metadata out of provider egress", async () => {
-    let generationInput: Parameters<HoidAnswerSafetyDependencies["generator"]["generate"]>[0] | null = null;
-    let verificationInput: Parameters<HoidAnswerSafetyDependencies["claimVerifier"]["verifyClaims"]>[0] | null = null;
+    const captured: {
+      generationInput?: Parameters<HoidAnswerSafetyDependencies["generator"]["generate"]>[0];
+      verificationInput?: Parameters<HoidAnswerSafetyDependencies["claimVerifier"]["verifyClaims"]>[0];
+    } = {};
     const candidate = evidence({
       unlockRequirements: Object.freeze([{ workId: "twok", chapter: 10 }]),
     });
@@ -145,14 +147,16 @@ describe("Hoid provider-neutral answer safety kernel", () => {
       { query: "Explica este concepto", intent: "explanation" },
       dependencies({
         candidates: [candidate],
-        onGenerate: input => { generationInput = input; },
-        onVerify: input => { verificationInput = input; },
+        onGenerate: input => { captured.generationInput = input; },
+        onVerify: input => { captured.verificationInput = input; },
       }),
     );
 
     expect(result.status).toBe("answered");
-    expect(generationInput).not.toBeNull();
-    expect(verificationInput).not.toBeNull();
+    const generationInput = captured.generationInput;
+    const verificationInput = captured.verificationInput;
+    expect(generationInput).toBeDefined();
+    expect(verificationInput).toBeDefined();
     if (!generationInput || !verificationInput) return;
 
     expect(Object.keys(generationInput).sort()).toEqual(["evidence", "intent", "query"]);

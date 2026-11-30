@@ -100,6 +100,32 @@ The kernel returns bounded statuses rather than attempting to repair missing dat
 Callers should map these statuses to short, spoiler-safe user messages. They must
 not turn a blocked status into a hint about the existence or content of later events.
 
+## Production authority and exact-unit limitation
+
+This module is an isolated contract prototype, not the production narrative
+answer path. Its compact `readThrough` model uses numeric chapter labels and
+therefore cannot represent every edition-specific ambiguity or exact-unit
+boundary safely on its own.
+
+The production answer authority remains the signed exact-unit path:
+
+`HoidTrustedConversationComposition` →
+`HoidTrustedExactUnitAnswerHost` →
+`HoidExactUnitEvidenceRuntime` →
+`HoidTrustedConversationGatewayV3` →
+`HoidTrustedConversationScreenPort`.
+
+That path validates signed claim packages and three separate edition-bound
+references for every evidence item: source, first safe appearance and unlock.
+It evaluates those references against the exact-unit cursor ledger, then
+revalidates progress and the signed trust registry before presentation.
+
+Do not wire this numeric-chapter prototype into `HoidScreen`, and do not replace
+the exact-unit runtime with it. Any future production convergence must first
+adopt the exact-unit chapter references and cursor authorization used by the
+existing trusted host. In particular, a visible chapter number is not a unique
+identity when an edition contains duplicate labels.
+
 ## Deliberate integration boundary
 
 This module defines the orchestration contract but is not yet wired to the

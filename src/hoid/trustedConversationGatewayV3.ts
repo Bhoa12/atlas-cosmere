@@ -16,6 +16,7 @@ import type {
 } from "./trustedExactUnitAnswerHost";
 import { HoidUnitProgressCoordinator } from "./unitProgressCoordinator";
 import { validateHoidUnitProgressSnapshot, type HoidUnitProgressSnapshot } from "./unitProgressLedger";
+import { buildHoidUnitProgressReadingContext, type HoidUnitProgressReadingContext } from "./unitProgressReadingContext";
 
 export type HoidConversationIntentV3 = "explain" | "recommend" | "context";
 export type HoidConversationTurnInputV3 = Readonly<{
@@ -63,6 +64,8 @@ export type HoidConversationLocalContextV3 = Readonly<{
   bookIds: readonly string[];
   sourceReferences: readonly HoidConversationSourceReferenceV3[];
   readingPositions: readonly HoidConversationReadingPositionV3[];
+  /** Rich exact-unit progress projection; retained locally and never copied into host/provider requests. */
+  readingContext: HoidUnitProgressReadingContext;
 }>;
 
 export type HoidTrustedConversationResultV3 =
@@ -315,6 +318,10 @@ export class HoidTrustedConversationSessionV3 {
     try { return new HoidTrustedConversationSessionV3(config); } catch { return null; }
   }
   getContextSnapshot(): HoidConversationLocalContextV3 | null { return this.memory; }
+  /** Return the current exact-unit reading context for local UI only. */
+  getReadingContextSnapshot(): HoidUnitProgressReadingContext | null {
+    return this.memory?.readingContext ?? null;
+  }
   resetContext(): void { this.invalidate("context-reset"); }
 
   private invalidate(reason: HoidTrustedAnswerBlockReason): void {
@@ -381,6 +388,13 @@ export class HoidTrustedConversationSessionV3 {
       if (generation !== this.generation || controller.signal.aborted) {
         return Object.freeze({ status: "cancelled", turnId: `${this.config.sessionId}:${this.turnSequence + 1}` });
       }
+      const readingContextResult = buildHoidUnitProgressReadingContext(before.snapshot);
+      if (readingContextResult.status !== "ready" ||
+        readingContextResult.context.revision !== before.snapshot.revision ||
+        readingContextResult.context.progressFingerprint !== before.fingerprint) {
+        return Object.freeze({ status: "blocked", reason: "progress-unavailable" });
+      }
+      const readingContext = readingContextResult.context;
       if (this.memory && (this.memory.progressRevision !== before.snapshot.revision ||
         this.memory.progressFingerprint !== before.fingerprint)) {
         this.memory = null;
@@ -477,6 +491,7 @@ export class HoidTrustedConversationSessionV3 {
         bookIds: answerBookIds(delivered),
         sourceReferences: sourceReferences(delivered),
         readingPositions: readingPositions(after.snapshot),
+        readingContext,
       });
       this.memory = nextMemory;
       this.contextHistory = [

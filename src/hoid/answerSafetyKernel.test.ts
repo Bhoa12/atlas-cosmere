@@ -157,7 +157,7 @@ describe("Hoid provider-neutral answer safety kernel", () => {
 
     expect(Object.keys(generationInput).sort()).toEqual(["evidence", "intent", "query"]);
     expect(generationInput.evidence).toEqual([{
-      id: "evidence-tfe-1",
+      id: "e0",
       contentKind: "original-summary",
       text: summaryText,
     }]);
@@ -165,12 +165,14 @@ describe("Hoid provider-neutral answer safety kernel", () => {
     expect(Object.isFrozen(generationInput.evidence[0])).toBe(true);
 
     expect(Object.keys(verificationInput).sort()).toEqual(["claims", "evidence", "intent"]);
-    expect(verificationInput.evidence).toEqual([{ id: "evidence-tfe-1", text: summaryText }]);
+    expect(verificationInput.evidence).toEqual([{ id: "e0", text: summaryText }]);
+    expect(verificationInput.claims[0].evidenceIds).toEqual(["e0"]);
     expect(Object.isFrozen(verificationInput.evidence)).toBe(true);
     expect(Object.isFrozen(verificationInput.evidence[0])).toBe(true);
 
     const serialized = JSON.stringify({ generationInput, verificationInput });
     for (const forbidden of [
+      "evidence-tfe-1",
       "sourceWorkId",
       "sourceChapter",
       "editionId",
@@ -325,7 +327,7 @@ describe("Hoid provider-neutral answer safety kernel", () => {
             id: "claim-1",
             intent: "explanation",
             text: "Afirmación sin procedencia autorizada.",
-            evidenceIds: ["future-evidence"],
+            evidenceIds: ["evidence-tfe-1"],
           }],
         },
       }),

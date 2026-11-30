@@ -62,3 +62,6 @@ El puente no importa SDK, red ni tipos de proveedor. El proveedor solo ve una vi
 - rechazo de selectores expuestos mediante getters.
 
 Los fixtures son sintéticos y no representan hechos canónicos del Cosmere.
+
+
+El runtime canónico ordena los IDs de claims de forma determinista. El sink compara y presenta el conjunto exacto en ese orden canónico; el contexto del proveedor conserva por separado el orden dirigido del camino. La minimización no añade aristas laterales ni otros nodos fuera de los caminos seleccionados.

@@ -118,7 +118,7 @@ type CanonicalQuery = Readonly<{
 type ExpectedClaim = Readonly<{
   alias: string;
   text: string;
-  intent: "explain" | "context";
+  intent: "explain";
   assertionKind?: string;
 }>;
 
@@ -284,12 +284,12 @@ function buildProviderContext(
         if (node.kind !== "evidence") return null;
         if ((nodeIndex === 0 || nodeIndex === option.nodeAliases.length - 1) && !node.referencedAsEntity) return null;
       } else {
-        if (node.kind !== "claim" || (node.intent !== "explain" && node.intent !== "context")) return null;
+        if (node.kind !== "claim" || node.intent !== "explain") return null;
         const claim = node as HoidNarrativeGraphClaimNode;
         pathClaims.push(Object.freeze({
           alias: claim.id,
           text: claim.text,
-          intent: claim.intent,
+          intent: "explain" as const,
           ...(claim.assertionKind !== undefined ? { assertionKind: claim.assertionKind } : {}),
         }));
       }
@@ -355,6 +355,15 @@ export function createHoidExactClaimSetSelector(claimIdsInput: unknown): HoidExa
   });
 }
 
+/** Pure minimizer for already-authorized provider views; it cannot authorize new evidence. */
+export function createHoidTrustedNarrativeGraphProviderContext(
+  view: HoidNarrativeKnowledgeGraphProviderView,
+  paths: readonly HoidNarrativeGraphQueryPath[],
+  truncated = false,
+): HoidTrustedNarrativeGraphProviderContext | null {
+  return buildProviderContext(view, paths, truncated)?.context ?? null;
+}
+
 function answerMatchesExpectedPath(
   answerInput: unknown,
   expected: readonly ExpectedClaim[],
@@ -369,18 +378,23 @@ function answerMatchesExpectedPath(
     resolvedClaimIds.length !== expected.length) return false;
   const claimIds = denseArray(answer.claimIds, 12, 1);
   const segments = denseArray(answer.segments, 12, 1);
-  if (!claimIds || !segments || claimIds.length !== expected.length || segments.length !== expected.length) return false;
-  if (claimIds.some((id, index) => id !== resolvedClaimIds[index])) return false;
-  if (answer.text !== expected.map(claim => claim.text).join("\n\n")) return false;
+  if (!claimIds || !segments || claimIds.length !== expected.length || segments.length !== expected.length ||
+    resolvedClaimIds.length !== expected.length) return false;
+  const canonicalExpected = expected.map((claim, index) => ({
+    id: resolvedClaimIds[index],
+    claim,
+  })).sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
+  if (claimIds.some((id, index) => id !== canonicalExpected[index].id)) return false;
+  if (answer.text !== canonicalExpected.map(item => item.claim.text).join("\n\n")) return false;
 
-  for (let index = 0; index < expected.length; index += 1) {
+  for (let index = 0; index < canonicalExpected.length; index += 1) {
     const segment = exactRecord(
       segments[index],
       ["claimId", "text", "evidenceIds", "sources", "intent", "assertionKind"],
       ["claimId", "text", "evidenceIds", "sources", "intent"],
     );
-    const claim = expected[index];
-    if (!segment || segment.claimId !== resolvedClaimIds[index] || segment.text !== claim.text ||
+    const { id, claim } = canonicalExpected[index];
+    if (!segment || segment.claimId !== id || segment.text !== claim.text ||
       segment.intent !== claim.intent || segment.assertionKind !== claim.assertionKind) return false;
     const evidenceIds = denseArray(segment.evidenceIds, 16, 1);
     const sources = denseArray(segment.sources, 16, 1);

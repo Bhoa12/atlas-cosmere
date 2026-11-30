@@ -540,20 +540,21 @@ export async function runHoidAnswerSafetyKernel(
     return Object.freeze({ status: "evidence-unavailable" });
   }
 
+  const providerEvidenceById = new Map<string, HoidEvidenceRecord>();
+  const providerAliasByEvidenceId = new Map<string, string>();
+  const providerEvidence = Object.freeze(allowedEvidence.map((item, index) => {
+    const alias = "e" + String(index);
+    providerEvidenceById.set(alias, item);
+    providerAliasByEvidenceId.set(item.id, alias);
+    return Object.freeze({
+      id: alias,
+      contentKind: item.contentKind,
+      text: item.text,
+    });
+  }));
+
   let generated: unknown;
   try {
-    const providerEvidenceById = new Map<string, HoidEvidenceRecord>();
-    const providerAliasByEvidenceId = new Map<string, string>();
-    const providerEvidence = Object.freeze(allowedEvidence.map((item, index) => {
-      const alias = "e" + String(index);
-      providerEvidenceById.set(alias, item);
-      providerAliasByEvidenceId.set(item.id, alias);
-      return Object.freeze({
-        id: alias,
-        contentKind: item.contentKind,
-        text: item.text,
-      });
-    }));
     generated = await dependencies.generator.generate(Object.freeze({
       query: canonicalRequest.query.trim(),
       intent: canonicalRequest.intent,

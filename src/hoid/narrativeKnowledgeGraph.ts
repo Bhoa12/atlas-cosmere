@@ -4,12 +4,14 @@ import {
 } from "./unitEvidenceAuthorizationV2";
 import {
   verifyHoidExactUnitClaimSignatures,
-  type HoidApprovedClaimReviewSignatureContext,
-  type HoidEd25519VerificationPort,
-  type HoidReviewerTrustRegistry,
-  type HoidReviewerTrustRootKey,
   type HoidSignedExactUnitClaimPackage,
 } from "./exactUnitClaimSignatures";
+import type {
+  HoidApprovedClaimReviewSignatureContext,
+  HoidEd25519VerificationPort,
+  HoidReviewerTrustRegistry,
+  HoidReviewerTrustRootKey,
+} from "./editorialReviewSignatures";
 import type {
   HoidExactClaimPackage,
 } from "./exactUnitEvidenceRuntime";

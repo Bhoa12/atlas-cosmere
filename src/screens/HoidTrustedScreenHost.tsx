@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   StyleSheet,
@@ -7,6 +7,10 @@ import {
   View,
 } from "react-native";
 import { HoidScreen } from "./HoidScreen";
+import { useCosmere } from "../context/CosmereContext";
+import { createHoidCursorBackedAdaptiveRecommendationScreenPort } from "../hoid/cursorBackedAdaptiveRecommendationScreenPort";
+import { isHoidTrustedCuratedPathRecommendationScreenPort } from "../hoid/trustedCuratedPathRecommendationScreenPort";
+import { getDefaultHoidReaderRecommendationPreferences } from "../hoid/readerRecommendationPreferences";
 import type { HoidTrustedApplicationBootstrap } from "../hoid/trustedApplicationBootstrap";
 import { projectHoidTrustedApplicationScreen } from "../hoid/trustedApplicationScreenProjection";
 import type { HoidTrustedCuratedPathRecommendationScreenPort } from "../hoid/trustedCuratedPathRecommendationScreenPort";
@@ -65,6 +69,7 @@ export const HoidTrustedScreenHost: React.FC<HoidTrustedScreenHostProps> = ({
   createBootstrap,
   curatedPathRecommendationPort = null,
 }) => {
+  const { refreshHoidCursorProgressSnapshot } = useCosmere();
   const [bootstrap, setBootstrap] = useState<HoidTrustedApplicationBootstrap | null>(null);
   const [, setRevision] = useState(0);
   const [readerPreferencesStoreState, setReaderPreferencesStoreState] = useState<
@@ -82,6 +87,28 @@ export const HoidTrustedScreenHost: React.FC<HoidTrustedScreenHostProps> = ({
     | Readonly<{ status: "ready"; receipts: readonly unknown[]; store: HoidEditorialReviewReceiptStorePort; onSnapshot: (snapshot: HoidEditorialReviewReceiptSnapshot) => void }>
     | Readonly<{ status: "unavailable" }>
   >(() => Object.freeze({ status: "loading" }));
+
+  const progressRefreshRef = useRef(refreshHoidCursorProgressSnapshot);
+  progressRefreshRef.current = refreshHoidCursorProgressSnapshot;
+  const preferenceStoreStateRef = useRef(readerPreferencesStoreState);
+  preferenceStoreStateRef.current = readerPreferencesStoreState;
+  const adaptiveRecommendationScreenPort = useMemo(() => {
+    const curatedPort = isHoidTrustedCuratedPathRecommendationScreenPort(curatedPathRecommendationPort)
+      ? curatedPathRecommendationPort
+      : undefined;
+    return createHoidCursorBackedAdaptiveRecommendationScreenPort({
+      refreshCursorProgress: () => progressRefreshRef.current(),
+      ...(curatedPort ? { curatedPathPort: curatedPort } : {}),
+      readPreferences: async () => {
+        const current = preferenceStoreStateRef.current;
+        return current.status === "ready"
+          ? current.store.read()
+          : getDefaultHoidReaderRecommendationPreferences();
+      },
+    });
+  }, [curatedPathRecommendationPort]);
+
+  useEffect(() => () => adaptiveRecommendationScreenPort?.dispose(), [adaptiveRecommendationScreenPort]);
 
   useEffect(() => {
     let active = true;
@@ -211,6 +238,7 @@ export const HoidTrustedScreenHost: React.FC<HoidTrustedScreenHostProps> = ({
         trustedAnswerPort={null}
         trustedConversationPort={screenPort}
         trustedCuratedPathRecommendationPort={curatedPathRecommendationPort}
+        trustedAdaptiveReadingRecommendationScreenPort={adaptiveRecommendationScreenPort}
         readerPreferencesStore={readerPreferencesStoreState.status === "ready"
           ? readerPreferencesStoreState.store
           : null}

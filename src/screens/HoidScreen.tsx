@@ -88,6 +88,13 @@ import {
   isHoidTrustedCuratedPathRecommendationScreenPort,
   type HoidTrustedCuratedPathRecommendationScreenPort,
 } from '../hoid/trustedCuratedPathRecommendationScreenPort';
+import {
+  isHoidTrustedAdaptiveReadingRecommendationScreenPort,
+  type HoidTrustedAdaptiveReadingRecommendationScreenPort,
+} from '../hoid/trustedAdaptiveReadingRecommendationScreenPort';
+import {
+  projectHoidAdaptiveReadingRecommendationsForConversation,
+} from '../hoid/adaptiveReadingRecommendationConversationProjection';
 import { createHoidTrustedTopicRecommendationPresenter } from '../hoid/trustedTopicRecommendations';
 import type { HoidNarrativeLayout } from '../hoid/narrativeComposition';
 
@@ -265,6 +272,8 @@ export const HoidScreen: React.FC<{
   trustedConversationPort?: HoidTrustedConversationScreenPort | null;
   /** Host-owned, branded port; each presentation reloads and revalidates its complete signed route context. */
   trustedCuratedPathRecommendationPort?: HoidTrustedCuratedPathRecommendationScreenPort | null;
+  /** Host-owned adaptive port backed by the authoritative cursor ledger. */
+  trustedAdaptiveReadingRecommendationScreenPort?: HoidTrustedAdaptiveReadingRecommendationScreenPort | null;
   readerPreferencesStore?: HoidReaderRecommendationPreferencesStorePort | null;
   readerPreferencesStoreStatus?: HoidReaderPreferencesStoreStatus;
   conversationRecoveryStore?: HoidConversationRecoveryStorePort | null;
@@ -277,6 +286,7 @@ export const HoidScreen: React.FC<{
   trustedAnswerPort: trustedAnswerPortInput = null,
   trustedConversationPort: trustedConversationPortInput = null,
   trustedCuratedPathRecommendationPort: curatedPathRecommendationPortInput = null,
+  trustedAdaptiveReadingRecommendationScreenPort: adaptiveRecommendationScreenPortInput = null,
   readerPreferencesStore = null,
   readerPreferencesStoreStatus = 'unavailable',
   conversationRecoveryStore = null,
@@ -298,6 +308,10 @@ export const HoidScreen: React.FC<{
   const trustedCuratedPathRecommendationPort =
     isHoidTrustedCuratedPathRecommendationScreenPort(curatedPathRecommendationPortInput)
       ? curatedPathRecommendationPortInput
+      : null;
+  const trustedAdaptiveReadingRecommendationScreenPort =
+    isHoidTrustedAdaptiveReadingRecommendationScreenPort(adaptiveRecommendationScreenPortInput)
+      ? adaptiveRecommendationScreenPortInput
       : null;
   const conversationRecoveryCoordinator = useMemo(
     () => conversationRecoveryStore
@@ -1280,9 +1294,17 @@ export const HoidScreen: React.FC<{
         typedConversationContextRef.current = null;
         conversationScopeBindingRef.current = null;
         responseScope = requestScope;
-        if (!trustedCuratedPathRecommendationPort) {
-          respuesta = 'El descubrimiento de nuevas obras permanece bloqueado: falta la autoridad editorial de itinerarios firmados. No usaré el orden de la bibliografía ni un proveedor como sustituto.';
-        } else {
+        if (trustedAdaptiveReadingRecommendationScreenPort) {
+          const adaptiveResult = await awaitHoidOperationWithSignal(
+            () => trustedAdaptiveReadingRecommendationScreenPort.present(ticket.signal),
+            ticket.signal,
+          );
+          if (!conversationTurnSession.isCurrent(ticket)) return;
+          if (ticket.signal.aborted) { commitCancelledTurn(); return; }
+          const outcome = projectHoidAdaptiveReadingRecommendationsForConversation(adaptiveResult);
+          respuesta = outcome.message;
+        } else if (trustedCuratedPathRecommendationPort) {
+          // Compatibility fallback for hosts that have not yet adopted the cursor-backed adaptive port.
           const safeProjection = await awaitHoidOperationWithSignal(
             () => trustedCuratedPathRecommendationPort.present(ticket.signal),
             ticket.signal,
@@ -1300,6 +1322,8 @@ export const HoidScreen: React.FC<{
                 'La selección es manual; no se abrirá ningún capítulo ni se modificará tu progreso.',
               ).join('\n\n')
             : outcome.message;
+        } else {
+          respuesta = 'Las recomendaciones adaptativas no están disponibles. No inferiré una posición ni un orden de lectura.';
         }
       } else if (routeExecution.route === 'reading-progress') {
         conversationContextRef.current = null;

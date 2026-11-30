@@ -94,7 +94,7 @@ describe("Hoid editorial draft staging", () => {
           "cd46838d190f810cebec4a90575e6c681defe13fc5d4ce723e2b27ce4fed6833",
       "e3acbd4f25e4773592c2473ae24b5eade364a276a3ec3567c50aba9ca4c3e1aa",
       "f260eb1611e5b5266cfdf40430218b80472afe7ea6e5761ab9e16996d02045c4",
-      "5a1c359d4b6455ba0ee44c19b53bb973892d67520a96e95a615525071b862e60",
+      "6b8a926c83ec9127f5eca676068dd9d8bc9e5bb06d072b20df10e09042df1b1b",
 ]);
     for (const draft of HOID_EDITORIAL_DRAFTS) {
       expect(draft.summaryIntegrity.sha256).toBe(sha256Hex(draft.summary));
@@ -688,7 +688,7 @@ describe("Hoid editorial draft staging", () => {
     const expected = [
       { id: "wor.chapter-011.shallan-shadesmar-and-tvlakv", bookId: "wor", href: "L2-023.xhtml", documentSha256: "e11a64cad876b993e164e7c01e08a6c1d3e367d7de2ef665ee34114995b6d921", summarySha256: "e3acbd4f25e4773592c2473ae24b5eade364a276a3ec3567c50aba9ca4c3e1aa" },
       { id: "ob.chapter-011.dalinar-rathalas-and-oathbringer", bookId: "ob", href: "L3-024.xhtml", documentSha256: "e29619abc61105d7db4b40a847f534b59d9cbff3d02e0299e95c76cd4ceffbea", summarySha256: "f260eb1611e5b5266cfdf40430218b80472afe7ea6e5761ab9e16996d02045c4" },
-      { id: "row.chapter-011.venli-listeners-and-leshwi-warning", bookId: "row", href: "L4-025.xhtml", documentSha256: "567f4f1151fab40c53a4668aecbe066812d42b9733cb618d683fe04bcc7644a4", summarySha256: "5a1c359d4b6455ba0ee44c19b53bb973892d67520a96e95a615525071b862e60" },
+      { id: "row.chapter-011.venli-listeners-and-leshwi-warning", bookId: "row", href: "L4-025.xhtml", documentSha256: "567f4f1151fab40c53a4668aecbe066812d42b9733cb618d683fe04bcc7644a4", summarySha256: "6b8a926c83ec9127f5eca676068dd9d8bc9e5bb06d072b20df10e09042df1b1b" },
     ];
     for (const item of expected) {
       const draft = HOID_EDITORIAL_DRAFTS.find(candidate => candidate.id === item.id);

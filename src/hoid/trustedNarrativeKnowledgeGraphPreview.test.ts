@@ -9,6 +9,7 @@ const SHA_A = "a".repeat(64);
 const SHA_B = "b".repeat(64);
 const SHA_C = "c".repeat(64);
 const SHA_D = "d".repeat(64);
+const CLAIM_TEXT = "Synthetic reviewed claim text.";
 
 function plan() {
   const base = Object.freeze({
@@ -51,6 +52,32 @@ function plan() {
     base.progressFingerprint,
   ]));
   return Object.freeze({ ...base, fingerprint });
+}
+
+function sourceClaims() {
+  return Object.freeze([
+    Object.freeze({
+      id: "claim.one",
+      statement: CLAIM_TEXT,
+      intent: "explain",
+      assertionKind: "relationship",
+      evidence: Object.freeze([Object.freeze({})]),
+    }),
+  ]);
+}
+
+function signedPackage(id = "claim.one", text = CLAIM_TEXT) {
+  return Object.freeze({
+    claim: Object.freeze({
+      id,
+      text,
+      intent: "explain",
+      assertionKind: "relationship",
+      evidenceIds: Object.freeze(["evidence.one"]),
+    }),
+    evidence: Object.freeze([Object.freeze({})]),
+    policies: Object.freeze([Object.freeze({})]),
+  });
 }
 
 function request() {
@@ -127,29 +154,39 @@ function readyPromotionResult() {
 }
 
 describe("Hoid trusted narrative graph preview gate", () => {
-  it("accepts only exact-unit claims whose draft IDs are in the reviewed bundle", () => {
-    const packages = Object.freeze([
-      Object.freeze({ claim: Object.freeze({ id: "claim.one" }) }),
-    ]);
-    expect(validateHoidNarrativeGraphPackageCoverage(packages, plan().packets)).toBe(true);
-  });
-
-  it("rejects a correctly shaped package that is not part of the reviewed bundle", () => {
-    const packages = Object.freeze([
-      Object.freeze({ claim: Object.freeze({ id: "claim.unreviewed" }) }),
-    ]);
-    expect(validateHoidNarrativeGraphPackageCoverage(packages, plan().packets)).toBe(false);
-  });
-
-  it("rejects duplicate package claims and malformed packet manifests", () => {
-    const duplicatePackages = Object.freeze([
-      Object.freeze({ claim: Object.freeze({ id: "claim.one" }) }),
-      Object.freeze({ claim: Object.freeze({ id: "claim.one" }) }),
-    ]);
-    expect(validateHoidNarrativeGraphPackageCoverage(duplicatePackages, plan().packets)).toBe(false);
+  it("binds an exact-unit claim to the reviewed draft identity and text", () => {
     expect(validateHoidNarrativeGraphPackageCoverage(
-      Object.freeze([Object.freeze({ claim: Object.freeze({ id: "claim.one" }) })]),
+      Object.freeze([signedPackage()]),
+      plan().packets,
+      sourceClaims(),
+    )).toBe(true);
+  });
+
+  it("rejects a claim absent from the reviewed bundle", () => {
+    expect(validateHoidNarrativeGraphPackageCoverage(
+      Object.freeze([signedPackage("claim.unreviewed")]),
+      plan().packets,
+      sourceClaims(),
+    )).toBe(false);
+  });
+
+  it("rejects changed claim text, duplicate packages and malformed packet manifests", () => {
+    expect(validateHoidNarrativeGraphPackageCoverage(
+      Object.freeze([signedPackage("claim.one", "Altered claim text.")]),
+      plan().packets,
+      sourceClaims(),
+    )).toBe(false);
+
+    expect(validateHoidNarrativeGraphPackageCoverage(
+      Object.freeze([signedPackage(), signedPackage()]),
+      plan().packets,
+      sourceClaims(),
+    )).toBe(false);
+
+    expect(validateHoidNarrativeGraphPackageCoverage(
+      Object.freeze([signedPackage()]),
       Object.freeze([{ category: "atomic-claim", draftId: "claim.one", packetId: "bad", contentSha256: "bad" }]),
+      sourceClaims(),
     )).toBe(false);
   });
 

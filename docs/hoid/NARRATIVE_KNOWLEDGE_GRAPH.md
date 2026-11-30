@@ -6,6 +6,8 @@ Este módulo construye una proyección bipartita de conocimiento narrativo a par
 
 No se incluyen datos narrativos reales en el repositorio. Los fixtures de la suite son sintéticos.
 
+El repositorio ya contiene `knowledgeGraph.ts` y `knowledgeGraphQuery.ts`, una ruta histórica basada en el cursor numérico y en el registro editorial local. Este módulo no duplica ni sustituye esa autoridad: introduce una proyección de recuperación separada, basada en referencias exact-unit y alias efímeros. No está conectada a la pantalla de conversación ni debe tratarse como ruta de producción hasta que el composition host la integre y la vuelva a validar.
+
 ## Flujo de confianza
 
 1. Verificar cada paquete con `verifyHoidExactUnitClaimSignatures`, el registro raíz-firmado vigente, el contexto de revisión y el verificador Ed25519 del host.
@@ -58,6 +60,7 @@ No hay fallback a números de capítulo, progreso no autenticado, evidencia sin 
 - El ledger de Atlas sigue siendo la única autoridad de progreso.
 - El registro Ed25519 y el flujo editorial siguen siendo las autoridades de confianza.
 - El runtime `HoidTrustedExactUnitAnswerHost` sigue siendo la autoridad de respuestas y citas.
+- La verificación de este módulo autentica la firma individual de cada paquete exact-unit, pero no sustituye el quorum de revisión del bundle editorial ni la autorización protegida de promoción. La composición de producción debe exigir ambos controles y suministrar paquetes procedentes del bundle promovido; mientras esa integración no exista, esta proyección permanece en staging.
 - Este grafo no promueve borradores, no escribe claims, no cambia cursores y no desbloquea obras.
 - No importa SDKs de modelos, clientes de red, SQLite ni módulos de Expo.
 

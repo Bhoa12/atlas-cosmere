@@ -345,175 +345,175 @@ export async function createHoidNarrativeKnowledgeGraphProjection(
   input: unknown,
 ): Promise<HoidNarrativeKnowledgeGraphResult> {
   try {
-  const config = exactRecord(input, CONFIG_KEYS);
-  if (
-    !config ||
-    !(config.coordinator instanceof HoidUnitProgressCoordinator) ||
-    !Array.isArray(config.signedPackages) ||
-    config.signedPackages.length < 1 ||
-    config.signedPackages.length > MAX_PACKAGES ||
-    !config.context ||
-    !config.trustRegistry ||
-    !config.rootKey ||
-    !config.verifier ||
-    typeof config.now !== "string" ||
-    typeof config.minimumRegistryRevision !== "number" ||
-    !Number.isSafeInteger(config.minimumRegistryRevision) ||
-    config.minimumRegistryRevision < 0
-  ) return Object.freeze({
-    status: "blocked",
-    reason: "invalid-config",
-    promotionAllowed: false,
-    productionWritePerformed: false,
-  });
-
-  const verification = await verifyHoidExactUnitClaimSignatures(
-    config.signedPackages as readonly HoidSignedExactUnitClaimPackage[],
-    config.context as HoidApprovedClaimReviewSignatureContext,
-    config.trustRegistry as HoidReviewerTrustRegistry,
-    config.rootKey as HoidReviewerTrustRootKey,
-    config.verifier as HoidEd25519VerificationPort,
-    config.now,
-    config.minimumRegistryRevision,
-  );
-  if (verification.status !== "verified") {
-    return Object.freeze({
+    const config = exactRecord(input, CONFIG_KEYS);
+    if (
+      !config ||
+      !(config.coordinator instanceof HoidUnitProgressCoordinator) ||
+      !Array.isArray(config.signedPackages) ||
+      config.signedPackages.length < 1 ||
+      config.signedPackages.length > MAX_PACKAGES ||
+      !config.context ||
+      !config.trustRegistry ||
+      !config.rootKey ||
+      !config.verifier ||
+      typeof config.now !== "string" ||
+      typeof config.minimumRegistryRevision !== "number" ||
+      !Number.isSafeInteger(config.minimumRegistryRevision) ||
+      config.minimumRegistryRevision < 1
+    ) return Object.freeze({
       status: "blocked",
-      reason: "signature-verification-failed",
+      reason: "invalid-config",
       promotionAllowed: false,
       productionWritePerformed: false,
     });
-  }
 
-  const before = await config.coordinator.refresh();
-  if (before.status !== "ready") {
-    return Object.freeze({
-      status: "blocked",
-      reason: "progress-unavailable",
-      promotionAllowed: false,
-      productionWritePerformed: false,
-    });
-  }
-  const validatedBefore = validateHoidUnitProgressSnapshot(before.snapshot);
-  if (validatedBefore.status !== "valid") {
-    return Object.freeze({
-      status: "blocked",
-      reason: "invalid-progress",
-      promotionAllowed: false,
-      productionWritePerformed: false,
-    });
-  }
-
-  const evidenceIdentity = new Map<string, string>();
-  const policyIdentity = new Map<string, string>();
-  for (const item of verification.packages) {
-    const policies = policyForEvidence(item.policies);
-    for (const evidence of item.evidence) {
-      const policy = policies.get(evidence.id);
-      if (!policy) {
-        return Object.freeze({
-          status: "blocked",
-          reason: "conflicting-evidence-identity",
-          promotionAllowed: false,
-          productionWritePerformed: false,
-        });
-      }
-      const evidenceDigest = JSON.stringify(evidence);
-      const policyDigest = JSON.stringify(policy);
-      const previousEvidence = evidenceIdentity.get(evidence.id);
-      const previousPolicy = policyIdentity.get(evidence.id);
-      if (
-        (previousEvidence !== undefined && previousEvidence !== evidenceDigest) ||
-        (previousPolicy !== undefined && previousPolicy !== policyDigest)
-      ) {
-        return Object.freeze({
-          status: "blocked",
-          reason: "conflicting-evidence-identity",
-          promotionAllowed: false,
-          productionWritePerformed: false,
-        });
-      }
-      evidenceIdentity.set(evidence.id, evidenceDigest);
-      policyIdentity.set(evidence.id, policyDigest);
+    const verification = await verifyHoidExactUnitClaimSignatures(
+      config.signedPackages as readonly HoidSignedExactUnitClaimPackage[],
+      config.context as HoidApprovedClaimReviewSignatureContext,
+      config.trustRegistry as HoidReviewerTrustRegistry,
+      config.rootKey as HoidReviewerTrustRootKey,
+      config.verifier as HoidEd25519VerificationPort,
+      config.now,
+      config.minimumRegistryRevision,
+    );
+    if (verification.status !== "verified") {
+      return Object.freeze({
+        status: "blocked",
+        reason: "signature-verification-failed",
+        promotionAllowed: false,
+        productionWritePerformed: false,
+      });
     }
-  }
 
-  const visiblePackages: HoidExactClaimPackage[] = [];
-  for (const item of verification.packages) {
-    const policies = policyForEvidence(item.policies);
-    let visible = true;
-    for (const evidenceId of item.claim.evidenceIds) {
-      const policy = policies.get(evidenceId);
-      if (!policy) {
-        return Object.freeze({
-          status: "blocked",
-          reason: "conflicting-evidence-identity",
-          promotionAllowed: false,
-          productionWritePerformed: false,
-        });
-      }
-      const authorization = authorizeHoidExactUnitEvidence(before.snapshot, policy);
-      if (authorization.status === "invalid") {
-        return Object.freeze({
-          status: "blocked",
-          reason: "invalid-progress",
-          promotionAllowed: false,
-          productionWritePerformed: false,
-        });
-      }
-      if (authorization.status !== "authorized") visible = false;
+    const before = await config.coordinator.refresh();
+    if (before.status !== "ready") {
+      return Object.freeze({
+        status: "blocked",
+        reason: "progress-unavailable",
+        promotionAllowed: false,
+        productionWritePerformed: false,
+      });
     }
-    if (visible) visiblePackages.push(item);
-  }
+    const validatedBefore = validateHoidUnitProgressSnapshot(before.snapshot);
+    if (validatedBefore.status !== "valid") {
+      return Object.freeze({
+        status: "blocked",
+        reason: "invalid-progress",
+        promotionAllowed: false,
+        productionWritePerformed: false,
+      });
+    }
 
-  const after = await config.coordinator.refresh();
-  if (after.status !== "ready") {
-    return Object.freeze({
-      status: "blocked",
-      reason: "progress-unavailable",
-      promotionAllowed: false,
-      productionWritePerformed: false,
-    });
-  }
-  const validatedAfter = validateHoidUnitProgressSnapshot(after.snapshot);
-  if (validatedAfter.status !== "valid") {
-    return Object.freeze({
-      status: "blocked",
-      reason: "invalid-progress",
-      promotionAllowed: false,
-      productionWritePerformed: false,
-    });
-  }
-  if (!sameSnapshot(validatedBefore.snapshot, validatedAfter.snapshot)) {
-    return Object.freeze({
-      status: "withheld",
-      reason: "progress-changed",
-      promotionAllowed: false,
-      productionWritePerformed: false,
-    });
-  }
-  if (visiblePackages.length === 0) {
-    return Object.freeze({
-      status: "withheld",
-      reason: "no-visible-claims",
-      promotionAllowed: false,
-      productionWritePerformed: false,
-    });
-  }
+    const evidenceIdentity = new Map<string, string>();
+    const policyIdentity = new Map<string, string>();
+    for (const item of verification.packages) {
+      const policies = policyForEvidence(item.policies);
+      for (const evidence of item.evidence) {
+        const policy = policies.get(evidence.id);
+        if (!policy) {
+          return Object.freeze({
+            status: "blocked",
+            reason: "conflicting-evidence-identity",
+            promotionAllowed: false,
+            productionWritePerformed: false,
+          });
+        }
+        const evidenceDigest = JSON.stringify(evidence);
+        const policyDigest = JSON.stringify(policy);
+        const previousEvidence = evidenceIdentity.get(evidence.id);
+        const previousPolicy = policyIdentity.get(evidence.id);
+        if (
+          (previousEvidence !== undefined && previousEvidence !== evidenceDigest) ||
+          (previousPolicy !== undefined && previousPolicy !== policyDigest)
+        ) {
+          return Object.freeze({
+            status: "blocked",
+            reason: "conflicting-evidence-identity",
+            promotionAllowed: false,
+            productionWritePerformed: false,
+          });
+        }
+        evidenceIdentity.set(evidence.id, evidenceDigest);
+        policyIdentity.set(evidence.id, policyDigest);
+      }
+    }
 
-  const canonicalVisiblePackages = [...visiblePackages].sort((left, right) =>
-    left.claim.id.localeCompare(right.claim.id));
-  const projection = createProjection(
-    validatedAfter.snapshot,
-    verification.registryRevision,
-    canonicalVisiblePackages,
-  );
-  return Object.freeze({
-    status: "ready",
-    projection,
-    promotionAllowed: false,
-    productionWritePerformed: false,
-  });
+    const visiblePackages: HoidExactClaimPackage[] = [];
+    for (const item of verification.packages) {
+      const policies = policyForEvidence(item.policies);
+      let visible = true;
+      for (const evidenceId of item.claim.evidenceIds) {
+        const policy = policies.get(evidenceId);
+        if (!policy) {
+          return Object.freeze({
+            status: "blocked",
+            reason: "conflicting-evidence-identity",
+            promotionAllowed: false,
+            productionWritePerformed: false,
+          });
+        }
+        const authorization = authorizeHoidExactUnitEvidence(before.snapshot, policy);
+        if (authorization.status === "invalid") {
+          return Object.freeze({
+            status: "blocked",
+            reason: "invalid-progress",
+            promotionAllowed: false,
+            productionWritePerformed: false,
+          });
+        }
+        if (authorization.status !== "authorized") visible = false;
+      }
+      if (visible) visiblePackages.push(item);
+    }
+
+    const after = await config.coordinator.refresh();
+    if (after.status !== "ready") {
+      return Object.freeze({
+        status: "blocked",
+        reason: "progress-unavailable",
+        promotionAllowed: false,
+        productionWritePerformed: false,
+      });
+    }
+    const validatedAfter = validateHoidUnitProgressSnapshot(after.snapshot);
+    if (validatedAfter.status !== "valid") {
+      return Object.freeze({
+        status: "blocked",
+        reason: "invalid-progress",
+        promotionAllowed: false,
+        productionWritePerformed: false,
+      });
+    }
+    if (!sameSnapshot(validatedBefore.snapshot, validatedAfter.snapshot)) {
+      return Object.freeze({
+        status: "withheld",
+        reason: "progress-changed",
+        promotionAllowed: false,
+        productionWritePerformed: false,
+      });
+    }
+    if (visiblePackages.length === 0) {
+      return Object.freeze({
+        status: "withheld",
+        reason: "no-visible-claims",
+        promotionAllowed: false,
+        productionWritePerformed: false,
+      });
+    }
+
+    const canonicalVisiblePackages = [...visiblePackages].sort((left, right) =>
+      left.claim.id.localeCompare(right.claim.id));
+    const projection = createProjection(
+      validatedAfter.snapshot,
+      verification.registryRevision,
+      canonicalVisiblePackages,
+    );
+    return Object.freeze({
+      status: "ready",
+      projection,
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
   } catch {
     return Object.freeze({
       status: "blocked",

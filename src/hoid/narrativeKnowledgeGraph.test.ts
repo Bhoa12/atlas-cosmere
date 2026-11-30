@@ -104,7 +104,7 @@ function signedPackage(options: Readonly<{
 }>): HoidSignedExactUnitClaimPackage {
   const evidence: HoidExactEvidenceRecord = Object.freeze({
     id: options.evidenceId,
-    aliases: Object.freeze(["Entidad sintética " + options.evidenceId]),
+    aliases: Object.freeze(["Entidad sintética Alfa"]),
     kind: "character",
     provenance: "verified",
     summary: options.summary ?? "Resumen editorial original y sintético para pruebas.",

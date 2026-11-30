@@ -732,6 +732,7 @@ describe("Hoid editorial draft staging", () => {
     });
     expect(draft.summaryIntegrity.sha256).toBe("39a62376047e65453ab75c0e7addae2fa6cbd1b0bf660da3cfdc3325d40ef25d");
     expect(draft.review.status).toBe("pending-review");
+  });
 
   it("stages El Camino de los Reyes chapter 25 with exact source and unlock watermark", () => {
     const draft = HOID_EDITORIAL_DRAFTS.find(candidate =>
@@ -752,6 +753,5 @@ describe("Hoid editorial draft staging", () => {
     });
     expect(draft.summaryIntegrity.sha256).toBe("25647b66b4403e574d6fd3a8922ad9609eb3dc5272d65b20065aa0898884feff");
     expect(draft.review.status).toBe("pending-review");
-  });
   });
 });

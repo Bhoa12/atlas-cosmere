@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import {
+  validateHoidNarrativeGraphPackageCoverage,
+  validateHoidNarrativeGraphPromotionEnvelope,
+} from "./trustedNarrativeKnowledgeGraphPreview";
+
+const SHA_A = "a".repeat(64);
+const SHA_B = "b".repeat(64);
+const SHA_C = "c".repeat(64);
+const SHA_D = "d".repeat(64);
+
+function plan() {
+  return Object.freeze({
+    schemaVersion: 1,
+    status: "ready-for-protected-review",
+    reviewBundleFingerprint: SHA_A,
+    knowledgeBundleFingerprint: SHA_B,
+    receiptsFingerprint: SHA_C,
+    receiptReviewerIds: Object.freeze(["reviewer-a", "reviewer-b"]),
+    packetCount: 2,
+    packets: Object.freeze([
+      Object.freeze({
+        category: "atomic-claim",
+        draftId: "claim.one",
+        packetId: SHA_D,
+        contentSha256: SHA_A,
+      }),
+      Object.freeze({
+        category: "summary",
+        draftId: "summary.one",
+        packetId: "review:" + SHA_B,
+        contentSha256: SHA_C,
+      }),
+    ]),
+    progressRevision: 7,
+    progressFingerprint: SHA_D,
+    requiresProtectedReview: true,
+    promotionAllowed: false,
+    productionWritePerformed: false,
+    fingerprint: SHA_D,
+  });
+}
+
+function request() {
+  return Object.freeze({
+    schemaVersion: 2,
+    repositoryFullName: "Bhoa12/atlas-cosmere",
+    pullRequestNumber: 447,
+    expectedBaseRef: "feat/hoid-ia-core-run446",
+    expectedBaseSha: "1".repeat(40),
+    expectedHeadRef: "feat/hoid-ia-core-run447",
+    expectedHeadSha: "2".repeat(40),
+    promotionManifestPath: "editorial/promotion-manifest.json",
+    minimumApprovals: 2,
+    requireCodeOwnerReview: true,
+    requireDismissStaleReviews: true,
+    requireEnforcedAdmins: true,
+  });
+}
+
+function readyPromotionResult() {
+  const approved = Object.freeze({
+    status: "ready-for-maintainer-commit",
+    repositoryFullName: "Bhoa12/atlas-cosmere",
+    pullRequestNumber: 447,
+    baseSha: "1".repeat(40),
+    headSha: "2".repeat(40),
+    promotionPlanFingerprint: SHA_D,
+    reviewBundleFingerprint: SHA_A,
+    receiptsFingerprint: SHA_C,
+    authenticatedReceiptReviewerIds: Object.freeze(["reviewer-a", "reviewer-b"]),
+    approvalReviewerIds: Object.freeze(["reviewer-a", "reviewer-b"]),
+    requiredApprovals: 2,
+    protectedReviewVerified: true,
+    editorialReviewComplete: true,
+    verifiedReceiptCount: 2,
+    trustRegistryRevision: 5,
+    independentReviewerCount: 2,
+    signatureBatchFingerprint: SHA_B,
+    promotionAllowed: false,
+    productionWritePerformed: false,
+  });
+  const revisionBound = Object.freeze({
+    status: "ready-for-maintainer-commit",
+    authorization: approved,
+    trustDomainId: "atlas-cosmere-production",
+    trustRegistryRevision: 5,
+    minimumRegistryRevision: 4,
+    minimumRevisionPersisted: true,
+    promotionAllowed: false,
+    productionWritePerformed: false,
+  });
+  const quorum = Object.freeze({
+    status: "verified",
+    reviewBundleFingerprint: SHA_A,
+    promotionPlanFingerprint: SHA_D,
+    progressRevision: 7,
+    verifiedReviewerCount: 2,
+    independentReviewerCount: 2,
+    reviewerIds: Object.freeze(["reviewer-a", "reviewer-b"]),
+    promotionAllowed: false,
+    productionWritePerformed: false,
+  });
+  return Object.freeze({
+    status: "ready-for-maintainer-commit",
+    authorization: revisionBound,
+    bundleReviewQuorum: quorum,
+    bootstrapFingerprint: SHA_B,
+    configuredMinimumRegistryRevision: 3,
+    persistedMinimumRegistryRevision: 4,
+    promotionAllowed: false,
+    productionWritePerformed: false,
+  });
+}
+
+describe("Hoid trusted narrative graph preview gate", () => {
+  it("accepts only exact-unit claims whose draft IDs are in the reviewed bundle", () => {
+    const packages = Object.freeze([
+      Object.freeze({ claim: Object.freeze({ id: "claim.one" }) }),
+    ]);
+    expect(validateHoidNarrativeGraphPackageCoverage(packages, plan().packets)).toBe(true);
+  });
+
+  it("rejects a correctly shaped package that is not part of the reviewed bundle", () => {
+    const packages = Object.freeze([
+      Object.freeze({ claim: Object.freeze({ id: "claim.unreviewed" }) }),
+    ]);
+    expect(validateHoidNarrativeGraphPackageCoverage(packages, plan().packets)).toBe(false);
+  });
+
+  it("rejects duplicate package claims and malformed packet manifests", () => {
+    const duplicatePackages = Object.freeze([
+      Object.freeze({ claim: Object.freeze({ id: "claim.one" }) }),
+      Object.freeze({ claim: Object.freeze({ id: "claim.one" }) }),
+    ]);
+    expect(validateHoidNarrativeGraphPackageCoverage(duplicatePackages, plan().packets)).toBe(false);
+    expect(validateHoidNarrativeGraphPackageCoverage(
+      Object.freeze([Object.freeze({ claim: Object.freeze({ id: "claim.one" }) })]),
+      Object.freeze([{ category: "atomic-claim", draftId: "claim.one", packetId: "bad", contentSha256: "bad" }]),
+    )).toBe(false);
+  });
+
+  it("accepts a trusted-host result only when quorum, packet receipts, protected review and revision floor agree", () => {
+    expect(validateHoidNarrativeGraphPromotionEnvelope(
+      readyPromotionResult(),
+      plan(),
+      request(),
+    )).toMatchObject({
+      status: "valid",
+      envelope: {
+        repositoryFullName: "Bhoa12/atlas-cosmere",
+        pullRequestNumber: 447,
+        promotionPlanFingerprint: SHA_D,
+        reviewBundleFingerprint: SHA_A,
+        independentReviewerCount: 2,
+        trustRegistryRevision: 5,
+        minimumRegistryRevision: 4,
+        verifiedReceiptCount: 2,
+      },
+    });
+  });
+
+  it("rejects a single-reviewer quorum even when packet receipts and GitHub review are present", () => {
+    const value = readyPromotionResult();
+    const altered = Object.freeze({
+      ...value,
+      bundleReviewQuorum: Object.freeze({
+        ...value.bundleReviewQuorum,
+        independentReviewerCount: 1,
+      }),
+    });
+    expect(validateHoidNarrativeGraphPromotionEnvelope(altered, plan(), request())).toMatchObject({
+      status: "invalid",
+      reason: "promotion-envelope-mismatch",
+    });
+  });
+
+  it("rejects a mismatched PR head or a production-write claim", () => {
+    const value = readyPromotionResult();
+    const alteredHead = Object.freeze({
+      ...value,
+      authorization: Object.freeze({
+        ...value.authorization,
+        authorization: Object.freeze({
+          ...value.authorization.authorization,
+          headSha: "3".repeat(40),
+        }),
+      }),
+    });
+    expect(validateHoidNarrativeGraphPromotionEnvelope(alteredHead, plan(), request()).status).toBe("invalid");
+
+    const claimedWrite = Object.freeze({ ...value, productionWritePerformed: true });
+    expect(validateHoidNarrativeGraphPromotionEnvelope(claimedWrite, plan(), request()).status).toBe("invalid");
+  });
+});

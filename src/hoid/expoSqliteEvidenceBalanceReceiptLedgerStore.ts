@@ -142,34 +142,41 @@ implements HoidEvidenceBalanceReceiptLedgerStorePort {
 
   async read(): Promise<unknown> {
     await this.ensureSchema();
+    let snapshot: unknown = null;
 
-    const meta = await this.database.getFirstAsync<LedgerMetaRow>(
-      "SELECT schema_version, generation, head_sequence, head_digest FROM " +
-        META_TABLE + " WHERE singleton_id = 1",
-    );
-    if (!meta) return null;
+    // Read the head and all records from one SQLite snapshot. Without this
+    // transaction a concurrent append could pair an old head with new rows.
+    await this.database.withExclusiveTransactionAsync(async transaction => {
+      const meta = await transaction.getFirstAsync<LedgerMetaRow>(
+        "SELECT schema_version, generation, head_sequence, head_digest FROM " +
+          META_TABLE + " WHERE singleton_id = 1",
+      );
+      if (!meta) return;
 
-    const rows = await this.database.getAllAsync<LedgerRecordRow>(
-      "SELECT sequence, serialized_record FROM " + RECORDS_TABLE + " ORDER BY sequence ASC",
-    );
+      const rows = await transaction.getAllAsync<LedgerRecordRow>(
+        "SELECT sequence, serialized_record FROM " + RECORDS_TABLE + " ORDER BY sequence ASC",
+      );
 
-    const records = rows.map(row => {
-      if (
-        !Number.isSafeInteger(row.sequence) ||
-        typeof row.serialized_record !== "string"
-      ) return null;
-      const parsed = parseStoredRecord(row.serialized_record);
-      if (!isPlainRecord(parsed) || parsed.sequence !== row.sequence) return null;
-      return parsed;
+      const records = rows.map(row => {
+        if (
+          !Number.isSafeInteger(row.sequence) ||
+          typeof row.serialized_record !== "string"
+        ) return null;
+        const parsed = parseStoredRecord(row.serialized_record);
+        if (!isPlainRecord(parsed) || parsed.sequence !== row.sequence) return null;
+        return parsed;
+      });
+
+      snapshot = Object.freeze({
+        schemaVersion: meta.schema_version,
+        generation: meta.generation,
+        headSequence: meta.head_sequence,
+        headDigest: meta.head_digest,
+        records: Object.freeze(records),
+      });
     });
 
-    return Object.freeze({
-      schemaVersion: meta.schema_version,
-      generation: meta.generation,
-      headSequence: meta.head_sequence,
-      headDigest: meta.head_digest,
-      records: Object.freeze(records),
-    });
+    return snapshot;
   }
 
   async append(

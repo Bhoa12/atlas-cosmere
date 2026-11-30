@@ -460,7 +460,7 @@ describe("Hoid provider-neutral answer safety kernel", () => {
             id: "recommendation-1",
             intent: "recommendation",
             text: "Una recomendación respaldada por metadatos autorizados.",
-            evidenceIds: ["evidence-tfe-1"],
+            evidenceIds: ["e0"],
           }],
         },
       }),

@@ -163,6 +163,7 @@ function canonicalPromotionInput(value: unknown): Readonly<{
   record: DataRecord;
   plan: HoidEditorialBundlePromotionPlan;
   request: DataRecord;
+  sourceClaims: readonly unknown[];
   now: string;
   repositoryFullName: string;
 }> | null {
@@ -172,11 +173,15 @@ function canonicalPromotionInput(value: unknown): Readonly<{
   if (planValidation.status !== "valid") return null;
   const request = exactRecord(raw.request, REQUEST_KEYS);
   const context = exactRecord(raw.context, PROMOTION_CONTEXT_KEYS);
+  const source = context ? exactRecord(context.source, ["summaries", "claims", "entities", "relationships"]) : null;
+  const sourceClaims = source ? denseArray(source.claims, 0, 512) : null;
   const now = raw.now;
   const repositoryFullName = raw.expectedRepositoryFullName;
   if (
     !request ||
     !context ||
+    !source ||
+    !sourceClaims ||
     request.schemaVersion !== 2 ||
     typeof request.repositoryFullName !== "string" ||
     !REPOSITORY_PATTERN.test(request.repositoryFullName) ||
@@ -229,13 +234,14 @@ function canonicalPromotionInput(value: unknown): Readonly<{
     bootstrapPort: raw.bootstrapPort,
     expectedRepositoryFullName: repositoryFullName,
     bundleReviewAttestations: raw.bundleReviewAttestations,
-  }) as HoidTrustedHostPromotionInput;
+  }) as unknown as HoidTrustedHostPromotionInput;
 
   return Object.freeze({
     input: sanitized,
     record: raw,
     plan: planValidation.plan,
     request,
+    sourceClaims,
     now,
     repositoryFullName,
   });
@@ -249,10 +255,12 @@ function canonicalPromotionInput(value: unknown): Readonly<{
 export function validateHoidNarrativeGraphPackageCoverage(
   signedPackagesInput: unknown,
   packetReferencesInput: unknown,
+  sourceClaimsInput: unknown,
 ): boolean {
   const packages = denseArray(signedPackagesInput, 1, MAX_PACKAGES);
   const packets = denseArray(packetReferencesInput, 1, 2_048);
-  if (!packages || !packets) return false;
+  const sourceClaims = denseArray(sourceClaimsInput, 0, 512);
+  if (!packages || !packets || !sourceClaims) return false;
   const reviewedDraftIds = new Set<string>();
   for (const packet of packets) {
     const raw = exactRecord(packet, ["category", "draftId", "packetId", "contentSha256"]);
@@ -271,11 +279,37 @@ export function validateHoidNarrativeGraphPackageCoverage(
     }
   }
   if (reviewedDraftIds.size === 0) return false;
+  const draftById = new Map<string, unknown>();
+  for (const draft of sourceClaims) {
+    const draftId = stringField(draft, "id");
+    if (!draftId || !reviewedDraftIds.has(draftId) || draftById.has(draftId)) return false;
+    draftById.set(draftId, draft);
+  }
   const seenClaims = new Set<string>();
   for (const signedPackage of packages) {
     const claim = ownValue(signedPackage, "claim");
     const claimId = stringField(claim, "id");
-    if (!claimId || !reviewedDraftIds.has(claimId) || seenClaims.has(claimId)) return false;
+    const draft = claimId ? draftById.get(claimId) : undefined;
+    const evidenceIds = denseArray(ownValue(claim, "evidenceIds"), 0, 16);
+    const draftEvidence = denseArray(ownValue(draft, "evidence"), 1, 8);
+    const packageEvidence = denseArray(ownValue(signedPackage, "evidence"), 1, 16);
+    const policies = denseArray(ownValue(signedPackage, "policies"), 1, 16);
+    if (
+      !claimId ||
+      !reviewedDraftIds.has(claimId) ||
+      !draft ||
+      seenClaims.has(claimId) ||
+      stringField(claim, "text") !== stringField(draft, "statement") ||
+      stringField(claim, "intent") !== stringField(draft, "intent") ||
+      stringField(claim, "assertionKind") !== stringField(draft, "assertionKind") ||
+      !evidenceIds ||
+      !draftEvidence ||
+      !packageEvidence ||
+      !policies ||
+      evidenceIds.length !== draftEvidence.length ||
+      packageEvidence.length !== evidenceIds.length ||
+      policies.length !== evidenceIds.length
+    ) return false;
     seenClaims.add(claimId);
   }
   return true;
@@ -463,7 +497,7 @@ export async function createHoidTrustedNarrativeKnowledgeGraphPreview(
     }
 
     const packetReferences = promotion.plan.packets;
-    if (!validateHoidNarrativeGraphPackageCoverage(signedPackages, packetReferences)) {
+    if (!validateHoidNarrativeGraphPackageCoverage(signedPackages, packetReferences, promotion.sourceClaims)) {
       return Object.freeze({
         status: "blocked",
         reason: "claim-not-in-reviewed-bundle",

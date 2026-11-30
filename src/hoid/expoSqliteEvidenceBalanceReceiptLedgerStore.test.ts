@@ -94,6 +94,7 @@ class FakeExecutor {
 class FakeDatabase extends FakeExecutor {
   private lock: Promise<void> = Promise.resolve();
   failNextRecordInsert = false;
+  exclusiveTransactionCount = 0;
 
   constructor() {
     const state: State = { meta: null, rows: [], schemaSql: [] };
@@ -115,6 +116,7 @@ class FakeDatabase extends FakeExecutor {
   async withExclusiveTransactionAsync(
     task: (transaction: FakeExecutor) => Promise<void>,
   ): Promise<void> {
+    this.exclusiveTransactionCount += 1;
     const previous = this.lock;
     let release!: () => void;
     this.lock = new Promise<void>(resolve => { release = resolve; });
@@ -353,5 +355,6 @@ describe("Expo SQLite append-only receipt store", () => {
     await Promise.all([store.read(), store.read(), store.read()]);
 
     expect(database.inspect().schemaSql).toHaveLength(1);
+    expect(database.exclusiveTransactionCount).toBe(3);
   });
 });

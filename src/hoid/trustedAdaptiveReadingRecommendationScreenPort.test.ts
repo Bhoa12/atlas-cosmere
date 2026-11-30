@@ -5,7 +5,10 @@ import {
   isHoidAdaptiveReadingRecommendationDisplayProjectionForProgress,
   isHoidTrustedAdaptiveReadingRecommendationScreenPort,
 } from "./trustedAdaptiveReadingRecommendationScreenPort";
-import { createHoidTrustedCuratedPathRecommendationScreenPort } from "./trustedCuratedPathRecommendationScreenPort";
+import {
+  createHoidTrustedCuratedPathRecommendationScreenPort,
+  isHoidTrustedCuratedPathRecommendationScreenPort,
+} from "./trustedCuratedPathRecommendationScreenPort";
 import { createHoidUnitProgressCursor } from "./unitProgressCursor";
 import { emptyHoidUnitProgressSnapshot, type HoidUnitProgressSnapshot } from "./unitProgressLedger";
 

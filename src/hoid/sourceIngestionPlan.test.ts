@@ -25,7 +25,7 @@ describe("Hoid metadata-only source ingestion plan", () => {
       ["wor", 12],
       ["ob", 12],
       ["row", 12],
-      ["twok", 26],
+      ["twok", 27],
     ]);
   });
 
@@ -141,8 +141,8 @@ describe("Hoid metadata-only source ingestion plan", () => {
     const plan = getHoidSourceIngestionPlan();
 
     expect(plan.editorial).toEqual({
-      stagedSummaryCount: 74,
-      pendingReviewSummaryCount: 74,
+      stagedSummaryCount: 75,
+      pendingReviewSummaryCount: 75,
       productionKnowledgeEntryCount: 0,
       approvedClaimCount: 0,
     });

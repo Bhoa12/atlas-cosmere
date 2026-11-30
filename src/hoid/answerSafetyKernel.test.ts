@@ -5,7 +5,6 @@ import {
   type HoidEvidenceRecord,
   type HoidProgressSnapshot,
   type HoidProviderEvidence,
-  type HoidVerificationEvidence,
 } from "./answerSafetyKernel";
 import { sha256Hex } from "./sha256";
 

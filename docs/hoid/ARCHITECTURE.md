@@ -81,3 +81,12 @@ Run 449 añade `trustedNarrativeGraphAnswerBridge.ts`, una composición de revis
 El proveedor solo puede devolver un índice de camino. El host resuelve los alias internamente y usa `HoidTrustedExactUnitAnswerHost.prepareWithSelector()` para seleccionar exactamente las afirmaciones de ese camino. El runtime vuelve a validar firmas, candidatos, profundidad, progreso, fuentes, primera aparición segura y dependencias de spoilers. Antes de mostrar nada, un sink exclusivo de revisión comprueba que el texto, el conjunto, las categorías y los IDs de evidencia, entidades referenciadas y citas de las afirmaciones coincidan exactamente con la proyección revisada. El runtime conserva el orden canónico de los IDs; el contexto de proveedor mantiene el orden dirigido del camino.
 
 Este puente no genera prosa libre, no modifica progreso y no activa conocimiento de producción. Su salida se dirige a un sink de revisión explícito; no debe conectarse a la pantalla de lectura de producción. Véase [TRUSTED_GRAPH_ANSWER_BRIDGE.md](./TRUSTED_GRAPH_ANSWER_BRIDGE.md).
+
+
+## Documento estructurado de explicación — Run 450
+
+Run 450 añade `narrativeExplanationDocument.ts` como formateador de revisión posterior al runtime exact-unit. Conserva literalmente las afirmaciones aprobadas y separa `editorial-claim`, `interpretation`, `theory` y `unclassified`. Una afirmación editorial revisada no se etiqueta como verdad incontrovertible; las teorías permanecen explícitamente como teorías.
+
+Las citas visibles se reducen a obra, capítulo, ordinal y marca de ambigüedad. Las referencias de origen, primera aparición segura y desbloqueo se revalidan contra el manifiesto; solo se muestra la referencia de origen. IDs de evidencia, IDs de unidad, fingerprints, localizadores y referencias internas de desbloqueo no aparecen en el documento.
+
+Este módulo es un formateador, no una autoridad de autorización. Solo debe invocarse desde un sink después de que el host exact-unit haya aceptado el answer y el permit. Su resultado permanece en review-only y no está conectado a producción. Véase [NARRATIVE_EXPLANATION_DOCUMENT.md](./NARRATIVE_EXPLANATION_DOCUMENT.md).

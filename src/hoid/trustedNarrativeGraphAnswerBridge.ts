@@ -20,6 +20,7 @@ import type {
   HoidExactEvidenceAnswer,
   HoidExactRuntimeCallOptions,
 } from "./exactUnitEvidenceRuntime";
+import { HoidTrustedExactUnitAnswerHost } from "./trustedExactUnitAnswerHost";
 import type {
   HoidPreparedExactUnitAnswer,
   HoidTrustedAnswerBlockReason,
@@ -259,7 +260,7 @@ function buildProviderContext(
   truncated: boolean,
 ): Readonly<{
   context: HoidTrustedNarrativeGraphProviderContext;
-  expectedClaimsByPath: readonly (readonly ExpectedClaim[])[];
+  expectedClaimsByPath: readonly (readonly ExpectedClaimBase[])[];
 }> | null {
   if (validateHoidNarrativeKnowledgeGraphProviderView(view).status !== "valid" ||
     paths.length < 1 || paths.length > 5) return null;
@@ -457,7 +458,9 @@ async function answerPath(
   const prepare = callableMethod(hostInput, "prepareWithSelector");
   const present = callableMethod(hostInput, "present");
   const cancel = callableMethod(hostInput, "cancel");
-  if (!prepare || !present) return blocked("invalid-host");
+  if (!(hostInput instanceof HoidTrustedExactUnitAnswerHost) || !prepare || !present) {
+    return blocked("invalid-host");
+  }
   const sinkPresent = callableMethod(sinkInput, "presentReviewOnly");
   const sinkClear = callableMethod(sinkInput, "clear");
   if (!sinkPresent || !sinkClear) return blocked("invalid-review-sink");

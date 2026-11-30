@@ -14,7 +14,7 @@ import {
 
 const draft = HOID_EDITORIAL_DRAFTS[0] as HoidEditorialDraft;
 const now = 1_800_000_000_000;
-const options = Object.freeze({ now, draftAuthorPrincipalId: "editor:author" });
+const options = Object.freeze({ now, draftAuthorPrincipalId: "editor:author", reviewRoundId: "round.2026.11.30.a1b2c3d4" });
 
 function attestation(
   id: string,
@@ -26,6 +26,7 @@ function attestation(
     schemaVersion: 1,
     policyId: HOID_EDITORIAL_REVIEW_POLICY_ID,
     attestationId: id,
+    reviewRoundId: options.reviewRoundId,
     draftId: draft.id,
     summarySha256: draft.summaryIntegrity.sha256,
     sourceIntegrity: {
@@ -57,6 +58,7 @@ function trustPort(
     verify: vi.fn(async (value: HoidEditorialReviewAttestation) =>
       identities[value.reviewerKeyId] ?? null,
     ),
+    consumeBatch: vi.fn(async () => true),
   };
 }
 
@@ -66,7 +68,8 @@ describe("Hoid provider-neutral editorial review protocol", () => {
     const payload = canonicalHoidEditorialReviewSigningPayload(value);
     expect(payload).not.toBeNull();
     expect(payload).not.toContain(value.signature);
-    expect(payload).toContain('"policyId":"hoid-editorial-review-v1"');
+    expect(payload).toContain('"policyId":"hoid-editorial-review-v2"');
+    expect(payload).toContain('"reviewRoundId":"round.2026.11.30.a1b2c3d4"');
     expect(payload).toContain(draft.summaryIntegrity.sha256);
   });
 
@@ -155,6 +158,7 @@ describe("Hoid provider-neutral editorial review protocol", () => {
     );
     expect(result).toEqual({ status: "invalid", reason: "draft-binding-mismatch" });
     expect(port.verify).not.toHaveBeenCalled();
+    expect(port.consumeBatch).not.toHaveBeenCalled();
   });
 
   it("binds every attestation to the exact edition and source-document digest", async () => {
@@ -165,6 +169,7 @@ describe("Hoid provider-neutral editorial review protocol", () => {
     const result = await evaluateHoidEditorialReviewQuorum(draft, [value], port, options);
     expect(result).toEqual({ status: "invalid", reason: "draft-binding-mismatch" });
     expect(port.verify).not.toHaveBeenCalled();
+    expect(port.consumeBatch).not.toHaveBeenCalled();
   });
 
   it("rejects expired and future-dated attestations", async () => {
@@ -216,7 +221,7 @@ describe("Hoid provider-neutral editorial review protocol", () => {
     const failed = await evaluateHoidEditorialReviewQuorum(
       draft,
       value,
-      { verify: async () => { throw new Error("offline"); } },
+      { verify: async () => { throw new Error("offline"); }, consumeBatch: async () => true },
       options,
     );
     expect(missing).toEqual({ status: "unavailable", reason: "trust-port-unavailable" });
@@ -264,6 +269,77 @@ describe("Hoid provider-neutral editorial review protocol", () => {
     );
     expect(result).toEqual({ status: "unavailable", reason: "cancelled" });
     expect(port.verify).not.toHaveBeenCalled();
+    expect(port.consumeBatch).not.toHaveBeenCalled();
+  });
+
+  it("binds the signed attestation to the active review round", async () => {
+    const port = trustPort({ "key-one": reviewer("reviewer:one", "editorial:alpha") });
+    const result = await evaluateHoidEditorialReviewQuorum(
+      draft,
+      [attestation("review.old-round", "key-one", "approve", { reviewRoundId: "round.previous" })],
+      port,
+      options,
+    );
+    expect(result).toEqual({ status: "invalid", reason: "review-round-mismatch" });
+    expect(port.verify).not.toHaveBeenCalled();
+    expect(port.consumeBatch).not.toHaveBeenCalled();
+  });
+
+  it("atomically consumes the complete verified batch exactly once", async () => {
+    const port = trustPort({
+      "key-one": reviewer("reviewer:one", "editorial:alpha"),
+      "key-two": reviewer("reviewer:two", "editorial:beta"),
+    });
+    const result = await evaluateHoidEditorialReviewQuorum(
+      draft,
+      [attestation("review.one", "key-one"), attestation("review.two", "key-two")],
+      port,
+      options,
+    );
+    expect(result.status).toBe("approved-for-editorial-promotion");
+    expect(port.verify).toHaveBeenCalledTimes(2);
+    expect(port.consumeBatch).toHaveBeenCalledTimes(1);
+    expect(port.consumeBatch).toHaveBeenCalledWith([
+      { draftId: draft.id, reviewRoundId: options.reviewRoundId, attestationId: "review.one" },
+      { draftId: draft.id, reviewRoundId: options.reviewRoundId, attestationId: "review.two" },
+    ]);
+  });
+
+  it("rejects an attestation already consumed by an earlier evaluation", async () => {
+    const port = trustPort({ "key-one": reviewer("reviewer:one", "editorial:alpha") });
+    port.consumeBatch = vi.fn(async () => false);
+    const result = await evaluateHoidEditorialReviewQuorum(
+      draft,
+      [attestation("review.replayed", "key-one")],
+      port,
+      options,
+    );
+    expect(result).toEqual({ status: "invalid", reason: "replayed-attestation" });
+  });
+
+  it("does not consume a partial batch when a later signature cannot be verified", async () => {
+    const port = trustPort({ "key-one": reviewer("reviewer:one", "editorial:alpha") });
+    const result = await evaluateHoidEditorialReviewQuorum(
+      draft,
+      [attestation("review.valid", "key-one"), attestation("review.unknown", "key-unknown")],
+      port,
+      options,
+    );
+    expect(result).toEqual({ status: "invalid", reason: "untrusted-reviewer" });
+    expect(port.verify).toHaveBeenCalledTimes(2);
+    expect(port.consumeBatch).not.toHaveBeenCalled();
+  });
+
+  it("abstains when atomic replay-ledger storage fails", async () => {
+    const port = trustPort({ "key-one": reviewer("reviewer:one", "editorial:alpha") });
+    port.consumeBatch = vi.fn(async () => { throw new Error("storage offline"); });
+    const result = await evaluateHoidEditorialReviewQuorum(
+      draft,
+      [attestation("review.storage-failure", "key-one")],
+      port,
+      options,
+    );
+    expect(result).toEqual({ status: "unavailable", reason: "trust-port-failed" });
   });
 
   it("does not accept an invalid staged draft", async () => {

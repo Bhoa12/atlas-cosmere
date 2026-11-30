@@ -115,11 +115,16 @@ type CanonicalQuery = Readonly<{
   maxPaths: number;
 }>;
 
-type ExpectedClaim = Readonly<{
+type ExpectedClaimBase = Readonly<{
   alias: string;
   text: string;
   intent: "explain";
   assertionKind?: string;
+}>;
+
+type ExpectedClaim = ExpectedClaimBase & Readonly<{
+  claimId: string;
+  evidenceIds: readonly string[];
 }>;
 
 type PrivateSessionState = Readonly<{
@@ -269,12 +274,12 @@ function buildProviderContext(
   const selectedNodeIds = new Set<string>();
   const selectedEdgeIds = new Set<string>();
   const pathOptions: HoidTrustedNarrativeGraphPathOption[] = [];
-  const expectedClaimsByPath: ExpectedClaim[][] = [];
+  const expectedClaimsByPath: ExpectedClaimBase[][] = [];
 
   for (let pathIndex = 0; pathIndex < paths.length; pathIndex += 1) {
     const option = canonicalPath(paths[pathIndex], pathIndex);
     if (!option) return null;
-    const pathClaims: ExpectedClaim[] = [];
+    const pathClaims: ExpectedClaimBase[] = [];
 
     for (let nodeIndex = 0; nodeIndex < option.nodeAliases.length; nodeIndex += 1) {
       const alias = option.nodeAliases[nodeIndex];
@@ -380,12 +385,25 @@ function answerMatchesExpectedPath(
   const segments = denseArray(answer.segments, 12, 1);
   if (!claimIds || !segments || claimIds.length !== expected.length || segments.length !== expected.length ||
     resolvedClaimIds.length !== expected.length) return false;
-  const canonicalExpected = expected.map((claim, index) => ({
-    id: resolvedClaimIds[index],
-    claim,
-  })).sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
-  if (claimIds.some((id, index) => id !== canonicalExpected[index].id)) return false;
-  if (answer.text !== canonicalExpected.map(item => item.claim.text).join("\n\n")) return false;
+  if (expected.some((claim, index) => claim.claimId !== resolvedClaimIds[index])) return false;
+  const canonicalExpected = [...expected].sort((left, right) =>
+    left.claimId < right.claimId ? -1 : left.claimId > right.claimId ? 1 : 0
+  );
+  if (claimIds.some((id, index) => id !== canonicalExpected[index].claimId)) return false;
+  if (answer.text !== canonicalExpected.map(claim => claim.text).join("\n\n")) return false;
+
+  const expectedEvidenceIds = [...new Set(expected.flatMap(claim => claim.evidenceIds))].sort();
+  const answerEvidenceIds = denseArray(answer.evidenceIds, 16, 1);
+  const answerSources = denseArray(answer.sources, 16, 1);
+  if (!answerEvidenceIds || !answerSources ||
+    answerEvidenceIds.some((id, index) => id !== expectedEvidenceIds[index]) ||
+    answerEvidenceIds.length !== expectedEvidenceIds.length ||
+    answerSources.length !== expectedEvidenceIds.length) return false;
+  const globalSourceIds = answerSources.map(source => {
+    const record = exactRecord(source, ["evidenceId", "source", "firstSafeAppearance", "unlock"]);
+    return record?.evidenceId;
+  }).sort();
+  if (globalSourceIds.some((id, index) => id !== expectedEvidenceIds[index])) return false;
 
   for (let index = 0; index < canonicalExpected.length; index += 1) {
     const segment = exactRecord(
@@ -393,12 +411,20 @@ function answerMatchesExpectedPath(
       ["claimId", "text", "evidenceIds", "sources", "intent", "assertionKind"],
       ["claimId", "text", "evidenceIds", "sources", "intent"],
     );
-    const { id, claim } = canonicalExpected[index];
-    if (!segment || segment.claimId !== id || segment.text !== claim.text ||
+    const claim = canonicalExpected[index];
+    if (!segment || segment.claimId !== claim.claimId || segment.text !== claim.text ||
       segment.intent !== claim.intent || segment.assertionKind !== claim.assertionKind) return false;
     const evidenceIds = denseArray(segment.evidenceIds, 16, 1);
     const sources = denseArray(segment.sources, 16, 1);
-    if (!evidenceIds || !sources || evidenceIds.length !== sources.length) return false;
+    const expectedIds = [...claim.evidenceIds].sort();
+    if (!evidenceIds || !sources || evidenceIds.length !== sources.length ||
+      evidenceIds.length !== expectedIds.length ||
+      evidenceIds.some((id, evidenceIndex) => id !== expectedIds[evidenceIndex])) return false;
+    const sourceIds = sources.map(source => {
+      const record = exactRecord(source, ["evidenceId", "source", "firstSafeAppearance", "unlock"]);
+      return record?.evidenceId;
+    }).sort();
+    if (sourceIds.some((id, evidenceIndex) => id !== expectedIds[evidenceIndex])) return false;
   }
   return true;
 }
@@ -545,6 +571,30 @@ export async function createHoidTrustedNarrativeGraphAnswerSession(
     }
     const built = buildProviderContext(view, result.paths, result.truncated);
     if (!built) return Object.freeze({ status: "blocked", reason: "invalid-provider-view" });
+    const expectedClaimsByPath: ExpectedClaim[][] = [];
+    for (let index = 0; index < result.paths.length; index += 1) {
+      const aliases = result.paths[index].claimAliases;
+      const claimResolution = preview.projection.resolveSelectedClaimAliases(aliases);
+      const evidenceResolution = preview.projection.resolveSelectedClaimEvidence(aliases);
+      const baseClaims = built.expectedClaimsByPath[index];
+      if (claimResolution.status !== "resolved" || evidenceResolution.status !== "resolved" ||
+        claimResolution.ids.length !== baseClaims.length || evidenceResolution.claims.length !== baseClaims.length) {
+        return Object.freeze({ status: "blocked", reason: "invalid-provider-view" });
+      }
+      const resolved: ExpectedClaim[] = [];
+      for (let claimIndex = 0; claimIndex < baseClaims.length; claimIndex += 1) {
+        const evidenceClaim = evidenceResolution.claims[claimIndex];
+        if (evidenceClaim.claimId !== claimResolution.ids[claimIndex]) {
+          return Object.freeze({ status: "blocked", reason: "invalid-provider-view" });
+        }
+        resolved.push(Object.freeze({
+          ...baseClaims[claimIndex],
+          claimId: claimResolution.ids[claimIndex],
+          evidenceIds: evidenceClaim.evidenceIds,
+        }));
+      }
+      expectedClaimsByPath.push(resolved);
+    }
 
     let session: HoidTrustedNarrativeGraphAnswerSession;
     session = Object.freeze({
@@ -564,7 +614,7 @@ export async function createHoidTrustedNarrativeGraphAnswerSession(
       coordinator: record.coordinator,
       query,
       paths: result.paths,
-      expectedClaimsByPath: built.expectedClaimsByPath,
+      expectedClaimsByPath: Object.freeze(expectedClaimsByPath.map(items => Object.freeze(items))),
     }));
     return Object.freeze({ status: "ready", session });
   } catch {

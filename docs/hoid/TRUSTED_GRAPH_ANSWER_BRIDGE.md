@@ -65,3 +65,6 @@ Los fixtures son sintéticos y no representan hechos canónicos del Cosmere.
 
 
 El runtime canónico ordena los IDs de claims de forma determinista. El sink compara y presenta el conjunto exacto en ese orden canónico; el contexto del proveedor conserva por separado el orden dirigido del camino. La minimización no añade aristas laterales ni otros nodos fuera de los caminos seleccionados.
+
+
+El puente también conserva en estado privado el conjunto exacto de evidencias de cada claim. El sink compara los IDs de evidencia y las citas de cada segmento con el conjunto que sustentó la proyección revisada; un bundle posterior con el mismo texto pero distinta procedencia no se acepta como si fuera el mismo camino.

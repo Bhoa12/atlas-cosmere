@@ -165,6 +165,13 @@ export type HoidNarrativeGraphAliasResolution =
   | Readonly<{ status: "resolved"; ids: readonly string[] }>
   | Readonly<{ status: "invalid"; reason: "invalid-selection" | "unknown-alias" }>;
 
+export type HoidNarrativeGraphClaimEvidenceResolution =
+  | Readonly<{
+      status: "resolved";
+      claims: readonly Readonly<{ claimId: string; evidenceIds: readonly string[] }>[];
+    }>
+  | Readonly<{ status: "invalid"; reason: "invalid-selection" | "unknown-alias" }>;
+
 export type HoidNarrativeKnowledgeGraphProjection = Readonly<{
   schemaVersion: 1;
   kind: "hoid-narrative-knowledge-graph-projection";
@@ -174,6 +181,7 @@ export type HoidNarrativeKnowledgeGraphProjection = Readonly<{
   fingerprint: string;
   toProviderView(): HoidNarrativeKnowledgeGraphProviderView;
   resolveSelectedClaimAliases(aliases: unknown): HoidNarrativeGraphAliasResolution;
+  resolveSelectedClaimEvidence(aliases: unknown): HoidNarrativeGraphClaimEvidenceResolution;
 }>;
 
 const AUTHENTIC_NARRATIVE_PROJECTIONS = new WeakSet<object>();
@@ -219,6 +227,7 @@ export type HoidNarrativeKnowledgeGraphResult =
 type ProjectionPrivateState = Readonly<{
   providerView: HoidNarrativeKnowledgeGraphProviderView;
   claimIdsByAlias: ReadonlyMap<string, string>;
+  claimEvidenceIdsByAlias: ReadonlyMap<string, readonly string[]>;
 }>;
 
 function createProjection(
@@ -246,10 +255,13 @@ function createProjection(
     const alias = "e" + String(index);
     evidenceAliasById.set(id, alias);
   });
+  const claimEvidenceIdsByAlias = new Map<string, readonly string[]>();
   claimIds.forEach((id, index) => {
     const alias = "c" + String(index);
     claimIdsByAlias.set(alias, id);
     claimAliasById.set(id, alias);
+    const claim = claimById.get(id);
+    if (claim) claimEvidenceIdsByAlias.set(alias, Object.freeze([...claim.evidenceIds].sort()));
   });
 
   const nodes: HoidNarrativeGraphNode[] = [];
@@ -325,6 +337,7 @@ function createProjection(
   const privateState: ProjectionPrivateState = Object.freeze({
     providerView,
     claimIdsByAlias,
+    claimEvidenceIdsByAlias,
   });
 
   const projection: HoidNarrativeKnowledgeGraphProjection = Object.freeze({
@@ -345,6 +358,18 @@ function createProjection(
         ids.push(id);
       }
       return Object.freeze({ status: "resolved", ids: Object.freeze(ids) });
+    },
+    resolveSelectedClaimEvidence: (input: unknown): HoidNarrativeGraphClaimEvidenceResolution => {
+      const aliases = canonicalAliasSelection(input);
+      if (!aliases) return Object.freeze({ status: "invalid", reason: "invalid-selection" });
+      const claims: Readonly<{ claimId: string; evidenceIds: readonly string[] }>[] = [];
+      for (const alias of aliases) {
+        const claimId = privateState.claimIdsByAlias.get(alias);
+        const evidenceIds = privateState.claimEvidenceIdsByAlias.get(alias);
+        if (!claimId || !evidenceIds) return Object.freeze({ status: "invalid", reason: "unknown-alias" });
+        claims.push(Object.freeze({ claimId, evidenceIds }));
+      }
+      return Object.freeze({ status: "resolved", claims: Object.freeze(claims) });
     },
   });
   AUTHENTIC_NARRATIVE_PROJECTIONS.add(projection);

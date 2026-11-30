@@ -1738,6 +1738,75 @@ const RAW_DRAFTS: readonly unknown[] = Object.freeze([
     review: Object.freeze({ status: "pending-review" }),
   }),
 
+
+  Object.freeze({
+    schemaVersion: 1,
+    id: "wor.chapter-011.shallan-shadesmar-and-tvlakv",
+    kind: "event",
+    aliases: Object.freeze(["Shallan","Patrón","santhid","baúl de Jasnah","Tvlakv"]),
+    firstSafeAppearance: Object.freeze({ bookId: "wor", chapter: 11 }),
+    evidenceSource: Object.freeze({
+      bookId: "wor",
+      chapter: 11,
+      locatorId: "nav:roshar-omnibus-v1:08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025:L2-023.xhtml",
+    }),
+    evidenceUnlock: Object.freeze({ bookId: "wor", chapter: 11 }),
+    sourceIntegrity: Object.freeze({
+      editionId: "roshar-omnibus-v1",
+      navigationSha256: "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025",
+      documentSha256: "e11a64cad876b993e164e7c01e08a6c1d3e367d7de2ef665ee34114995b6d921",
+    }),
+    summaryIntegrity: Object.freeze({ sha256: "e3acbd4f25e4773592c2473ae24b5eade364a276a3ec3567c50aba9ca4c3e1aa" }),
+    summary: "Shallan despierta en una roca tras el naufragio y comprende que el santhid la ha llevado hasta la costa; Patrón no puede confirmar que otros pasajeros hayan sobrevivido. La muerte de Jasnah la golpea, aunque su mente intenta refugiarse en preguntas académicas. Tras llegar a tierra, busca supervivientes y encuentra el baúl impermeable que conserva los libros y notas de Jasnah. Al intentar emplear una esfera para encender una hoguera mediante Shadesmar, se adentra de forma inestable en el reino cognitivo: la falta de Luz Tormentosa la obliga a retirarse y no consigue convencer a una rama de transformarse en fuego. Agotada, sigue una luz hasta un campamento y despierta junto a Tvlakv y sus guardias, que transportan esclavos. Oculta su vulnerabilidad, adopta una autoridad que asocia con Jasnah y consigue que el mercader la lleve hacia las Llanuras Quebradas, aunque desconfía de sus intenciones.",
+    summaryKind: "original-editorial-summary",
+    review: Object.freeze({ status: "pending-review" }),
+  }),
+
+  Object.freeze({
+    schemaVersion: 1,
+    id: "ob.chapter-011.dalinar-rathalas-and-oathbringer",
+    kind: "event",
+    aliases: Object.freeze(["Dalinar","Gavilar","Sadeas","Rathalas","la Grieta","Juramentada"]),
+    firstSafeAppearance: Object.freeze({ bookId: "ob", chapter: 11 }),
+    evidenceSource: Object.freeze({
+      bookId: "ob",
+      chapter: 11,
+      locatorId: "nav:roshar-omnibus-v1:08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025:L3-024.xhtml",
+    }),
+    evidenceUnlock: Object.freeze({ bookId: "ob", chapter: 11 }),
+    sourceIntegrity: Object.freeze({
+      editionId: "roshar-omnibus-v1",
+      navigationSha256: "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025",
+      documentSha256: "e29619abc61105d7db4b40a847f534b59d9cbff3d02e0299e95c76cd4ceffbea",
+    }),
+    summaryIntegrity: Object.freeze({ sha256: "f260eb1611e5b5266cfdf40430218b80472afe7ea6e5761ab9e16996d02045c4" }),
+    summary: "El flashback se sitúa treinta y tres años antes, cuando Dalinar acaba de obtener su armadura esquirlada. Junto a Gavilar y Sadeas participa en el asalto a Rathalas, conocida como la Grieta. La superioridad de los portadores de esquirlada abre paso entre las defensas, pero Dalinar descubre que la victoria fácil y la Emoción no eliminan el coste humano: su combate se vuelve cada vez más brutal y termina frente a la familia del señor Tanalan y un niño que intenta proteger a su padre. Tras la conquista, la ciudad queda devastada y Dalinar recibe la hoja esquirlada de Tanalan, que Gavilar identifica como Juramentada. La conversación posterior revela la tensión entre la visión militar de Dalinar y la necesidad que Gavilar empieza a sentir de convertir las conquistas en un reino con disciplina, leyes y administración. Dalinar evita afrontar la vergüenza que le provoca lo ocurrido.",
+    summaryKind: "original-editorial-summary",
+    review: Object.freeze({ status: "pending-review" }),
+  }),
+
+  Object.freeze({
+    schemaVersion: 1,
+    id: "row.chapter-011.venli-listeners-and-leshwi-warning",
+    kind: "event",
+    aliases: Object.freeze(["Venli","Leshwi","Shumin","Timbre","los Oyentes"]),
+    firstSafeAppearance: Object.freeze({ bookId: "row", chapter: 11 }),
+    evidenceSource: Object.freeze({
+      bookId: "row",
+      chapter: 11,
+      locatorId: "nav:roshar-omnibus-v1:08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025:L4-025.xhtml",
+    }),
+    evidenceUnlock: Object.freeze({ bookId: "row", chapter: 11 }),
+    sourceIntegrity: Object.freeze({
+      editionId: "roshar-omnibus-v1",
+      navigationSha256: "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025",
+      documentSha256: "567f4f1151fab40c53a4668aecbe066812d42b9733cb618d683fe04bcc7644a4",
+    }),
+    summaryIntegrity: Object.freeze({ sha256: "5a1c359d4b6455ba0ee44c19b53bb973892d67520a96e95a615525071b862e60" }),
+    summary: "Venli coordina el servicio de Leshwi en la torre y examina a Shumin, una nueva recluta, mientras oculta su vínculo con Timbre y sus capacidades. En privado, comprueba en Shadesmar que Shumin es una cantora común y no una espía de los Fusionados. Después le explica el objetivo de los Oyentes: no derrocar a los Fusionados ni apoyar a los humanos, sino reunir a quienes rechazan ambas dominaciones y marcharse para construir una sociedad propia. Venli reconoce que el plan depende de encontrar Fusionados dispuestos a tolerar su autonomía o, en su defecto, de escapar, y menciona posibles aliados entre los spren. Shumin se muestra interesada y se une al grupo. La conversación se interrumpe cuando Venli detecta la llegada de Leshwi, que anuncia que la guerra está a punto de sufrir un giro peligroso.",
+    summaryKind: "original-editorial-summary",
+    review: Object.freeze({ status: "pending-review" }),
+  }),
 ]);
 
 // Chapter-N summaries remain locked until the reader reaches chapter N+1.

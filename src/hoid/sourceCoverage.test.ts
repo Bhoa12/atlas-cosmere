@@ -55,7 +55,7 @@ describe("Hoid metadata-only source coverage", () => {
     }
   });
 
-  it("keeps the current 74 summaries in pending review and production empty", () => {
+  it("keeps the current 75 summaries in pending review and production empty", () => {
     const report = getHoidSourceCoverageReport();
 
     expect(report.editorial).toEqual({

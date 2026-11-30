@@ -143,9 +143,9 @@ describe("Hoid exact-unit approved-claim attestation v2", () => {
     const unverifiedPolicy: HoidExactUnitEvidencePolicy = Object.freeze({
       schemaVersion: 2,
       evidenceId: "evidence.exact-alpha",
-      source: reference("wor", 11),
-      firstSafeAppearance: reference("wor", 11),
-      unlock: reference("wor", 12),
+      source: reference("wor", 12),
+      firstSafeAppearance: reference("wor", 12),
+      unlock: reference("wor", 13),
     });
     expect(createHoidExactApprovedClaimAttestation(core, evidence, [unverifiedPolicy], reviewer))
       .toEqual({ status: "invalid", reason: "unverified-source" });

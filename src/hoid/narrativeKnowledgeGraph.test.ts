@@ -353,6 +353,27 @@ describe("Hoid exact-unit narrative knowledge graph", () => {
     });
   });
 
+  it("fails closed when the progress coordinator throws", async () => {
+    const source = signedPackage({ claimId: "claim.graph-broken-host", evidenceId: "evidence.graph-broken-host" });
+    const input = buildInput(
+      [source],
+      progress([{ bookId: "twok", cursor: cursor("twok", 4), order: 0 }]),
+    );
+    const brokenCoordinator = Object.create(
+      HoidUnitProgressCoordinator.prototype,
+    ) as HoidUnitProgressCoordinator;
+    const result = await createHoidNarrativeKnowledgeGraphProjection({
+      ...input,
+      coordinator: brokenCoordinator,
+    });
+    expect(result).toEqual({
+      status: "blocked",
+      reason: "internal-error",
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
+  });
+
   it("does not construct a graph from an invalid reviewer signature", async () => {
     const source = signedPackage({ claimId: "claim.graph-invalid", evidenceId: "evidence.graph-invalid" });
     const tampered = Object.freeze({

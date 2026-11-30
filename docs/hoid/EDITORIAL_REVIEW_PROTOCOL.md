@@ -59,7 +59,7 @@ Esa ruta reconstruye los cuatro grupos editoriales, vincula las firmas al finger
 
 Este protocolo v2 es una frontera genérica experimental; **no sustituye ni debe conectarse en paralelo** con la ruta de bundle. Antes de cualquier integración hay que elegir una autoridad única o diseñar un adaptador explícito. Mantener dos quórums y dos fuentes de identidad produciría políticas divergentes.
 
-Resolución en Run 434: la autoridad Ed25519 del bundle pasa a un registro raíz-firmado schema v2. Cada clave contiene un `independenceDomain` autenticado; el mismo `reviewerId` no puede mapear a dominios distintos. El quórum de bundle, la promoción por paquete y las revisiones de balance epistemológico cuentan dominios distintos, no claves ni nombres. El protocolo genérico v2 de este documento continúa experimental y no se conecta en paralelo: su adaptador de confianza deberá resolver identidad y dominio desde esta misma autoridad.
+Resolución en Run 434: la autoridad Ed25519 del bundle pasa a un registro raíz-firmado schema v2. Cada clave contiene un `independenceDomain` autenticado; el mismo `reviewerId` no puede mapear a dominios distintos. El quórum de bundle, la promoción por paquete, las revisiones de balance epistemológico y el catálogo de rutas de lectura cuentan dominios distintos, no claves ni nombres. El protocolo genérico v2 de este documento continúa experimental y no se conecta en paralelo: su adaptador de confianza deberá resolver identidad y dominio desde esta misma autoridad.
 
 ## No-promoción
 

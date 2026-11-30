@@ -233,7 +233,7 @@ const ROOT_KEY = Object.freeze({
 });
 
 const TRUST_REGISTRY = Object.freeze({
-  schemaVersion: 1,
+  schemaVersion: 2,
   revision: 4,
   issuedAt: "2026-11-25T00:00:00.000Z",
   expiresAt: "2026-12-01T00:00:00.000Z",
@@ -241,6 +241,7 @@ const TRUST_REGISTRY = Object.freeze({
     Object.freeze({
       keyId: "reviewer-key-one",
       reviewerId: "reviewer-one",
+      independenceDomain: "curated-primary",
       algorithm: "Ed25519" as const,
       publicKeyHex: "b".repeat(64),
       status: "active" as const,
@@ -252,6 +253,7 @@ const TRUST_REGISTRY = Object.freeze({
     Object.freeze({
       keyId: "reviewer-key-two",
       reviewerId: "reviewer-two",
+      independenceDomain: "curated-independent",
       algorithm: "Ed25519" as const,
       publicKeyHex: "c".repeat(64),
       status: "active" as const,
@@ -569,6 +571,29 @@ describe("Hoid curated reading path approval quorum", () => {
       registryRevision: 4,
       reviewerIds: ["reviewer-one", "reviewer-two"],
       keyIds: ["reviewer-key-one", "reviewer-key-two"],
+      independentReviewerCount: 2,
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
+  });
+
+  it("blocks approvals from reviewers who share one root-authenticated independence domain", async () => {
+    const input = approvalInput();
+    const sharedDomainRegistry = Object.freeze({
+      ...TRUST_REGISTRY,
+      keys: Object.freeze(TRUST_REGISTRY.keys.map(key => Object.freeze({
+        ...key,
+        independenceDomain: "curated-shared",
+      }))),
+    });
+    const result = await verifyHoidCuratedReadingPathCatalogueApproval({
+      ...input,
+      registry: sharedDomainRegistry,
+    });
+    expect(result).toMatchObject({
+      status: "blocked",
+      reason: "independent-reviewer-quorum-not-reached",
+      independentReviewerCount: 1,
       promotionAllowed: false,
       productionWritePerformed: false,
     });
@@ -616,6 +641,7 @@ describe("Hoid curated reading path approval quorum", () => {
     expect(result).toMatchObject({
       status: "rejected",
       reviewerIds: ["reviewer-one", "reviewer-two"],
+      independentReviewerCount: 0,
       promotionAllowed: false,
       productionWritePerformed: false,
     });

@@ -16,11 +16,12 @@ Run 434 consolida la identidad de revisores en una única autoridad: el registro
 
 ## Aplicación del quórum
 
-Las tres rutas que consumen firmas de revisores aplican la misma semántica:
+Las cuatro rutas que consumen firmas de revisores aplican la misma semántica:
 
 1. `editorialReviewBundleQuorum.ts`: dos aprobaciones deben proceder de dos dominios.
 2. `signedEditorialBundlePromotionAuthority.ts`: el número de dominios distintos debe alcanzar `request.minimumApprovals` antes de consultar GitHub o el progreso de promoción.
 3. `epistemicEvidenceBalanceReviewSignatures.ts`: las dos revisiones autenticadas deben pertenecer a dos dominios.
+4. `curatedReadingPathCatalogue.ts`: las aprobaciones de rutas de lectura deben alcanzar dos dominios antes de recomendar itinerarios firmados.
 
 La verificación de una firma solo prueba autenticidad de clave. El quórum de dominios añade la condición de independencia. Una firma válida de un revisor que comparte dominio con otro no aumenta el quórum.
 

@@ -20,7 +20,10 @@ import { createHoidUnitProgressCursor } from "./unitProgressCursor";
 import { createHoidNobleEd25519VerificationPort } from "./nobleEd25519VerificationAdapter";
 import { HoidUnitProgressCoordinator } from "./unitProgressCoordinator";
 import { emptyHoidUnitProgressSnapshot, type HoidUnitProgressSnapshot, type HoidUnitProgressStore } from "./unitProgressLedger";
-import type { HoidExactEvidenceAnswer } from "./exactUnitEvidenceRuntime";
+import type {
+  HoidExactEvidenceAnswer,
+  HoidExactClaimSelectionRequest,
+} from "./exactUnitEvidenceRuntime";
 
 const repository = "Bhoa12/atlas-cosmere";
 const now = "2026-11-24T19:00:00.000Z";
@@ -239,6 +242,48 @@ async function prepare(harness: ReturnType<typeof createHostHarness>) {
 }
 
 describe("Hoid trusted exact-unit answer host", () => {
+  it("supports a deterministic host-local selector without using the configured provider selector", async () => {
+    const harness = createHostHarness();
+    let localSelectorCalled = false;
+    const localSelector = {
+      async selectClaims(request: HoidExactClaimSelectionRequest) {
+        localSelectorCalled = true;
+        if (request.intent !== "explain" || request.candidates[0]?.id !== core.id ||
+          request.selectionBudget.maxClaims < 1) return null;
+        return Object.freeze({
+          schemaVersion: request.schemaVersion,
+          requestFingerprint: request.requestFingerprint,
+          claimIds: Object.freeze([core.id]),
+        });
+      },
+    };
+    const result = await harness.host.prepareWithSelector(
+      { question: "Explica Entidad Alfa", intent: "explain", depth: "brief" },
+      localSelector,
+    );
+    expect(result.status).toBe("prepared");
+    expect(localSelectorCalled).toBe(true);
+    expect(harness.selectionRequests).toHaveLength(0);
+    if (result.status !== "prepared") return;
+    const { sink, state } = createSink();
+    expect((await harness.host.present(result.prepared, sink)).status).toBe("presented");
+    expect(state.answer?.claimIds).toEqual([core.id]);
+  });
+
+  it("rejects a selector exposed through an accessor", async () => {
+    const harness = createHostHarness();
+    const hostile = Object.defineProperty({}, "selectClaims", {
+      enumerable: true,
+      get: () => () => null,
+    });
+    const result = await harness.host.prepareWithSelector(
+      { question: "Explica Entidad Alfa", intent: "explain", depth: "brief" },
+      hostile,
+    );
+    expect(result).toEqual({ status: "blocked", reason: "invalid-host" });
+  });
+
+
   it("keeps answer text out of the prepared token and presents only after trust/progress revalidation", async () => {
     const harness = createHostHarness();
     const prepared = await prepare(harness);

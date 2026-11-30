@@ -3,6 +3,7 @@ import { sha256Hex } from "./sha256";
 import {
   validateHoidNarrativeGraphPackageCoverage,
   validateHoidNarrativeGraphPromotionEnvelope,
+  isHoidTrustedNarrativeKnowledgeGraphPreview,
 } from "./trustedNarrativeKnowledgeGraphPreview";
 
 const SHA_A = "a".repeat(64);
@@ -154,6 +155,18 @@ function readyPromotionResult() {
 }
 
 describe("Hoid trusted narrative graph preview gate", () => {
+  it("rejects a structurally forged review preview", () => {
+    expect(isHoidTrustedNarrativeKnowledgeGraphPreview(Object.freeze({
+      status: "review-authorized-preview",
+      projection: Object.freeze({}),
+      envelope: Object.freeze({}),
+      productionActivation: "not-activated",
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    }))).toBe(false);
+  });
+
+
   it("binds an exact-unit claim to the reviewed draft identity and text", () => {
     expect(validateHoidNarrativeGraphPackageCoverage(
       Object.freeze([signedPackage()]),

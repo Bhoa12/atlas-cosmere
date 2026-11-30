@@ -574,7 +574,31 @@ export class HoidTrustedExactUnitAnswerHost {
   }
 
   async prepare(request: unknown, options: HoidExactRuntimeCallOptions = {}): Promise<HoidTrustedAnswerPrepareResult> {
-    const trusted = await this.loadTrustedRuntime(this.config.selector);
+    return this.prepareUsingSelector(request, this.config.selector, options);
+  }
+
+  /**
+   * Prepare an answer with a host-local selector. The selector can choose only
+   * candidate claim IDs supplied by the signed runtime; exact-unit evidence,
+   * trust, progress and spoiler dependencies are still revalidated normally.
+   */
+  async prepareWithSelector(
+    request: unknown,
+    selectorInput: unknown,
+    options: HoidExactRuntimeCallOptions = {},
+  ): Promise<HoidTrustedAnswerPrepareResult> {
+    if (!callableMethod(selectorInput, "selectClaims")) {
+      return Object.freeze({ status: "blocked", reason: "invalid-host" });
+    }
+    return this.prepareUsingSelector(request, selectorInput as HoidExactClaimSelector, options);
+  }
+
+  private async prepareUsingSelector(
+    request: unknown,
+    selector: HoidExactClaimSelector | null,
+    options: HoidExactRuntimeCallOptions,
+  ): Promise<HoidTrustedAnswerPrepareResult> {
+    const trusted = await this.loadTrustedRuntime(selector);
     if (trusted.status !== "ready") return Object.freeze({ status: "blocked", reason: trusted.reason });
     const result = await trusted.value.runtime.answer(request, options);
     if (result.status !== "ready") {

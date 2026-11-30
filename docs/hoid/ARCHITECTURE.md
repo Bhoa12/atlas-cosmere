@@ -72,3 +72,12 @@ Las recomendaciones deben usar el mismo contexto autorizado que las explicacione
 La implementación actual separa dos casos: reanudar una unidad ya abierta desde el cursor duradero de Atlas y recomendar otra obra únicamente mediante rutas curadas firmadas, con evidencias exact-unit y progreso revalidado. Las preferencias locales solo ordenan o limitan rutas ya autorizadas. La descripción de ese flujo, sus límites de producción y las suites de regresión está en [ADAPTIVE_RECOMMENDATION_ARCHITECTURE.md](./ADAPTIVE_RECOMMENDATION_ARCHITECTURE.md).
 
 El índice narrativo bipartito basado en claims exact-unit firmados se describe en [NARRATIVE_KNOWLEDGE_GRAPH.md](./NARRATIVE_KNOWLEDGE_GRAPH.md). Las consultas dirigidas, sus límites y su condición de staging están en [NARRATIVE_GRAPH_QUERY.md](./NARRATIVE_GRAPH_QUERY.md). La proyección oculta claims hasta que todas sus evidencias superan origen, primera aparición segura y unlock; los alias del proveedor se resuelven internamente y cualquier selección vuelve a pasar por el runtime exact-unit antes de presentarse.
+
+
+## Puente de explicación desde el grafo revisado
+
+Run 449 añade `trustedNarrativeGraphAnswerBridge.ts`, una composición de revisión que solo acepta previews emitidos por el gate de quorum completo. El contexto enviado al proveedor se reduce a los nodos y aristas de los caminos visibles de la consulta; no incluye el resto del grafo ni IDs reales, localizadores, hashes o metadatos de confianza.
+
+El proveedor solo puede devolver un índice de camino. El host resuelve los alias internamente y usa `HoidTrustedExactUnitAnswerHost.prepareWithSelector()` para seleccionar exactamente las afirmaciones de ese camino. El runtime vuelve a validar firmas, candidatos, profundidad, progreso, fuentes, primera aparición segura y dependencias de spoilers. Antes de mostrar nada, un sink exclusivo de revisión comprueba que el texto, el orden y las categorías de las afirmaciones coincidan exactamente con el camino revisado.
+
+Este puente no genera prosa libre, no modifica progreso y no activa conocimiento de producción. Su salida se dirige a un sink de revisión explícito; no debe conectarse a la pantalla de lectura de producción. Véase [TRUSTED_GRAPH_ANSWER_BRIDGE.md](./TRUSTED_GRAPH_ANSWER_BRIDGE.md).

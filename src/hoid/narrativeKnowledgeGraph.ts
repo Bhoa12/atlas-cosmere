@@ -513,10 +513,12 @@ export async function createHoidNarrativeKnowledgeGraphProjection(
     });
   }
 
+  const canonicalVisiblePackages = [...visiblePackages].sort((left, right) =>
+    left.claim.id.localeCompare(right.claim.id));
   const projection = createProjection(
     validatedAfter.snapshot,
     verification.registryRevision,
-    visiblePackages,
+    canonicalVisiblePackages,
   );
   return Object.freeze({
     status: "ready",

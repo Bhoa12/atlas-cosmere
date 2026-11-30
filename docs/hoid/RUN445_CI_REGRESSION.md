@@ -2,7 +2,7 @@
 
 ## Hallazgo en Run 444
 
-La validación del HEAD `6cb8e7c39790d19a10b1677c6be1638cacd70b34` completó 28 workflows con éxito, mantuvo 5 en ejecución y detectó 2 fallos. Ambos fallos ejecutaban la misma suite `cosmereNavigationAudit.test.ts`.
+La validación del HEAD `6cb8e7c39790d19a10b1677c6be1638cacd70b34` terminó con 31 workflows satisfactorios y 4 fallidos. Los cuatro fallos ejecutaban la misma suite `cosmereNavigationAudit.test.ts` dentro de cuatro workflows distintos.
 
 La aserción de `getVerifiedChapterDocumentCount("twok")` todavía esperaba 25, mientras que la allowlist y la auditoría de fuentes ya registraban 26 documentos inspeccionados para `twok` tras incorporar el capítulo 26.
 
@@ -25,7 +25,7 @@ No fue un fallo de integridad del capítulo ni un cambio de huellas. Fue una exp
 
 ## Validación
 
-El cambio debe validarse en el HEAD de Run 445. Los dos workflows fallidos de Run 444 son evidencia histórica y no se reescriben; la nueva rama corrige la causa y debe ejecutar sus propias comprobaciones.
+El cambio debe validarse en el HEAD de Run 445. Los cuatro workflows fallidos de Run 444 son evidencia histórica y no se reescriben; la nueva rama corrige la causa y debe ejecutar sus propias comprobaciones.
 
 ## Aislamiento
 

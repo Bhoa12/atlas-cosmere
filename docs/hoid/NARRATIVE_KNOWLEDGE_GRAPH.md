@@ -52,6 +52,7 @@ La vista del grafo no debe convertirse directamente en una respuesta visible ni 
 - `blocked/signature-verification-failed`: no se acepta ningún paquete.
 - `blocked/progress-unavailable` o `invalid-progress`: no se crea el grafo.
 - `blocked/conflicting-evidence-identity`: una identidad reutilizada tiene contenido o política diferente.
+- `blocked/internal-error`: una dependencia lanza una excepción; no se devuelve una proyección parcial.
 
 No hay fallback a números de capítulo, progreso no autenticado, evidencia sin firma ni aprobación implícita.
 

@@ -93,6 +93,7 @@ describe("Hoid provider-neutral editorial review protocol", () => {
       options,
     );
     expect(result).toMatchObject({ status: "pending", reason: "quorum-not-reached", approvalCount: 1 });
+    expect(port.consumeBatch).not.toHaveBeenCalled();
   });
 
   it("requires two distinct principals from two independent domains", async () => {
@@ -132,6 +133,7 @@ describe("Hoid provider-neutral editorial review protocol", () => {
       approvalCount: 2,
       independentReviewerCount: 1,
     });
+    expect(port.consumeBatch).not.toHaveBeenCalled();
   });
 
   it("treats a verified rejection as a veto", async () => {
@@ -146,6 +148,7 @@ describe("Hoid provider-neutral editorial review protocol", () => {
       options,
     );
     expect(result).toMatchObject({ status: "rejected", reason: "reviewer-rejected" });
+    expect(port.consumeBatch).toHaveBeenCalledTimes(1);
   });
 
   it("binds every attestation to the exact summary digest", async () => {
@@ -305,12 +308,35 @@ describe("Hoid provider-neutral editorial review protocol", () => {
     ]);
   });
 
+  it("keeps a pending first review available until an independent reviewer completes the quorum", async () => {
+    const port = trustPort({
+      "key-one": reviewer("reviewer:one", "editorial:alpha"),
+      "key-two": reviewer("reviewer:two", "editorial:beta"),
+    });
+    const first = attestation("review.incremental.one", "key-one");
+    const pending = await evaluateHoidEditorialReviewQuorum(draft, [first], port, options);
+    expect(pending.status).toBe("pending");
+    expect(port.consumeBatch).not.toHaveBeenCalled();
+
+    const completed = await evaluateHoidEditorialReviewQuorum(
+      draft,
+      [first, attestation("review.incremental.two", "key-two")],
+      port,
+      options,
+    );
+    expect(completed.status).toBe("approved-for-editorial-promotion");
+    expect(port.consumeBatch).toHaveBeenCalledTimes(1);
+  });
+
   it("rejects an attestation already consumed by an earlier evaluation", async () => {
-    const port = trustPort({ "key-one": reviewer("reviewer:one", "editorial:alpha") });
+    const port = trustPort({
+      "key-one": reviewer("reviewer:one", "editorial:alpha"),
+      "key-two": reviewer("reviewer:two", "editorial:beta"),
+    });
     port.consumeBatch = vi.fn(async () => false);
     const result = await evaluateHoidEditorialReviewQuorum(
       draft,
-      [attestation("review.replayed", "key-one")],
+      [attestation("review.replayed.one", "key-one"), attestation("review.replayed.two", "key-two")],
       port,
       options,
     );
@@ -331,11 +357,14 @@ describe("Hoid provider-neutral editorial review protocol", () => {
   });
 
   it("abstains when atomic replay-ledger storage fails", async () => {
-    const port = trustPort({ "key-one": reviewer("reviewer:one", "editorial:alpha") });
+    const port = trustPort({
+      "key-one": reviewer("reviewer:one", "editorial:alpha"),
+      "key-two": reviewer("reviewer:two", "editorial:beta"),
+    });
     port.consumeBatch = vi.fn(async () => { throw new Error("storage offline"); });
     const result = await evaluateHoidEditorialReviewQuorum(
       draft,
-      [attestation("review.storage-failure", "key-one")],
+      [attestation("review.storage-failure.one", "key-one"), attestation("review.storage-failure.two", "key-two")],
       port,
       options,
     );

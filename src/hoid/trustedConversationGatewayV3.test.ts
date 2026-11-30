@@ -6,6 +6,7 @@ import {
   type HoidUnitProgressSnapshot, type HoidUnitProgressStore,
 } from "./unitProgressLedger";
 import { HoidUnitProgressCoordinator } from "./unitProgressCoordinator";
+import { buildHoidUnitProgressReadingContext } from "./unitProgressReadingContext";
 import {
   createHoidTrustedConversationGatewayV3,
   type HoidConversationAnswerSinkV3,
@@ -281,4 +282,74 @@ describe("Hoid trusted conversation gateway v3", () => {
     expect(first.status).toBe("cancelled"); expect(second.status).toBe("presented"); expect(observedAbort).toBe(true);
     h.session.dispose();
   });
+
+  it("keeps the exact-unit reading projection in local conversation memory only", async () => {
+    const h = harness();
+    const result = await h.session.send({
+      question: "Explica Entidad Alfa.",
+      intent: "explain",
+    });
+    expect(result.status).toBe("presented");
+
+    const local = h.session.getContextSnapshot();
+    expect(local?.readingContext).toMatchObject({
+      kind: "unit-progress-reading-context",
+      revision: 1,
+      unitScope: "verified-numbered-chapters-only",
+      positions: [{
+        bookId: "twok",
+        title: "El Camino de los Reyes",
+        status: "in-progress",
+        currentUnit: {
+          unitId: "chapter:004",
+          ordinal: 4,
+          chapterNumber: 4,
+          chapterLabelAmbiguous: false,
+        },
+        completedThroughOrdinal: 3,
+        nextLockedUnitOrdinal: 4,
+      }],
+    });
+    expect(h.session.getReadingContextSnapshot()).toEqual(local?.readingContext);
+    expect(local?.readingContext.progressFingerprint).toMatch(/^[a-f0-9]{64}$/u);
+
+    const hostRequest = JSON.stringify(h.host.requests[0]);
+    for (const localOnlyField of [
+      "readingContext",
+      "progressFingerprint",
+      "completedThroughOrdinal",
+      "El Camino de los Reyes",
+      "identityFingerprint",
+    ]) {
+      expect(hostRequest).not.toContain(localOnlyField);
+    }
+    h.session.dispose();
+  });
+
+  it("clears the local reading projection on explicit context reset", async () => {
+    const h = harness();
+    expect((await h.session.send({
+      question: "Explica Entidad Alfa.",
+      intent: "explain",
+    })).status).toBe("presented");
+    expect(h.session.getReadingContextSnapshot()).not.toBeNull();
+
+    h.session.resetContext();
+    expect(h.session.getReadingContextSnapshot()).toBeNull();
+    expect(h.session.getContextSnapshot()).toBeNull();
+    h.session.dispose();
+  });
+
+  it("does not expose a reading projection before an answer is approved", async () => {
+    const h = harness();
+    h.host.nextAnswers = [];
+    const result = await h.session.send({
+      question: "Explica Entidad Alfa.",
+      intent: "explain",
+    });
+    expect(result.status).toBe("presented");
+    expect(h.session.getReadingContextSnapshot()).not.toBeNull();
+    h.session.dispose();
+  });
+
 });

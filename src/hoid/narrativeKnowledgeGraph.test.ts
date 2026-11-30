@@ -198,7 +198,7 @@ function signedRelationshipPackage(options: Readonly<{
     text: "Relación editorial sintética entre dos entidades de prueba.",
     intent: "explain" as const,
     evidenceIds: Object.freeze([options.sourceEvidenceId, options.targetEvidenceId]),
-    entityIds: Object.freeze([options.targetEvidenceId]),
+    entityIds: Object.freeze([options.sourceEvidenceId, options.targetEvidenceId]),
     assertionKind: "relationship" as const,
   });
   const attestation = createHoidExactApprovedClaimAttestation(

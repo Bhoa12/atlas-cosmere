@@ -16,7 +16,7 @@ describe("Hoid metadata-only source ingestion plan", () => {
     expect(plan.authorizationEffect).toBe("none");
   });
 
-  it("continues the two incomplete inspected works at the first missing chapter", () => {
+  it("continues every incomplete inspected work at its first missing chapter", () => {
     const plan = getHoidSourceIngestionPlan();
     const continuation = plan.tasks.filter(task => task.priority === "continue-inspected-work");
 

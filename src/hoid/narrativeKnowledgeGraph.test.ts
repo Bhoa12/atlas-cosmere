@@ -262,6 +262,22 @@ describe("Hoid exact-unit narrative knowledge graph", () => {
     expect(serialized).not.toContain("sourceDocumentSha256");
   });
 
+  it("produces the same provider view when signed packages arrive in a different order", async () => {
+    const first = signedPackage({ claimId: "claim.graph-a", evidenceId: "evidence.graph-a" });
+    const second = signedPackage({ claimId: "claim.graph-b", evidenceId: "evidence.graph-b" });
+    const snapshot = progress([{ bookId: "twok", cursor: cursor("twok", 4), order: 0 }]);
+    const forward = await createHoidNarrativeKnowledgeGraphProjection(buildInput([first, second], snapshot));
+    const reverse = await createHoidNarrativeKnowledgeGraphProjection(buildInput([second, first], snapshot));
+
+    expect(forward.status).toBe("ready");
+    expect(reverse.status).toBe("ready");
+    if (forward.status !== "ready" || reverse.status !== "ready") return;
+    expect(forward.projection.fingerprint).toBe(reverse.projection.fingerprint);
+    expect(JSON.stringify(forward.projection.toProviderView())).toBe(
+      JSON.stringify(reverse.projection.toProviderView()),
+    );
+  });
+
   it("withholds a claim until its exact unlock unit has been completed", async () => {
     const source = signedPackage({ claimId: "claim.graph-locked", evidenceId: "evidence.graph-locked" });
     const input = buildInput(

@@ -23,7 +23,7 @@ function attestation(
   overrides: Record<string, unknown> = {},
 ) {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     policyId: HOID_EDITORIAL_REVIEW_POLICY_ID,
     attestationId: id,
     reviewRoundId: options.reviewRoundId,

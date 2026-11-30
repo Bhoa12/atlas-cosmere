@@ -128,7 +128,7 @@ describe("Hoid editorial draft staging", () => {
     expect(getHoidEditorialRegistryStatus()).toBe("empty");
   });
 
-  it("stages independently sourced chapter-one through chapter-twenty-two drafts for the accessible EPUBs", () => {
+  it("stages the complete independently sourced chapter-summary set for the accessible EPUBs", () => {
     expect(HOID_EDITORIAL_DRAFTS.map(draft => draft.id)).toEqual([
       "twok.chapter-001.cenn-battle",
       "edgedancer.chapter-001.lift-departure",
@@ -480,7 +480,7 @@ describe("Hoid editorial draft staging", () => {
 
   it("keeps the chapter-eleven summaries unavailable until chapter twelve is completed", () => {
     const chapterElevenDrafts = HOID_EDITORIAL_DRAFTS.filter(draft => draft.evidenceSource.chapter === 11);
-    expect(chapterElevenDrafts).toHaveLength(4);
+    expect(chapterElevenDrafts).toHaveLength(7);
     for (const draft of chapterElevenDrafts) {
       expect(draft.evidenceUnlock).toEqual({ bookId: draft.evidenceSource.bookId, chapter: draft.evidenceSource.chapter });
       expect(draft.review.status).toBe("pending-review");

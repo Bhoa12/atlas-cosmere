@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { getHoidSourceCoverageReport } from "./sourceCoverage";
 import { getVerifiedChapterDocumentNumbers } from "./verifiedChapterDocuments";
 
@@ -145,10 +144,7 @@ describe("Hoid metadata-only source coverage", () => {
   });
   it("keeps every human-readable coverage row synchronized with the metadata report", () => {
     const report = getHoidSourceCoverageReport();
-    const document = readFileSync(
-      fileURLToPath(new URL("../../docs/hoid/SOURCE_COVERAGE_AUDIT.md", import.meta.url)),
-      "utf8",
-    );
+    const document = readFileSync("docs/hoid/SOURCE_COVERAGE_AUDIT.md", "utf8");
     const lines = document.split(/\r?\n/u);
 
     const metric = (label: string): number => {

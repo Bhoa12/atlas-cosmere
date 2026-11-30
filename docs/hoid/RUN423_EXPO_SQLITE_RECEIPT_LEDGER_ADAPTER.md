@@ -2,7 +2,7 @@
 
 ## Objective
 
-Run 422 defined the provider-neutral append-only receipt ledger and the separate anti-rollback anchor contract. Run 423 supplies a native Expo SQLite implementation for the local ledger store without moving SQLite into the domain layer.
+Run 422 defined the provider-neutral append-only receipt ledger and the separate anti-rollback anchor contract. Run 423 supplies a native Expo SQLite implementation for the local ledger store without moving SQLite into the domain layer. A process-wide factory reuses the existing host-owned Hoid database connection.
 
 ## Adapter
 
@@ -27,9 +27,9 @@ The metadata head is updated before the row insert inside the same transaction. 
 
 ## Platform constraints
 
-Expo documents **withExclusiveTransactionAsync()** as a native transaction API and notes that it is not supported on web. This adapter is therefore intended for the app's Android/iOS runtime. A web build must use a separate store implementation with an appropriate serialized transaction strategy; this adapter must not silently fall back to a weaker transaction.
+Expo documents **withExclusiveTransactionAsync()** as a native transaction API and notes that it is not supported on web. The existing Hoid database provider already rejects web and shares one process-wide connection. This adapter is therefore intended for the app's Android/iOS runtime. A web build must use a separate store implementation with an appropriate serialized transaction strategy; this adapter must not silently fall back to a weaker transaction.
 
-The adapter expects the application to provide its existing database connection. Database lifecycle, opening, closing, WAL policy and application-level migrations remain owned by the composition root.
+The adapter expects the application to provide its existing database connection. The composition factory obtains the same shared connection used by progress, preferences and recovery; it does not open a second database. Database lifecycle, opening, closing, WAL policy and application-level migrations remain owned by the existing database provider.
 
 ## Security boundary
 

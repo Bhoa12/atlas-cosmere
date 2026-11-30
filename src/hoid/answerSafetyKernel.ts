@@ -59,6 +59,22 @@ export type HoidEvidenceTrustPort = Readonly<{
 
 export type HoidAuthorizedEvidence = HoidEvidenceRecord;
 
+/**
+ * Minimal provider egress projection. Trust metadata, source locations, unlock
+ * thresholds and progress state remain inside the application boundary.
+ */
+export type HoidProviderEvidence = Readonly<{
+  id: string;
+  contentKind: HoidEvidenceRecord["contentKind"];
+  text: string;
+}>;
+
+/** The independent verifier needs claim text and evidence text, not trust metadata. */
+export type HoidVerificationEvidence = Readonly<{
+  id: string;
+  text: string;
+}>;
+
 export type HoidGeneratedClaim = Readonly<{
   id: string;
   intent: HoidAnswerIntent;
@@ -74,25 +90,24 @@ export type HoidGenerationPort = Readonly<{
   generate(input: Readonly<{
     query: string;
     intent: HoidAnswerIntent;
-    progressRevision: string;
-    evidence: readonly HoidAuthorizedEvidence[];
+    evidence: readonly HoidProviderEvidence[];
   }>): Promise<unknown>;
 }>;
 
 export type HoidClaimVerificationPort = Readonly<{
   /**
-   * Verify semantic support, not just citation existence. The verifier must
-   * not retrieve additional sources or widen the supplied evidence set.
+   * Verify semantic support, not just citation existence. The verifier receives
+   * only claim/evidence text and IDs; it must not retrieve more sources or widen
+   * the supplied evidence set.
    */
   verifyClaims(input: Readonly<{
     intent: HoidAnswerIntent;
-    progressRevision: string;
     claims: readonly Readonly<{
       id: string;
       text: string;
       evidenceIds: readonly string[];
     }>[];
-    evidence: readonly HoidAuthorizedEvidence[];
+    evidence: readonly HoidVerificationEvidence[];
   }>): Promise<unknown>;
 }>;
 
@@ -523,11 +538,15 @@ export async function runHoidAnswerSafetyKernel(
 
   let generated: unknown;
   try {
+    const providerEvidence = Object.freeze(allowedEvidence.map(item => Object.freeze({
+      id: item.id,
+      contentKind: item.contentKind,
+      text: item.text,
+    })));
     generated = await dependencies.generator.generate(Object.freeze({
       query: canonicalRequest.query.trim(),
       intent: canonicalRequest.intent,
-      progressRevision: initialProgress.revision,
-      evidence: allowedEvidence,
+      evidence: providerEvidence,
     }));
   } catch {
     return Object.freeze({ status: "provider-failed" });
@@ -546,15 +565,18 @@ export async function runHoidAnswerSafetyKernel(
 
   let verdicts: unknown;
   try {
+    const verificationEvidence = Object.freeze(allowedEvidence.map(item => Object.freeze({
+      id: item.id,
+      text: item.text,
+    })));
     verdicts = await dependencies.claimVerifier.verifyClaims(Object.freeze({
       intent: canonicalRequest.intent,
-      progressRevision: initialProgress.revision,
       claims: Object.freeze(claims.map(claim => Object.freeze({
         id: claim.id,
         text: claim.text,
         evidenceIds: evidenceByClaim.get(claim.id) ?? Object.freeze([]),
       }))),
-      evidence: allowedEvidence,
+      evidence: verificationEvidence,
     }));
   } catch {
     return Object.freeze({ status: "verification-unavailable" });

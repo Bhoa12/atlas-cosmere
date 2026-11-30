@@ -68,3 +68,5 @@ El runtime canónico ordena los IDs de claims de forma determinista. El sink com
 
 
 El puente también conserva en estado privado el conjunto exacto de evidencias de cada claim. El sink compara los IDs de evidencia y las citas de cada segmento con el conjunto que sustentó la proyección revisada; un bundle posterior con el mismo texto pero distinta procedencia no se acepta como si fuera el mismo camino.
+
+El control de identidad incluye también el conjunto de entidades referenciadas por los claims. Así, una afirmación que conserve texto y evidencias pero cambie sus extremos narrativos no puede reutilizarse como si describiera el mismo camino.

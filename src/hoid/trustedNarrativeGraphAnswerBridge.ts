@@ -126,6 +126,7 @@ type ExpectedClaimBase = Readonly<{
 type ExpectedClaim = ExpectedClaimBase & Readonly<{
   claimId: string;
   evidenceIds: readonly string[];
+  entityIds: readonly string[];
 }>;
 
 type PrivateSessionState = Readonly<{
@@ -394,11 +395,15 @@ function answerMatchesExpectedPath(
   if (answer.text !== canonicalExpected.map(claim => claim.text).join("\n\n")) return false;
 
   const expectedEvidenceIds = [...new Set(expected.flatMap(claim => claim.evidenceIds))].sort();
+  const expectedEntityIds = [...new Set(expected.flatMap(claim => claim.entityIds))].sort();
   const answerEvidenceIds = denseArray(answer.evidenceIds, 16, 1);
+  const answerEntityIds = denseArray(answer.entityIds, 16, 0);
   const answerSources = denseArray(answer.sources, 16, 1);
-  if (!answerEvidenceIds || !answerSources ||
+  if (!answerEvidenceIds || !answerEntityIds || !answerSources ||
     answerEvidenceIds.some((id, index) => id !== expectedEvidenceIds[index]) ||
     answerEvidenceIds.length !== expectedEvidenceIds.length ||
+    answerEntityIds.some((id, index) => id !== expectedEntityIds[index]) ||
+    answerEntityIds.length !== expectedEntityIds.length ||
     answerSources.length !== expectedEvidenceIds.length) return false;
   const globalSourceIds = answerSources.map(source => {
     const record = exactRecord(source, ["evidenceId", "source", "firstSafeAppearance", "unlock"]);
@@ -594,6 +599,7 @@ export async function createHoidTrustedNarrativeGraphAnswerSession(
           ...baseClaims[claimIndex],
           claimId: claimResolution.ids[claimIndex],
           evidenceIds: evidenceClaim.evidenceIds,
+          entityIds: evidenceClaim.entityIds,
         }));
       }
       expectedClaimsByPath.push(resolved);

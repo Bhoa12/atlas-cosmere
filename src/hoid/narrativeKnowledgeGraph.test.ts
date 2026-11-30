@@ -327,6 +327,7 @@ describe("Hoid exact-unit narrative knowledge graph", () => {
       claims: [{
         claimId: "claim.graph-alpha",
         evidenceIds: ["evidence.graph-alpha"],
+        entityIds: ["evidence.graph-alpha"],
       }],
     });
     expect(result.projection.resolveSelectedClaimEvidence(["c99"])).toEqual({

@@ -168,7 +168,7 @@ export type HoidNarrativeGraphAliasResolution =
 export type HoidNarrativeGraphClaimEvidenceResolution =
   | Readonly<{
       status: "resolved";
-      claims: readonly Readonly<{ claimId: string; evidenceIds: readonly string[] }>[];
+      claims: readonly Readonly<{ claimId: string; evidenceIds: readonly string[]; entityIds: readonly string[] }>[];
     }>
   | Readonly<{ status: "invalid"; reason: "invalid-selection" | "unknown-alias" }>;
 
@@ -228,6 +228,7 @@ type ProjectionPrivateState = Readonly<{
   providerView: HoidNarrativeKnowledgeGraphProviderView;
   claimIdsByAlias: ReadonlyMap<string, string>;
   claimEvidenceIdsByAlias: ReadonlyMap<string, readonly string[]>;
+  claimEntityIdsByAlias: ReadonlyMap<string, readonly string[]>;
 }>;
 
 function createProjection(
@@ -256,12 +257,16 @@ function createProjection(
     evidenceAliasById.set(id, alias);
   });
   const claimEvidenceIdsByAlias = new Map<string, readonly string[]>();
+  const claimEntityIdsByAlias = new Map<string, readonly string[]>();
   claimIds.forEach((id, index) => {
     const alias = "c" + String(index);
     claimIdsByAlias.set(alias, id);
     claimAliasById.set(id, alias);
     const claim = claimById.get(id);
-    if (claim) claimEvidenceIdsByAlias.set(alias, Object.freeze([...claim.evidenceIds].sort()));
+    if (claim) {
+      claimEvidenceIdsByAlias.set(alias, Object.freeze([...claim.evidenceIds].sort()));
+      claimEntityIdsByAlias.set(alias, Object.freeze([...(claim.entityIds ?? [])].sort()));
+    }
   });
 
   const nodes: HoidNarrativeGraphNode[] = [];
@@ -338,6 +343,7 @@ function createProjection(
     providerView,
     claimIdsByAlias,
     claimEvidenceIdsByAlias,
+    claimEntityIdsByAlias,
   });
 
   const projection: HoidNarrativeKnowledgeGraphProjection = Object.freeze({
@@ -362,12 +368,13 @@ function createProjection(
     resolveSelectedClaimEvidence: (input: unknown): HoidNarrativeGraphClaimEvidenceResolution => {
       const aliases = canonicalAliasSelection(input);
       if (!aliases) return Object.freeze({ status: "invalid", reason: "invalid-selection" });
-      const claims: Readonly<{ claimId: string; evidenceIds: readonly string[] }>[] = [];
+      const claims: Readonly<{ claimId: string; evidenceIds: readonly string[]; entityIds: readonly string[] }>[] = [];
       for (const alias of aliases) {
         const claimId = privateState.claimIdsByAlias.get(alias);
         const evidenceIds = privateState.claimEvidenceIdsByAlias.get(alias);
-        if (!claimId || !evidenceIds) return Object.freeze({ status: "invalid", reason: "unknown-alias" });
-        claims.push(Object.freeze({ claimId, evidenceIds }));
+        const entityIds = privateState.claimEntityIdsByAlias.get(alias);
+        if (!claimId || !evidenceIds || !entityIds) return Object.freeze({ status: "invalid", reason: "unknown-alias" });
+        claims.push(Object.freeze({ claimId, evidenceIds, entityIds }));
       }
       return Object.freeze({ status: "resolved", claims: Object.freeze(claims) });
     },

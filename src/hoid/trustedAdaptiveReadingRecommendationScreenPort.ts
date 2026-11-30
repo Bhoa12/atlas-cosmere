@@ -1,5 +1,6 @@
 import {
   buildHoidAdaptiveReadingRecommendations,
+  type HoidAdaptiveCuratedPathState,
   type HoidAdaptiveNextWorkRecommendation,
   type HoidAdaptiveResumeRecommendation,
 } from "./adaptiveReadingRecommendations";
@@ -35,6 +36,7 @@ export type HoidAdaptiveReadingRecommendationCrossWorkStatus =
         | "invalid-validation-context"
         | "plan-revalidation-failed"
         | "unsafe-display-data"
+        | "source-withheld"
         | "invalid-projection"
         | "stale-progress"
         | "invalid-preferences";
@@ -180,14 +182,18 @@ function routeResult(value: unknown): HoidTrustedCuratedPathRecommendationScreen
 function crossWorkStatus(
   portConfigured: boolean,
   route: HoidTrustedCuratedPathRecommendationScreenResult | null,
-  composerStatus: unknown,
+  composerPath: HoidAdaptiveCuratedPathState,
 ): HoidAdaptiveReadingRecommendationCrossWorkStatus {
   if (!portConfigured) return Object.freeze({ status: "not-configured" });
   if (!route || route.status === "withheld") {
-    const reason = route?.status === "withheld" ? route.reason : "invalid-projection";
+    const routeReason = route?.status === "withheld" ? route.reason : "invalid-projection";
+    const reason = routeReason === "invalid-input" ? "invalid-projection" : routeReason;
     return Object.freeze({ status: "withheld", reason });
   }
-  if (composerStatus === "ready") return Object.freeze({ status: "ready" });
+  if (composerPath.status === "ready") return Object.freeze({ status: "ready" });
+  if (composerPath.status === "withheld") {
+    return Object.freeze({ status: "withheld", reason: composerPath.reason });
+  }
   return Object.freeze({ status: "withheld", reason: "invalid-projection" });
 }
 
@@ -351,7 +357,7 @@ export function createHoidTrustedAdaptiveReadingRecommendationScreenPort(
       const pathStatus = crossWorkStatus(
         config.curatedPathPort !== undefined,
         route,
-        composed.curatedPath.status,
+        composed.curatedPath,
       );
       const display = registerDisplay(Object.freeze({
         schemaVersion: 1,

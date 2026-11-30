@@ -20,6 +20,12 @@ change a reader's progress, define cross-work prerequisites or authorize spoiler
 - \`HoidClaimVerificationPort\` checks semantic support without retrieving more
   evidence or widening the supplied set.
 
+The evidence-trust adapter is an internal authority, not a model/provider.
+It must authenticate the complete unlock policy as well as the summary and
+source binding. In particular, it must reject a candidate whose
+`unlockRequirements` list has been removed, shortened, reordered outside the
+canonical representation, or replaced after editorial approval.
+
 Evidence is accepted only when:
 - its work ID exists in the canonical bibliography;
 - its edition and navigation fingerprint resolve to an exact inspected chapter
@@ -32,6 +38,39 @@ Evidence is accepted only when:
 
 Only \`original-summary\` and \`metadata\` are accepted. Raw EPUB passages are not
 part of this contract.
+
+## Provider egress minimization
+
+The generator and semantic verifier receive deliberately reduced projections.
+They do not receive the internal evidence record.
+
+The generator receives only:
+- the user query and requested intent;
+- request-scoped opaque aliases (`e0`, `e1`, ...) with content kind and
+  original-summary/metadata text.
+
+The claim verifier receives only:
+- claim ID, claim text and the same opaque evidence aliases;
+- opaque evidence aliases and evidence text.
+
+Internal evidence IDs are never sent to either adapter. Returned aliases are
+resolved back to internal evidence identities only inside the kernel, after the
+provider response has passed shape validation.
+
+Neither adapter receives:
+- source work IDs or chapter numbers;
+- edition IDs, navigation hashes or source-document fingerprints;
+- summary, editorial-bundle or approval-receipt fingerprints;
+- cross-work unlock requirements;
+- progress revisions, chapter positions or cursor identities.
+
+The kernel retains the complete authorized evidence internally for spoiler checks,
+semantic-verification binding and final source attribution. The minimized
+projections are newly allocated and frozen; adapters cannot mutate the internal
+records through shared object references.
+
+This is an egress boundary, not a substitute for authorization: only evidence
+that has already passed source, progress and editorial checks is projected.
 
 ## Request lifecycle
 
@@ -71,6 +110,32 @@ The kernel returns bounded statuses rather than attempting to repair missing dat
 
 Callers should map these statuses to short, spoiler-safe user messages. They must
 not turn a blocked status into a hint about the existence or content of later events.
+
+## Production authority and exact-unit limitation
+
+This module is an isolated contract prototype, not the production narrative
+answer path. Its compact `readThrough` model uses numeric chapter labels and
+therefore cannot represent every edition-specific ambiguity or exact-unit
+boundary safely on its own.
+
+The production answer authority remains the signed exact-unit path:
+
+`HoidTrustedConversationComposition` →
+`HoidTrustedExactUnitAnswerHost` →
+`HoidExactUnitEvidenceRuntime` →
+`HoidTrustedConversationGatewayV3` →
+`HoidTrustedConversationScreenPort`.
+
+That path validates signed claim packages and three separate edition-bound
+references for every evidence item: source, first safe appearance and unlock.
+It evaluates those references against the exact-unit cursor ledger, then
+revalidates progress and the signed trust registry before presentation.
+
+Do not wire this numeric-chapter prototype into `HoidScreen`, and do not replace
+the exact-unit runtime with it. Any future production convergence must first
+adopt the exact-unit chapter references and cursor authorization used by the
+existing trusted host. In particular, a visible chapter number is not a unique
+identity when an edition contains duplicate labels.
 
 ## Deliberate integration boundary
 

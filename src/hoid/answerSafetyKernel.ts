@@ -51,13 +51,34 @@ export type HoidEvidenceRetrievalPort = Readonly<{
 
 export type HoidEvidenceTrustPort = Readonly<{
   /**
-   * Must authenticate the approved editorial receipt and bind it to the exact
-   * summaryFingerprint, source fingerprint and evidence identity.
+   * Must authenticate the approved editorial receipt and bind every
+   * security-relevant field: evidence identity, source work/chapter, edition,
+   * navigation and source fingerprints, summary fingerprint, content kind,
+   * editorial bundle/receipt fingerprints, and the complete canonical
+   * unlockRequirements list. A receipt that omits or weakens any prerequisite
+   * must be rejected.
    */
   verifyApprovedEvidence(evidence: HoidEvidenceRecord): Promise<boolean>;
 }>;
 
 export type HoidAuthorizedEvidence = HoidEvidenceRecord;
+
+/**
+ * Minimal provider egress projection. Trust metadata, source locations, unlock
+ * thresholds and progress state remain inside the application boundary.
+ */
+export type HoidProviderEvidence = Readonly<{
+  /** Request-scoped alias (e0, e1, ...), never the internal evidence identity. */
+  id: string;
+  contentKind: HoidEvidenceRecord["contentKind"];
+  text: string;
+}>;
+
+/** The independent verifier needs claim text and evidence text, not trust metadata. */
+export type HoidVerificationEvidence = Readonly<{
+  id: string;
+  text: string;
+}>;
 
 export type HoidGeneratedClaim = Readonly<{
   id: string;
@@ -74,25 +95,24 @@ export type HoidGenerationPort = Readonly<{
   generate(input: Readonly<{
     query: string;
     intent: HoidAnswerIntent;
-    progressRevision: string;
-    evidence: readonly HoidAuthorizedEvidence[];
+    evidence: readonly HoidProviderEvidence[];
   }>): Promise<unknown>;
 }>;
 
 export type HoidClaimVerificationPort = Readonly<{
   /**
-   * Verify semantic support, not just citation existence. The verifier must
-   * not retrieve additional sources or widen the supplied evidence set.
+   * Verify semantic support, not just citation existence. The verifier receives
+   * only claim/evidence text and IDs; it must not retrieve more sources or widen
+   * the supplied evidence set.
    */
   verifyClaims(input: Readonly<{
     intent: HoidAnswerIntent;
-    progressRevision: string;
     claims: readonly Readonly<{
       id: string;
       text: string;
       evidenceIds: readonly string[];
     }>[];
-    evidence: readonly HoidAuthorizedEvidence[];
+    evidence: readonly HoidVerificationEvidence[];
   }>): Promise<unknown>;
 }>;
 
@@ -377,14 +397,13 @@ function isEvidenceUnlocked(
 function normalizeDraft(
   value: unknown,
   intent: HoidAnswerIntent,
-  allowedEvidence: readonly HoidEvidenceRecord[],
+  providerEvidenceById: ReadonlyMap<string, HoidEvidenceRecord>,
 ): readonly HoidSafeAnswerClaim[] | null {
   const draft = exactDataRecord(value, ["claims"]);
   if (!draft) return null;
   const rawClaims = denseArray(draft.claims, MAX_CLAIMS, 1);
   if (rawClaims === null) return null;
 
-  const evidenceById = new Map(allowedEvidence.map(item => [item.id, item]));
   const claimIds = new Set<string>();
   const claims: HoidSafeAnswerClaim[] = [];
 
@@ -404,7 +423,7 @@ function normalizeDraft(
     const sources: Array<Readonly<{ evidenceId: string; workId: string; chapter: number }>> = [];
     for (const evidenceId of rawEvidenceIds) {
       if (!isIdentifier(evidenceId) || seenEvidenceIds.has(evidenceId)) return null;
-      const evidence = evidenceById.get(evidenceId);
+      const evidence = providerEvidenceById.get(evidenceId);
       if (!evidence) return null;
       seenEvidenceIds.add(evidenceId);
       sources.push(Object.freeze({
@@ -521,40 +540,58 @@ export async function runHoidAnswerSafetyKernel(
     return Object.freeze({ status: "evidence-unavailable" });
   }
 
+  const providerEvidenceById = new Map<string, HoidEvidenceRecord>();
+  const providerAliasByEvidenceId = new Map<string, string>();
+  const providerEvidence = Object.freeze(allowedEvidence.map((item, index) => {
+    const alias = "e" + String(index);
+    providerEvidenceById.set(alias, item);
+    providerAliasByEvidenceId.set(item.id, alias);
+    return Object.freeze({
+      id: alias,
+      contentKind: item.contentKind,
+      text: item.text,
+    });
+  }));
+
   let generated: unknown;
   try {
     generated = await dependencies.generator.generate(Object.freeze({
       query: canonicalRequest.query.trim(),
       intent: canonicalRequest.intent,
-      progressRevision: initialProgress.revision,
-      evidence: allowedEvidence,
+      evidence: providerEvidence,
     }));
   } catch {
     return Object.freeze({ status: "provider-failed" });
   }
 
-  const claims = normalizeDraft(generated, canonicalRequest.intent, allowedEvidence);
+  const claims = normalizeDraft(generated, canonicalRequest.intent, providerEvidenceById);
   if (claims === null) return Object.freeze({ status: "unsafe-output" });
 
   const evidenceByClaim = new Map<string, readonly string[]>();
   for (const claim of claims) {
-    evidenceByClaim.set(
-      claim.id,
-      Object.freeze(claim.sources.map(source => source.evidenceId)),
+    const providerIds = claim.sources.map(source =>
+      providerAliasByEvidenceId.get(source.evidenceId)
     );
+    if (providerIds.some(id => id === undefined)) {
+      return Object.freeze({ status: "unsafe-output" });
+    }
+    evidenceByClaim.set(claim.id, Object.freeze(providerIds as string[]));
   }
 
   let verdicts: unknown;
   try {
+    const verificationEvidence = Object.freeze(providerEvidence.map(item => Object.freeze({
+      id: item.id,
+      text: item.text,
+    })));
     verdicts = await dependencies.claimVerifier.verifyClaims(Object.freeze({
       intent: canonicalRequest.intent,
-      progressRevision: initialProgress.revision,
       claims: Object.freeze(claims.map(claim => Object.freeze({
         id: claim.id,
         text: claim.text,
         evidenceIds: evidenceByClaim.get(claim.id) ?? Object.freeze([]),
       }))),
-      evidence: allowedEvidence,
+      evidence: verificationEvidence,
     }));
   } catch {
     return Object.freeze({ status: "verification-unavailable" });

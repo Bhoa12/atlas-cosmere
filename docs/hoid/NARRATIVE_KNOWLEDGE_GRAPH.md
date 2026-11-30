@@ -40,7 +40,7 @@ El host entrega al proveedor únicamente `projection.toProviderView()`. La vista
 - revisores, claves, firmas ni revisión del registro de confianza;
 - recuentos de claims bloqueados o detalles de rutas ocultas.
 
-Las respuestas del proveedor pueden devolver alias seleccionados. El host los resuelve con `resolveSelectedClaimAliases` o `resolveSelectedEvidenceAliases`. Los IDs resultantes son internos y deben enviarse al runtime de respuestas exact-unit, que vuelve a validar firma, evidencia, desbloqueo y progreso antes de presentar cualquier respuesta.
+El proveedor solo puede devolver alias de claims. El host los resuelve con `resolveSelectedClaimAliases`; los alias de evidencias no tienen un resolver expuesto. Los IDs de claims resultantes son internos y deben enviarse al runtime de respuestas exact-unit, que vuelve a validar firma, evidencia, desbloqueo y progreso antes de presentar cualquier respuesta.
 
 La vista del grafo no debe convertirse directamente en una respuesta visible ni en una fuente de citas. Es una ayuda de recuperación, no una autorización final.
 

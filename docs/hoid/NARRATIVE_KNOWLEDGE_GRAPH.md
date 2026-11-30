@@ -75,5 +75,7 @@ No hay fallback a números de capítulo, progreso no autenticado, evidencia sin 
 4. Rechazo de identidades de evidencia en conflicto.
 5. Descarte si el progreso cambia durante la proyección.
 6. Rechazo de firmas de revisor alteradas.
+7. Proyección determinista aunque cambie el orden de entrada de los paquetes.
+8. Fallo cerrado cuando el coordinador de progreso lanza una excepción.
 
 Los tests usan claves efímeras y contenido ficticio. No representan aprobaciones, entidades ni hechos canónicos del Cosmere.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { getHoidSourceCoverageReport } from "./sourceCoverage";
+import { HOID_EDITORIAL_DRAFTS } from "./editorialDrafts";
 import { getVerifiedChapterDocumentNumbers } from "./verifiedChapterDocuments";
 
 function work(id: string) {
@@ -35,13 +36,13 @@ describe("Hoid metadata-only source coverage", () => {
     });
     expect(report.chapterBodies).toEqual({
       worksWithInspectedDocuments: 8,
-      totalInspectedChapterDocuments: 118,
+      totalInspectedChapterDocuments: 119,
     });
   });
 
   it("reports only the eight works with individually inspected chapter documents", () => {
     expect(work("tfe").inspectedChapterNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    expect(work("twok").inspectedChapterNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]);
+    expect(work("twok").inspectedChapterNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]);
     expect(work("wor").inspectedChapterNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(work("ob").inspectedChapterNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     expect(work("row").inspectedChapterNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
@@ -54,13 +55,13 @@ describe("Hoid metadata-only source coverage", () => {
     }
   });
 
-  it("keeps the current 72 summaries in pending review and production empty", () => {
+  it("keeps the current 74 summaries in pending review and production empty", () => {
     const report = getHoidSourceCoverageReport();
 
     expect(report.editorial).toEqual({
       worksWithStagedSummaries: 7,
-      stagedSummaryCount: 73,
-      pendingReviewSummaryCount: 73,
+      stagedSummaryCount: 74,
+      pendingReviewSummaryCount: 74,
       draftRegistryStatus: "pending-review",
       productionKnowledgeEntryCount: 0,
       approvedClaimCount: 0,
@@ -70,7 +71,7 @@ describe("Hoid metadata-only source coverage", () => {
     expect(work("wor").stagedSummaryChapterNumbers).toEqual([11]);
     expect(work("ob").stagedSummaryChapterNumbers).toEqual([11]);
     expect(work("row").stagedSummaryChapterNumbers).toEqual([11]);
-    expect(work("twok").stagedSummaryChapterNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24]);
+    expect(work("twok").stagedSummaryChapterNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25]);
     expect(work("edgedancer").stagedSummaryChapterNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20]);
     expect(work("dawnshard").stagedSummaryChapterNumbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
   });
@@ -176,6 +177,27 @@ describe("Hoid metadata-only source coverage", () => {
       expect(Number(cells[4]), entry.workId + " inspected documents").toBe(entry.inspectedChapterDocumentCount);
       expect(Number(cells[5]), entry.workId + " staged summaries").toBe(entry.stagedSummaryCount);
     }
+  });
+
+  it("binds the newly staged chapter-25 summary to the inspected XHTML and next-cursor boundary", () => {
+    const draft = HOID_EDITORIAL_DRAFTS.find(item =>
+      item.id === "twok.chapter-025.kaladin-lirin-hesina-and-roshone-arrival"
+    );
+    expect(draft).toBeDefined();
+    expect(draft).toMatchObject({
+      firstSafeAppearance: { bookId: "twok", chapter: 25 },
+      evidenceSource: { bookId: "twok", chapter: 25, locatorId: "nav:roshar-omnibus-v1:08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025:L1-048.xhtml" },
+      evidenceUnlock: { bookId: "twok", chapter: 25 },
+      sourceIntegrity: {
+        editionId: "roshar-omnibus-v1",
+        navigationSha256: "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025",
+        documentSha256: "fe1ffc0569d5c4ca0cd57089de84a48cbf94a263883665c5da65a34aae060fe0",
+      },
+      summaryIntegrity: { sha256: "25647b66b4403e574d6fd3a8922ad9609eb3dc5272d65b20065aa0898884feff" },
+      review: { status: "pending-review" },
+    });
+    expect(draft?.summary).toContain("siete años antes");
+    expect(draft?.summaryKind).toBe("original-editorial-summary");
   });
 
 });

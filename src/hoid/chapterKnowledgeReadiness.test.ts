@@ -154,7 +154,7 @@ describe("Hoid chapter knowledge readiness projection", () => {
       approvedClaimReferenceCount: 0,
       editorialStatus: "pending-review",
     });
-    expect(result.report.counts.pendingReviewSummaryCount).toBe(24);
+    expect(result.report.counts.pendingReviewSummaryCount).toBe(25);
   });
 
   it("does not expose draft summaries, XHTML, locators, file paths or hashes", () => {

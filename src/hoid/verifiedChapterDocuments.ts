@@ -14,7 +14,7 @@ type VerifiedChapterDocumentSource = Readonly<{
  * No chapter text, title or extracted passage is stored.
  * Earlier runs added the initial sparse allowlist. Run 229 added four chapter
  * fingerprints; Run 230 added El Camino de los Reyes chapter 19 and Danzante
- * del Filo chapter 20; Run 231 added El Camino de los Reyes chapter 20; Run 232 added chapter 21; Run 321 added El Camino de los Reyes chapter 22; Run 322 added chapter 23; Run 437 added chapter 11 for Palabras radiantes, Juramentada and El Ritmo de la Guerra; Run 438 added El Camino de los Reyes chapter 24.; Run 442 added El Camino de los Reyes chapter 25.
+ * del Filo chapter 20; Run 231 added El Camino de los Reyes chapter 20; Run 232 added chapter 21; Run 321 added El Camino de los Reyes chapter 22; Run 322 added chapter 23; Run 437 added chapter 11 for Palabras radiantes, Juramentada and El Ritmo de la Guerra; Run 438 added El Camino de los Reyes chapter 24.; Run 442 added El Camino de los Reyes chapter 25; Run 444 added chapter 26.
  */
 function chapterDocumentDigests(encoded: string): Readonly<Record<number, string>> {
   const values = encoded.split(",");
@@ -58,6 +58,7 @@ const VERIFIED: Readonly<Record<string, VerifiedChapterDocumentSource>> = Object
       23: "cbf8cc5fd1bfe5ef8d4d614bed5e9419f1f6ad94013aaa9e8c5bec8ce2a2b64a",
       24: "eae02f78a90aa5981fd1d16aea3a10529a0cab75edd652f49077f888151af639",
       25: "fe1ffc0569d5c4ca0cd57089de84a48cbf94a263883665c5da65a34aae060fe0",
+      26: "7c813a865f7ec27aaef17af267d387f05991f7223cde66f5e566d3c306efe15c",
     }),
   }),
   // Chapter XHTML byte digests from the supplied Roshar omnibus. No prose is stored.

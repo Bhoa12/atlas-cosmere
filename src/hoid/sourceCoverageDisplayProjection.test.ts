@@ -31,12 +31,12 @@ describe("Hoid metadata-only source coverage display projection", () => {
     });
     expect(result.chapterBodies).toEqual({
       worksWithInspectedDocuments: 8,
-      totalInspectedChapterDocuments: 119,
+      totalInspectedChapterDocuments: 120,
     });
     expect(result.editorial).toEqual({
       worksWithStagedSummaries: 7,
-      stagedSummaryCount: 74,
-      pendingReviewSummaryCount: 74,
+      stagedSummaryCount: 75,
+      pendingReviewSummaryCount: 75,
       draftRegistryStatus: "pending-review",
       productionKnowledgeEntryCount: 0,
       approvedClaimCount: 0,
@@ -68,13 +68,13 @@ describe("Hoid metadata-only source coverage display projection", () => {
     expect(result.selectedWork).toMatchObject({
       workId: "twok",
       title: "El Camino de los Reyes",
-      inspectedChapterDocumentCount: 25,
-      stagedSummaryCount: 24,
-      pendingReviewSummaryCount: 24,
+      inspectedChapterDocumentCount: 26,
+      stagedSummaryCount: 25,
+      pendingReviewSummaryCount: 25,
       productionKnowledgeEntryCount: 0,
     });
     expect(result.selectedWork?.inspectedChapterNumbers).toEqual(
-      Array.from({ length: 25 }, (_, index) => index + 1),
+      Array.from({ length: 26 }, (_, index) => index + 1),
     );
   });
 

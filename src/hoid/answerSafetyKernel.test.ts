@@ -4,6 +4,8 @@ import {
   type HoidAnswerSafetyDependencies,
   type HoidEvidenceRecord,
   type HoidProgressSnapshot,
+  type HoidProviderEvidence,
+  type HoidVerificationEvidence,
 } from "./answerSafetyKernel";
 import { sha256Hex } from "./sha256";
 
@@ -44,7 +46,8 @@ function dependencies(options: Readonly<{
   snapshots?: readonly unknown[];
   candidates?: unknown;
   generated?: unknown;
-  onGenerate?: (input: Readonly<{ evidence: readonly HoidEvidenceRecord[] }>) => void;
+  onGenerate?: (input: Parameters<HoidAnswerSafetyDependencies["generator"]["generate"]>[0]) => void;
+  onVerify?: (input: Parameters<HoidAnswerSafetyDependencies["claimVerifier"]["verifyClaims"]>[0]) => void;
   retrieveError?: boolean;
   generateError?: boolean;
   progressTrusted?: boolean;
@@ -93,6 +96,7 @@ function dependencies(options: Readonly<{
     claimVerifier: {
       verifyClaims: async input => {
         if (options.verificationError) throw new Error("claim verifier unavailable");
+        options.onVerify?.(input);
         return input.claims.map(claim => ({
           claimId: claim.id,
           decision: options.verificationDecision ?? "supported",
@@ -105,7 +109,7 @@ function dependencies(options: Readonly<{
 
 describe("Hoid provider-neutral answer safety kernel", () => {
   it("sends only source-bound, editorially approved evidence unlocked by the trusted snapshot", async () => {
-    let sentEvidence: readonly HoidEvidenceRecord[] = [];
+    let sentEvidence: readonly HoidProviderEvidence[] = [];
     const blocked = evidence({
       id: "evidence-cross-book",
       unlockRequirements: Object.freeze([{ workId: "twok", chapter: 11 }]),
@@ -122,6 +126,75 @@ describe("Hoid provider-neutral answer safety kernel", () => {
     expect(result.status).toBe("answered");
     expect(sentEvidence.map(item => item.id)).toEqual(["evidence-tfe-1"]);
     expect(Object.isFrozen(sentEvidence)).toBe(true);
+    if (result.status === "answered") {
+      expect(result.claims[0].sources).toEqual([{
+        evidenceId: "evidence-tfe-1",
+        workId: "tfe",
+        chapter: 1,
+      }]);
+    }
+  });
+
+  it("keeps source, unlock, fingerprint and progress metadata out of provider egress", async () => {
+    let generationInput: Parameters<HoidAnswerSafetyDependencies["generator"]["generate"]>[0] | null = null;
+    let verificationInput: Parameters<HoidAnswerSafetyDependencies["claimVerifier"]["verifyClaims"]>[0] | null = null;
+    const candidate = evidence({
+      unlockRequirements: Object.freeze([{ workId: "twok", chapter: 10 }]),
+    });
+
+    const result = await runHoidAnswerSafetyKernel(
+      { query: "Explica este concepto", intent: "explanation" },
+      dependencies({
+        candidates: [candidate],
+        onGenerate: input => { generationInput = input; },
+        onVerify: input => { verificationInput = input; },
+      }),
+    );
+
+    expect(result.status).toBe("answered");
+    expect(generationInput).not.toBeNull();
+    expect(verificationInput).not.toBeNull();
+    if (!generationInput || !verificationInput) return;
+
+    expect(Object.keys(generationInput).sort()).toEqual(["evidence", "intent", "query"]);
+    expect(generationInput.evidence).toEqual([{
+      id: "evidence-tfe-1",
+      contentKind: "original-summary",
+      text: summaryText,
+    }]);
+    expect(Object.isFrozen(generationInput.evidence)).toBe(true);
+    expect(Object.isFrozen(generationInput.evidence[0])).toBe(true);
+
+    expect(Object.keys(verificationInput).sort()).toEqual(["claims", "evidence", "intent"]);
+    expect(verificationInput.evidence).toEqual([{ id: "evidence-tfe-1", text: summaryText }]);
+    expect(Object.isFrozen(verificationInput.evidence)).toBe(true);
+    expect(Object.isFrozen(verificationInput.evidence[0])).toBe(true);
+
+    const serialized = JSON.stringify({ generationInput, verificationInput });
+    for (const forbidden of [
+      "sourceWorkId",
+      "sourceChapter",
+      "editionId",
+      "navigationSha256",
+      "sourceFingerprint",
+      "summaryFingerprint",
+      "editorialBundleFingerprint",
+      "approvalReceiptFingerprint",
+      "unlockRequirements",
+      "progressRevision",
+      "twok",
+    ]) {
+      expect(serialized).not.toContain(forbidden);
+    }
+  });
+
+  it("keeps exact source provenance inside the returned citation boundary", async () => {
+    const result = await runHoidAnswerSafetyKernel(
+      { query: "Explica este concepto", intent: "explanation" },
+      dependencies(),
+    );
+
+    expect(result.status).toBe("answered");
     if (result.status === "answered") {
       expect(result.claims[0].sources).toEqual([{
         evidenceId: "evidence-tfe-1",

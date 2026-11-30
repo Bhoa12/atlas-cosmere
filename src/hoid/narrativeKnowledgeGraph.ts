@@ -33,7 +33,7 @@ const CONFIG_KEYS = [
 ] as const;
 const MAX_PACKAGES = 512;
 const MAX_SELECTED_ALIASES = 64;
-const ALIAS_PATTERN = /^(?:c|e)[0-9]{1,3}$/u;
+const ALIAS_PATTERN = /^(?:c|e)[0-9]{1,5}$/u;
 
 type DataRecord = Record<string, unknown>;
 

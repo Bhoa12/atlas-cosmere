@@ -16,10 +16,10 @@ The checked-in catalogue contains 24 works: 17 assigned to `cosmere.epub` and 7 
 | Edition structures | 24 | A conservative progress policy is recorded for every catalogue work |
 | Verified numbered-chapter locators | 1,110 | Relative navigation hrefs are bound to an edition and navigation digest |
 | Works with at least one verified locator | 20 | Navigation metadata exists for those work IDs |
-| Individually inspected chapter documents | 118 | Exact XHTML document bytes were fingerprinted from edition-matched private EPUBs; no prose is stored |
+| Individually inspected chapter documents | 119 | Exact XHTML document bytes were fingerprinted from edition-matched private EPUBs; no prose is stored |
 | Works with inspected chapter documents | 8 | Byte-level coverage spans TFE, the five Roshar novels (safe numeric prefix for Viento y Verdad), Danzante del Filo and Esquirla del amanecer |
-| Original staged chapter summaries | 73 | Original editorial summaries exist in staging |
-| Summaries pending review | 73 | None of those summaries is approved for production |
+| Original staged chapter summaries | 74 | Original editorial summaries exist in staging |
+| Summaries pending review | 74 | None of those summaries is approved for production |
 | Production knowledge entries | 0 | No narrative knowledge entry is active |
 | Approved production claims | 0 | No claim can currently be served as verified narrative knowledge |
 
@@ -55,7 +55,7 @@ Counts are: verified navigation locators / individually inspected chapter docume
 
 | Work ID | Work | Locators | Inspected bodies | Staged summaries | Progress limitation |
 |---|---|---:|---:|---:|---|
-| `twok` | El Camino de los Reyes | 75 | 24 | 23 | Numeric chapters |
+| `twok` | El Camino de los Reyes | 75 | 25 | 24 | Numeric chapters |
 | `wor` | Palabras radiantes | 89 | 11 | 1 | Numeric chapters |
 | `ob` | Juramentada | 122 | 11 | 1 | Numeric chapters |
 | `row` | El Ritmo de la Guerra | 117 | 11 | 1 | Numeric chapters |
@@ -69,7 +69,7 @@ Counts are: verified navigation locators / individually inspected chapter docume
 2. **Edition structure is not navigation coverage.** Chapter counts are derived from the recorded edition structure and exclude unmodelled front/back matter and special sections.
 3. **Navigation locator is not body inspection.** A TOC href plus navigation digest proves only that the target is represented in the inspected navigation document.
 4. **Body inspection is sparse and exact.** A chapter counts as inspected only when its exact XHTML bytes have an edition-bound locator and an allowlisted SHA-256 digest.
-5. **Staging is not approval.** All 73 summaries remain `pending-review`. The 88-record editorial bundle being `ready-for-review` means its cross-references are structurally complete, not that any record has been approved.
+5. **Staging is not approval.** All 74 summaries remain `pending-review`. The 88-record editorial bundle being `ready-for-review` means its cross-references are structurally complete, not that any record has been approved.
 6. **Production remains empty.** The knowledge registry, approved-claim registry and topic-assignment activation receipt remain empty/null.
 7. **Ambiguity remains blocked.** Elantris, Viento y Verdad, Arena blanca and Arcanum ilimitado retain their conservative progress policies. This report does not infer missing locators or section boundaries.
 8. **No cross-book unlock.** A verified chapter or cursor in one work never authorizes evidence from another work.
@@ -78,7 +78,7 @@ Counts are: verified navigation locators / individually inspected chapter docume
 
 - `src/hoid/sourceCoverage.ts` builds the immutable report from the checked-in bibliography, edition policies, reading manifests, sparse navigation/document allowlists, staging drafts and production registry.
 - `src/hoid/verifiedChapterDocuments.ts` exposes the sorted chapter numbers whose original XHTML bytes were individually inspected. It exposes no prose or hashes through the coverage report.
-- `src/hoid/sourceCoverage.test.ts` asserts the 24-work inventory, 1,110 locators, 117 byte-fingerprinted chapter documents, 72 pending summaries, ambiguous/segmented policies and empty production registries.
+- `src/hoid/sourceCoverage.test.ts` asserts the 24-work inventory, 1,110 locators, 119 byte-fingerprinted chapter documents, 74 pending summaries, ambiguous/segmented policies and empty production registries.
 - `hoid-source-coverage-audit.yml` runs the coverage and source-boundary regressions with strict TypeScript checks.
 
 ## Scope of Run 165 (historical)
@@ -389,3 +389,12 @@ The private Roshar omnibus EPUB passed ZIP CRC validation. Its registered naviga
 One original Spanish summary was staged as `twok.chapter-024.dalinar-roion-adolin-and-sadeas-inquiry`, bound to the exact work, chapter, edition, navigation digest, locator and document digest. Its summary SHA-256 is `39a62376047e65453ab75c0e7addae2fa6cbd1b0bf660da3cfdc3325d40ef25d`. It remains `pending-review`; the chapter-24 evidence watermark means the earliest eligible cursor is chapter 25. No production knowledge, approved claim, activation receipt, progress mutation or spoiler authorization was added.
 
 The inventory is now **118 individually inspected chapter documents and 73 original summaries pending independent review**. El Camino de los Reyes has 24 inspected chapter documents and 23 staged summaries. The other work counts and the conservative Viento y Verdad duplicate-number boundary are unchanged. No EPUB bytes, XHTML body, copied passage, extracted prose, image or private file path was committed.
+
+
+## Run 442 — El Camino de los Reyes chapter 25
+
+The current Roshar omnibus was re-opened from the Library. ZIP CRC validation passed, and the registered navigation digest remained `08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025`. The preceding chapter-24 XHTML digest matched the existing allowlist. The TOC's chapter-25 entry resolved to `L1-048.xhtml` (navigation entry 36); exactly one OPF manifest item and one spine item matched it (spine ordinal 53). The XHTML document measured 22,772 bytes and its SHA-256 is `fe1ffc0569d5c4ca0cd57089de84a48cbf94a263883665c5da65a34aae060fe0`.
+
+One original Spanish summary was staged as `twok.chapter-025.kaladin-lirin-hesina-and-roshone-arrival`, bound to the exact work, chapter, edition, navigation digest, locator and document digest. Its summary SHA-256 is `25647b66b4403e574d6fd3a8922ad9609eb3dc5272d65b20065aa0898884feff`. It remains `pending-review`; its chapter-25 watermark means the first eligible open cursor is chapter 26. The source document and extracted prose were discarded after inspection; no EPUB or XHTML body was committed.
+
+The current inventory is **119 individually inspected chapter documents and 74 original summaries pending independent review**. El Camino de los Reyes now has 25 inspected chapter documents and 24 staged summaries. Production knowledge entries and approved claims remain zero. No progress, editorial approval or spoiler authorization changed.

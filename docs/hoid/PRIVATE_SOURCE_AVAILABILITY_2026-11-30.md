@@ -64,3 +64,10 @@ Tampoco cambia:
 - las afirmaciones aprobadas, que permanecen vacías.
 
 La presencia de un EPUB permite auditar su estructura, pero no autoriza por sí sola una afirmación narrativa, una recomendación interobra ni el desbloqueo de un capítulo.
+
+
+## Actualización posterior — Run 442
+
+El snapshot de disponibilidad anterior describía una inspección estructural sin abrir cuerpos XHTML. En una ejecución posterior se volvió a materializar el mismo omnibus de Roshar y se inspeccionó individualmente El Camino de los Reyes, capítulo 25, después de comprobar el digest del capítulo 24, la entrada TOC, el manifiesto OPF y el spine. El nuevo digest XHTML quedó registrado en la allowlist y un resumen original quedó en staging, pendiente de revisión.
+
+La cobertura posterior asciende a 119 documentos de capítulo inspeccionados y 74 resúmenes pendientes de revisión. Esta actualización no cambia la observación original sobre la ausencia de `cosmere.epub`: el inventario EPUB actual sigue devolviendo únicamente los tres paquetes únicos de Roshar (con duplicados byte a byte idénticos). Las 17 obras de Cosmere continúan catalogadas, pero no se ha consultado ningún pasaje de ellas en esta ejecución.

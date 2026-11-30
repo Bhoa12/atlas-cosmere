@@ -73,7 +73,7 @@ describe("cosmere.epub navigation audit", () => {
       expect(getVerifiedChapterDocumentCount(bookId)).toBe(bookId === "tfe" ? 11 : 0);
     }
     expect(getVerifiedChapterDocumentCount("tfe")).toBe(11);
-    expect(getVerifiedChapterDocumentCount("twok")).toBe(24);
+    expect(getVerifiedChapterDocumentCount("twok")).toBe(25);
     expect(getVerifiedChapterDocumentCount("edgedancer")).toBe(20);
     expect(getVerifiedChapterDocumentCount("dawnshard")).toBe(19);
     expect(getVerifiedChapterDocumentCount("wor")).toBe(11);

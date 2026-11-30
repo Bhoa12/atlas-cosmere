@@ -1,0 +1,68 @@
+name: Hoid Run 448 — bounded exact-unit narrative graph queries
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run448
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run447
+    paths:
+      - "src/hoid/narrativeKnowledgeGraph.ts"
+      - "src/hoid/narrativeKnowledgeGraph.test.ts"
+      - "src/hoid/narrativeKnowledgeGraphQueryV2.ts"
+      - "src/hoid/narrativeKnowledgeGraphQueryV2.test.ts"
+      - "src/hoid/unitProgressCoordinator.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "src/hoid/knowledgeKinds.ts"
+      - "docs/hoid/NARRATIVE_GRAPH_QUERY.md"
+      - "docs/hoid/NARRATIVE_KNOWLEDGE_GRAPH.md"
+      - ".github/workflows/hoid-run448-narrative-graph-query.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run448-narrative-graph-query
+  cancel-in-progress: true
+
+jobs:
+  bounded-narrative-query:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Test provider-view contract and exact-unit graph queries
+        run: >-
+          npx vitest run
+          src/hoid/narrativeKnowledgeGraphQueryV2.test.ts
+          src/hoid/narrativeKnowledgeGraph.test.ts
+          src/hoid/trustedNarrativeKnowledgeGraphPreview.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/narrativeKnowledgeGraphQueryV2.ts
+          src/hoid/narrativeKnowledgeGraphQueryV2.test.ts
+          src/hoid/narrativeKnowledgeGraph.ts
+          src/hoid/narrativeKnowledgeGraph.test.ts
+          src/hoid/trustedNarrativeKnowledgeGraphPreview.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run447...HEAD

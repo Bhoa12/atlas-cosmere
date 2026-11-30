@@ -176,6 +176,20 @@ export type HoidNarrativeKnowledgeGraphProjection = Readonly<{
   resolveSelectedClaimAliases(aliases: unknown): HoidNarrativeGraphAliasResolution;
 }>;
 
+const AUTHENTIC_NARRATIVE_PROJECTIONS = new WeakSet<object>();
+
+export function isHoidNarrativeKnowledgeGraphProjection(
+  value: unknown,
+): value is HoidNarrativeKnowledgeGraphProjection {
+  try {
+    return value !== null &&
+      typeof value === "object" &&
+      AUTHENTIC_NARRATIVE_PROJECTIONS.has(value as object);
+  } catch {
+    return false;
+  }
+}
+
 export type HoidNarrativeKnowledgeGraphResult =
   | Readonly<{
       status: "ready";
@@ -313,7 +327,7 @@ function createProjection(
     claimIdsByAlias,
   });
 
-  return Object.freeze({
+  const projection: HoidNarrativeKnowledgeGraphProjection = Object.freeze({
     schemaVersion: 1 as const,
     kind: "hoid-narrative-knowledge-graph-projection" as const,
     progressRevision: progress.revision,
@@ -333,6 +347,8 @@ function createProjection(
       return Object.freeze({ status: "resolved", ids: Object.freeze(ids) });
     },
   });
+  AUTHENTIC_NARRATIVE_PROJECTIONS.add(projection);
+  return projection;
 }
 
 /**

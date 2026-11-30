@@ -56,6 +56,10 @@ La vista del grafo no debe convertirse directamente en una respuesta visible ni 
 
 No hay fallback a números de capítulo, progreso no autenticado, evidencia sin firma ni aprobación implícita.
 
+## Consultas dirigidas
+
+Run 448 añade recorridos dirigidos y acotados entre nodos de entidad visibles. La consulta refresca el ledger antes y después, devuelve únicamente alias opacos y obliga a resolver los claims en el host para volver a validarlos con el runtime exact-unit. El contrato, los límites y los fallos seguros están descritos en [NARRATIVE_GRAPH_QUERY.md](./NARRATIVE_GRAPH_QUERY.md).
+
 ## Separación de responsabilidades
 
 - El ledger de Atlas sigue siendo la única autoridad de progreso.

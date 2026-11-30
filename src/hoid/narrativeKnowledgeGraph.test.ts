@@ -23,6 +23,7 @@ import type {
   HoidUnitProgressStore,
 } from "./unitProgressLedger";
 import { createHoidNarrativeKnowledgeGraphProjection } from "./narrativeKnowledgeGraph";
+import { queryHoidNarrativeKnowledgeGraphProjection } from "./narrativeKnowledgeGraphQueryV2";
 
 const REPOSITORY = "Bhoa12/atlas-cosmere";
 const NOW = "2026-11-30T20:00:00.000Z";
@@ -143,6 +144,78 @@ function signedPackage(options: Readonly<{
   });
   const message = buildHoidExactUnitClaimReviewSigningMessage(unsigned, context, reviewerKey.keyId);
   if (!message) throw new Error("Synthetic graph claim signing message invalid");
+  return Object.freeze({
+    ...unsigned,
+    signature: Object.freeze({
+      schemaVersion: 2 as const,
+      algorithm: "Ed25519" as const,
+      keyId: reviewerKey.keyId,
+      signatureHex: sign(message, REVIEWER_SEED),
+    }),
+  });
+}
+
+
+function signedRelationshipPackage(options: Readonly<{
+  claimId: string;
+  sourceEvidenceId: string;
+  targetEvidenceId: string;
+}>): HoidSignedExactUnitClaimPackage {
+  const evidence: readonly HoidExactEvidenceRecord[] = Object.freeze([
+    Object.freeze({
+      id: options.sourceEvidenceId,
+      aliases: Object.freeze(["Entidad sintética origen"]),
+      kind: "character",
+      provenance: "verified",
+      summary: "Resumen original sintético de la entidad origen.",
+    }),
+    Object.freeze({
+      id: options.targetEvidenceId,
+      aliases: Object.freeze(["Entidad sintética destino"]),
+      kind: "character",
+      provenance: "verified",
+      summary: "Resumen original sintético de la entidad destino.",
+    }),
+  ]);
+  const policies: readonly HoidExactUnitEvidencePolicy[] = Object.freeze([
+    Object.freeze({
+      schemaVersion: 2,
+      evidenceId: options.sourceEvidenceId,
+      source: reference("twok", 2),
+      firstSafeAppearance: reference("twok", 2),
+      unlock: reference("twok", 3),
+    }),
+    Object.freeze({
+      schemaVersion: 2,
+      evidenceId: options.targetEvidenceId,
+      source: reference("twok", 2),
+      firstSafeAppearance: reference("twok", 2),
+      unlock: reference("twok", 3),
+    }),
+  ]);
+  const core = Object.freeze({
+    id: options.claimId,
+    text: "Relación editorial sintética entre dos entidades de prueba.",
+    intent: "explain" as const,
+    evidenceIds: Object.freeze([options.sourceEvidenceId, options.targetEvidenceId]),
+    entityIds: Object.freeze([options.sourceEvidenceId, options.targetEvidenceId]),
+    assertionKind: "relationship" as const,
+  });
+  const attestation = createHoidExactApprovedClaimAttestation(
+    core,
+    evidence,
+    policies,
+    Object.freeze({ reviewerId: reviewerKey.reviewerId, reviewedAt: "2026-11-28T10:00:00.000Z" }),
+  );
+  if (attestation.status !== "valid") throw new Error("Synthetic relationship attestation failed");
+  const claim = Object.freeze({
+    ...core,
+    integrity: attestation.integrity,
+    review: attestation.review,
+  });
+  const unsigned = Object.freeze({ claim, evidence, policies });
+  const message = buildHoidExactUnitClaimReviewSigningMessage(unsigned, context, reviewerKey.keyId);
+  if (!message) throw new Error("Synthetic relationship signing message invalid");
   return Object.freeze({
     ...unsigned,
     signature: Object.freeze({
@@ -387,4 +460,126 @@ describe("Hoid exact-unit narrative knowledge graph", () => {
       productionWritePerformed: false,
     });
   });
+
+  it("finds deterministic directed entity paths and returns only opaque aliases", async () => {
+    const first = signedRelationshipPackage({
+      claimId: "claim.graph-link-a",
+      sourceEvidenceId: "evidence.graph-link-a",
+      targetEvidenceId: "evidence.graph-link-b",
+    });
+    const second = signedRelationshipPackage({
+      claimId: "claim.graph-link-b",
+      sourceEvidenceId: "evidence.graph-link-a",
+      targetEvidenceId: "evidence.graph-link-b",
+    });
+    const snapshot = progress([{ bookId: "twok", cursor: cursor("twok", 4), order: 0 }]);
+    const input = buildInput([second, first], snapshot);
+    const built = await createHoidNarrativeKnowledgeGraphProjection(input);
+    expect(built.status).toBe("ready");
+    if (built.status !== "ready") return;
+
+    const result = await queryHoidNarrativeKnowledgeGraphProjection({
+      projection: built.projection,
+      coordinator: input.coordinator,
+      query: {
+        fromEvidenceAlias: "e0",
+        toEvidenceAlias: "e1",
+        maxDepth: 2,
+        maxPaths: 1,
+      },
+    });
+    expect(result.status).toBe("ready");
+    if (result.status !== "ready") return;
+    expect(result.paths).toEqual([
+      { nodeAliases: ["e0", "c0", "e1"], claimAliases: ["c0"] },
+    ]);
+    expect(result.truncated).toBe(true);
+    expect(JSON.stringify(result)).not.toContain("claim.graph-link");
+    expect(JSON.stringify(result)).not.toContain("evidence.graph-link");
+    expect(built.projection.resolveSelectedClaimAliases(result.paths[0].claimAliases)).toEqual({
+      status: "resolved",
+      ids: ["claim.graph-link-a"],
+    });
+  });
+
+  it("withholds a path when the durable progress snapshot is stale", async () => {
+    const source = signedRelationshipPackage({
+      claimId: "claim.graph-stale",
+      sourceEvidenceId: "evidence.graph-stale-a",
+      targetEvidenceId: "evidence.graph-stale-b",
+    });
+    const initial = progress([{ bookId: "twok", cursor: cursor("twok", 4), order: 0 }], 1);
+    const store = new MemoryStore(initial);
+    const input = buildInput([source], initial, store);
+    const built = await createHoidNarrativeKnowledgeGraphProjection(input);
+    expect(built.status).toBe("ready");
+    if (built.status !== "ready") return;
+
+    store.value = progress([{ bookId: "twok", cursor: cursor("twok", 5), order: 0 }], 2);
+    const result = await queryHoidNarrativeKnowledgeGraphProjection({
+      projection: built.projection,
+      coordinator: input.coordinator,
+      query: { fromEvidenceAlias: "e0", toEvidenceAlias: "e1" },
+    });
+    expect(result).toEqual({
+      status: "withheld",
+      reason: "stale-projection",
+      productionWritePerformed: false,
+    });
+  });
+
+  it("rejects a copied projection object that did not originate from the signed graph builder", async () => {
+    const source = signedRelationshipPackage({
+      claimId: "claim.graph-forged",
+      sourceEvidenceId: "evidence.graph-forged-a",
+      targetEvidenceId: "evidence.graph-forged-b",
+    });
+    const snapshot = progress([{ bookId: "twok", cursor: cursor("twok", 4), order: 0 }]);
+    const input = buildInput([source], snapshot);
+    const built = await createHoidNarrativeKnowledgeGraphProjection(input);
+    expect(built.status).toBe("ready");
+    if (built.status !== "ready") return;
+
+    const copied = Object.freeze({ ...built.projection });
+    const result = await queryHoidNarrativeKnowledgeGraphProjection({
+      projection: copied,
+      coordinator: input.coordinator,
+      query: { fromEvidenceAlias: "e0", toEvidenceAlias: "e1" },
+    });
+    expect(result).toEqual({
+      status: "blocked",
+      reason: "invalid-input",
+      productionWritePerformed: false,
+    });
+  });
+
+  it("rejects unbounded query parameters before returning any path", async () => {
+    const source = signedRelationshipPackage({
+      claimId: "claim.graph-budget",
+      sourceEvidenceId: "evidence.graph-budget-a",
+      targetEvidenceId: "evidence.graph-budget-b",
+    });
+    const snapshot = progress([{ bookId: "twok", cursor: cursor("twok", 4), order: 0 }]);
+    const input = buildInput([source], snapshot);
+    const built = await createHoidNarrativeKnowledgeGraphProjection(input);
+    expect(built.status).toBe("ready");
+    if (built.status !== "ready") return;
+
+    const result = await queryHoidNarrativeKnowledgeGraphProjection({
+      projection: built.projection,
+      coordinator: input.coordinator,
+      query: {
+        fromEvidenceAlias: "e0",
+        toEvidenceAlias: "e1",
+        maxDepth: 99,
+        maxPaths: 999,
+      },
+    });
+    expect(result).toEqual({
+      status: "blocked",
+      reason: "invalid-query",
+      productionWritePerformed: false,
+    });
+  });
+
 });

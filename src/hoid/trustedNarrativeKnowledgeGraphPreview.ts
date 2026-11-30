@@ -463,6 +463,22 @@ export type HoidTrustedNarrativeKnowledgeGraphPreviewResult =
       productionWritePerformed: false;
     }>;
 
+
+const TRUSTED_NARRATIVE_GRAPH_PREVIEWS = new WeakSet<object>();
+
+/** True only for a preview object emitted after the complete trusted-host gate. */
+export function isHoidTrustedNarrativeKnowledgeGraphPreview(
+  value: unknown,
+): value is Extract<HoidTrustedNarrativeKnowledgeGraphPreviewResult, { status: "review-authorized-preview" }> {
+  try {
+    return value !== null &&
+      typeof value === "object" &&
+      TRUSTED_NARRATIVE_GRAPH_PREVIEWS.has(value as object);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Build a reviewer-only graph preview. The trusted host independently checks
  * the complete bundle quorum, signed packet receipts, protected GitHub review,
@@ -601,14 +617,16 @@ export async function createHoidTrustedNarrativeKnowledgeGraphPreview(
       });
     }
 
-    return Object.freeze({
-      status: "review-authorized-preview",
+    const trustedPreview = Object.freeze({
+      status: "review-authorized-preview" as const,
       projection: graph.projection,
       envelope: envelopeValidation.envelope,
-      productionActivation: "not-activated",
-      promotionAllowed: false,
-      productionWritePerformed: false,
+      productionActivation: "not-activated" as const,
+      promotionAllowed: false as const,
+      productionWritePerformed: false as const,
     });
+    TRUSTED_NARRATIVE_GRAPH_PREVIEWS.add(trustedPreview);
+    return trustedPreview;
   } catch {
     return Object.freeze({
       status: "blocked",

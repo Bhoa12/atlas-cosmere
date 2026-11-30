@@ -322,6 +322,19 @@ describe("Hoid exact-unit narrative knowledge graph", () => {
       reason: "unknown-alias",
     });
 
+    expect(result.projection.resolveSelectedClaimEvidence(["c0"])).toEqual({
+      status: "resolved",
+      claims: [{
+        claimId: "claim.graph-alpha",
+        evidenceIds: ["evidence.graph-alpha"],
+        entityIds: ["evidence.graph-alpha"],
+      }],
+    });
+    expect(result.projection.resolveSelectedClaimEvidence(["c99"])).toEqual({
+      status: "invalid",
+      reason: "unknown-alias",
+    });
+
     const serialized = JSON.stringify(view);
     expect(serialized).not.toContain("claim.graph-alpha");
     expect(serialized).not.toContain("evidence.graph-alpha");

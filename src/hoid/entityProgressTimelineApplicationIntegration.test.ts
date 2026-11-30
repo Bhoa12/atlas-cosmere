@@ -25,6 +25,7 @@ describe("Hoid progress timeline application wiring", () => {
     // The screen owns the live turn and cursor snapshot. The application
     // adapter owns route-scope resolution and forwards that scope to the
     // existing evidence-bound timeline adapter.
+    expect(screen).toContain("createHoidEntityProgressTimelineAdapter({");
     expect(screen).toContain("adapter: entityProgressTimeline,");
     expect(screen).toContain("progress: currentProgress,");
     expect(screen).not.toContain("bookScope: routeExecution.scope");

@@ -309,13 +309,14 @@ describe("Hoid signed remote monotonic trust revision witness", () => {
       publicKeyHex: hex(ed25519.getPublicKey(rootSeed)),
     };
     const unsignedRegistry = {
-      schemaVersion: 1 as const,
+      schemaVersion: 2 as const,
       revision: 2,
       issuedAt: "2026-11-19T12:00:00.000Z",
       expiresAt: "2026-11-20T00:00:00.000Z",
       keys: [{
         keyId: "reviewer-key",
         reviewerId: "reviewer-one",
+        independenceDomain: "editorial.remote-witness-tests",
         algorithm: "Ed25519" as const,
         publicKeyHex: hex(ed25519.getPublicKey(reviewerSeed)),
         status: "active" as const,

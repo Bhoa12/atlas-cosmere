@@ -1,6 +1,9 @@
 name: Hoid Run 447 — trusted narrative graph preview gate
 
 on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run447
   pull_request:
     branches:
       - feat/hoid-ia-core-run446

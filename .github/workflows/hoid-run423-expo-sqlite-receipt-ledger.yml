@@ -7,6 +7,7 @@ on:
     paths:
       - "src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.ts"
       - "src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.test.ts"
+      - "src/hoid/expoEvidenceBalanceReceiptLedgerStore.ts"
       - "src/hoid/epistemicEvidenceBalanceReceiptLedger.ts"
       - "docs/hoid/RUN423_EXPO_SQLITE_RECEIPT_LEDGER_ADAPTER.md"
       - ".github/workflows/hoid-run423-expo-sqlite-receipt-ledger.yml"
@@ -16,6 +17,7 @@ on:
     paths:
       - "src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.ts"
       - "src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.test.ts"
+      - "src/hoid/expoEvidenceBalanceReceiptLedgerStore.ts"
       - "src/hoid/epistemicEvidenceBalanceReceiptLedger.ts"
       - "docs/hoid/RUN423_EXPO_SQLITE_RECEIPT_LEDGER_ADAPTER.md"
       - ".github/workflows/hoid-run423-expo-sqlite-receipt-ledger.yml"
@@ -61,6 +63,7 @@ jobs:
           --lib ES2020,DOM
           src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.ts
           src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.test.ts
+          src/hoid/expoEvidenceBalanceReceiptLedgerStore.ts
           src/hoid/epistemicEvidenceBalanceReceiptLedger.ts
           src/hoid/epistemicEvidenceBalanceReceiptLedger.test.ts
           src/hoid/epistemicEvidenceBalanceReview.ts

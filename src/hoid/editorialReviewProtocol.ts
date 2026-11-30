@@ -8,7 +8,7 @@ import { validateHoidEditorialDraft, type HoidEditorialDraft } from "./editorial
  * Cryptographic verification and reviewer-directory resolution belong to the
  * host-supplied trust port.
  */
-export const HOID_EDITORIAL_REVIEW_POLICY_ID = "hoid-editorial-review-v1" as const;
+export const HOID_EDITORIAL_REVIEW_POLICY_ID = "hoid-editorial-review-v2" as const;
 export const HOID_EDITORIAL_REVIEW_QUORUM = 2 as const;
 
 const MAX_ATTESTATIONS = 16;
@@ -21,9 +21,10 @@ const PRINCIPAL_ID = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,127}$/u;
 export type HoidEditorialReviewDecision = "approve" | "reject";
 
 export type HoidEditorialReviewAttestation = Readonly<{
-  schemaVersion: 1;
+  schemaVersion: 2;
   policyId: typeof HOID_EDITORIAL_REVIEW_POLICY_ID;
   attestationId: string;
+  reviewRoundId: string;
   draftId: string;
   summarySha256: string;
   sourceIntegrity: Readonly<{
@@ -47,6 +48,12 @@ export type HoidEditorialVerifiedReviewer = Readonly<{
   canApproveEditorial: true;
 }>;
 
+export type HoidEditorialReviewReservation = Readonly<{
+  draftId: string;
+  reviewRoundId: string;
+  attestationId: string;
+}>;
+
 export interface HoidEditorialReviewTrustPort {
   /**
    * Verify the signature over signingPayload, reject revoked/unknown keys,
@@ -55,8 +62,17 @@ export interface HoidEditorialReviewTrustPort {
    */
   verify(
     attestation: HoidEditorialReviewAttestation,
-    context: Readonly<{ signingPayload: string; signal?: AbortSignal }>,
+    context: Readonly<{ reviewRoundId: string; signingPayload: string; signal?: AbortSignal }>,
   ): Promise<HoidEditorialVerifiedReviewer | null>;
+
+  /**
+   * Atomically consume every reservation, or consume none. The host adapter
+   * must persist this replay ledger and reject any (draftId, reviewRoundId,
+   * attestationId) tuple already consumed. This operation is deliberately
+   * separate from signature verification so a malformed later attestation
+   * cannot leave a partially consumed batch.
+   */
+  consumeBatch(reservations: readonly HoidEditorialReviewReservation[]): Promise<boolean>;
 }
 
 export type HoidEditorialReviewResult =
@@ -93,6 +109,8 @@ export type HoidEditorialReviewResult =
         | "stale-attestation"
         | "future-attestation"
         | "draft-binding-mismatch"
+        | "review-round-mismatch"
+        | "replayed-attestation"
         | "duplicate-attestation"
         | "duplicate-reviewer"
         | "author-cannot-review"
@@ -142,6 +160,7 @@ function canonicalAttestation(value: unknown): HoidEditorialReviewAttestation | 
     "schemaVersion",
     "policyId",
     "attestationId",
+    "reviewRoundId",
     "draftId",
     "summarySha256",
     "sourceIntegrity",
@@ -159,10 +178,12 @@ function canonicalAttestation(value: unknown): HoidEditorialReviewAttestation | 
     "documentSha256",
   ]);
   if (
-    raw.schemaVersion !== 1 ||
+    raw.schemaVersion !== 2 ||
     raw.policyId !== HOID_EDITORIAL_REVIEW_POLICY_ID ||
     !validString(raw.attestationId, IDENTIFIER) ||
     raw.attestationId.length > 128 ||
+    !validString(raw.reviewRoundId, IDENTIFIER) ||
+    raw.reviewRoundId.length > 128 ||
     !validString(raw.draftId, IDENTIFIER) ||
     raw.draftId.length > 128 ||
     typeof raw.summarySha256 !== "string" ||
@@ -187,9 +208,10 @@ function canonicalAttestation(value: unknown): HoidEditorialReviewAttestation | 
   ) return null;
 
   return Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     policyId: HOID_EDITORIAL_REVIEW_POLICY_ID,
     attestationId: raw.attestationId,
+    reviewRoundId: raw.reviewRoundId,
     draftId: raw.draftId,
     summarySha256: raw.summarySha256,
     sourceIntegrity: Object.freeze({
@@ -216,6 +238,7 @@ export function canonicalHoidEditorialReviewSigningPayload(value: unknown): stri
     schemaVersion: attestation.schemaVersion,
     policyId: attestation.policyId,
     attestationId: attestation.attestationId,
+    reviewRoundId: attestation.reviewRoundId,
     draftId: attestation.draftId,
     summarySha256: attestation.summarySha256,
     sourceIntegrity: {
@@ -269,6 +292,7 @@ export async function evaluateHoidEditorialReviewQuorum(
   options: Readonly<{
     now: number;
     draftAuthorPrincipalId: string;
+    reviewRoundId: string;
     signal?: AbortSignal;
   }>,
 ): Promise<HoidEditorialReviewResult> {
@@ -281,7 +305,9 @@ export async function evaluateHoidEditorialReviewQuorum(
     typeof options.now !== "number" ||
     !Number.isSafeInteger(options.now) ||
     options.now < 1 ||
-    !validString(options.draftAuthorPrincipalId, PRINCIPAL_ID)
+    !validString(options.draftAuthorPrincipalId, PRINCIPAL_ID) ||
+    !validString(options.reviewRoundId, IDENTIFIER) ||
+    options.reviewRoundId.length > 128
   ) return invalid("invalid-options");
 
   if (options.signal?.aborted) return Object.freeze({ status: "unavailable", reason: "cancelled" });
@@ -300,6 +326,7 @@ export async function evaluateHoidEditorialReviewQuorum(
     }
     attestationIds.add(attestation.attestationId);
     keyIds.add(attestation.reviewerKeyId);
+    if (attestation.reviewRoundId !== options.reviewRoundId) return invalid("review-round-mismatch");
     if (
       attestation.draftId !== draft.id ||
       attestation.summarySha256 !== draft.summaryIntegrity.sha256 ||
@@ -322,7 +349,11 @@ export async function evaluateHoidEditorialReviewQuorum(
       requiredApprovals: HOID_EDITORIAL_REVIEW_QUORUM,
     });
   }
-  if (!trustPort || typeof trustPort.verify !== "function") {
+  if (
+    !trustPort ||
+    typeof trustPort.verify !== "function" ||
+    typeof trustPort.consumeBatch !== "function"
+  ) {
     return Object.freeze({ status: "unavailable", reason: "trust-port-unavailable" });
   }
 
@@ -341,6 +372,7 @@ export async function evaluateHoidEditorialReviewQuorum(
       identity = await trustPort.verify(
         attestation,
         Object.freeze({
+          reviewRoundId: options.reviewRoundId,
           signingPayload,
           ...(options.signal ? { signal: options.signal } : {}),
         }),
@@ -390,6 +422,27 @@ export async function evaluateHoidEditorialReviewQuorum(
     independentReviewerCount,
     requiredApprovals: HOID_EDITORIAL_REVIEW_QUORUM,
   } as const;
+
+  // Pending packets remain reusable while the host collects the remaining
+  // independent reviews. Consume only a terminal rejection or a complete
+  // quorum, and reserve the whole packet atomically before returning it.
+  const terminalDecision =
+    rejectionCount > 0 ||
+    (approvalCount >= HOID_EDITORIAL_REVIEW_QUORUM &&
+      independentReviewerCount >= HOID_EDITORIAL_REVIEW_QUORUM);
+  if (terminalDecision) {
+    try {
+      const reservations = Object.freeze(canonical.map((attestation) => Object.freeze({
+        draftId: draft.id,
+        reviewRoundId: options.reviewRoundId,
+        attestationId: attestation.attestationId,
+      })));
+      const consumed = await trustPort.consumeBatch(reservations);
+      if (consumed !== true) return invalid("replayed-attestation");
+    } catch {
+      return Object.freeze({ status: "unavailable", reason: "trust-port-failed" });
+    }
+  }
 
   // A verified rejection is a veto, even if other reviewers approve.
   if (rejectionCount > 0) {

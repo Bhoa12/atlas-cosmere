@@ -536,12 +536,13 @@ export async function runHoidAnswerSafetyKernel(
   const claims = normalizeDraft(generated, canonicalRequest.intent, allowedEvidence);
   if (claims === null) return Object.freeze({ status: "unsafe-output" });
 
-  const evidenceByClaim = new Map<string, readonly string[]>(
-    claims.map(claim => [
+  const evidenceByClaim = new Map<string, readonly string[]>();
+  for (const claim of claims) {
+    evidenceByClaim.set(
       claim.id,
       Object.freeze(claim.sources.map(source => source.evidenceId)),
-    ]),
-  );
+    );
+  }
 
   let verdicts: unknown;
   try {

@@ -1,0 +1,74 @@
+name: Hoid Run 446 — exact-unit narrative knowledge graph
+
+on:
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run445
+    paths:
+      - "src/hoid/narrativeKnowledgeGraph.ts"
+      - "src/hoid/narrativeKnowledgeGraph.test.ts"
+      - "src/hoid/exactUnitClaimSignatures.ts"
+      - "src/hoid/exactUnitClaimIntegrity.ts"
+      - "src/hoid/exactUnitEvidenceRuntime.ts"
+      - "src/hoid/unitEvidenceAuthorizationV2.ts"
+      - "src/hoid/unitProgressCoordinator.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "src/hoid/unitProgressCursor.ts"
+      - "src/hoid/chapterReference.ts"
+      - "src/hoid/verifiedChapterDocuments.ts"
+      - "src/hoid/readingManifest.ts"
+      - "src/hoid/editorialReviewSignatures.ts"
+      - "src/hoid/nobleEd25519VerificationAdapter.ts"
+      - "src/hoid/knowledgeKinds.ts"
+      - "src/hoid/sha256.ts"
+      - "docs/hoid/NARRATIVE_KNOWLEDGE_GRAPH.md"
+      - ".github/workflows/hoid-run446-narrative-knowledge-graph.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run446-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  exact-unit-graph:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Verify graph architecture documentation
+        run: test -s docs/hoid/NARRATIVE_KNOWLEDGE_GRAPH.md
+
+      - name: Test graph, signatures, exact-unit spoiler policies and curated paths
+        run: >-
+          npx vitest run
+          src/hoid/narrativeKnowledgeGraph.test.ts
+          src/hoid/exactUnitClaimSignatures.test.ts
+          src/hoid/exactUnitSpoilerDependencyGate.test.ts
+          src/hoid/curatedReadingPathCatalogue.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/narrativeKnowledgeGraph.ts
+          src/hoid/narrativeKnowledgeGraph.test.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run445...HEAD

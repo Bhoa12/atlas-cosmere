@@ -1,9 +1,26 @@
-import type { SQLiteDatabase } from "expo-sqlite";
 import {
   HOID_EVIDENCE_BALANCE_RECEIPT_GENESIS_DIGEST,
   type HoidEvidenceBalanceReceiptLedgerExpectedHead,
   type HoidEvidenceBalanceReceiptLedgerStorePort,
 } from "./epistemicEvidenceBalanceReceiptLedger";
+import type {
+  HoidSqliteBindValue,
+  HoidSqliteDatabasePort,
+  HoidSqliteTransactionPort,
+} from "./sqliteProgressStore";
+
+export type HoidSqliteEvidenceBalanceReceiptTransactionPort =
+  HoidSqliteTransactionPort & Readonly<{
+    getAllAsync<T>(source: string, ...params: HoidSqliteBindValue[]): Promise<T[]>;
+  }>;
+
+export type HoidSqliteEvidenceBalanceReceiptDatabasePort =
+  Omit<HoidSqliteDatabasePort, "withExclusiveTransactionAsync"> & Readonly<{
+    getAllAsync<T>(source: string, ...params: HoidSqliteBindValue[]): Promise<T[]>;
+    withExclusiveTransactionAsync(
+      task: (transaction: HoidSqliteEvidenceBalanceReceiptTransactionPort) => Promise<void>,
+    ): Promise<void>;
+  }>;
 
 type LedgerMetaRow = Readonly<{
   schema_version: number;
@@ -100,7 +117,7 @@ export class ExpoSqliteHoidEvidenceBalanceReceiptLedgerStore
 implements HoidEvidenceBalanceReceiptLedgerStorePort {
   private schemaInitialization: Promise<void> | null = null;
 
-  constructor(private readonly database: SQLiteDatabase) {}
+  constructor(private readonly database: HoidSqliteEvidenceBalanceReceiptDatabasePort) {}
 
   private ensureSchema(): Promise<void> {
     if (this.schemaInitialization) return this.schemaInitialization;

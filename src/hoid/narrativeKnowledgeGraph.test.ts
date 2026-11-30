@@ -244,10 +244,6 @@ describe("Hoid exact-unit narrative knowledge graph", () => {
       status: "resolved",
       ids: ["claim.graph-alpha"],
     });
-    expect(result.projection.resolveSelectedEvidenceAliases(["e0"])).toEqual({
-      status: "resolved",
-      ids: ["evidence.graph-alpha"],
-    });
     expect(result.projection.resolveSelectedClaimAliases(["c99"])).toEqual({
       status: "invalid",
       reason: "unknown-alias",

@@ -18,7 +18,7 @@ The graph builder then independently verifies each exact-unit claim signature an
 
 ## Bundle-to-claim binding
 
-Every signed exact-unit package must map to an `atomic-claim` draft ID present in the same promotion plan. Duplicate packages, duplicate packet references and claims absent from the reviewed bundle are rejected before trust or graph work begins.
+Every signed exact-unit package must map to an `atomic-claim` draft ID present in the same promotion plan. Its statement, intent, epistemic assertion kind and evidence cardinality must match that exact reviewed draft. Duplicate packages, duplicate packet references, altered claim text and claims absent from the reviewed bundle are rejected before trust or graph work begins. The graph runtime then independently validates the package's exact source, first-safe-appearance and unlock policies.
 
 The signature context is constructed by the gate from the validated promotion request and plan. Callers cannot supply a second, mismatched context.
 

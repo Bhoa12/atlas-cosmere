@@ -50,6 +50,7 @@ const reviewerKeys: readonly HoidReviewerTrustKey[] = Object.freeze([
   Object.freeze({
     keyId: "code-owner-key",
     reviewerId: "code-owner",
+    independenceDomain: "editorial-primary",
     algorithm: "Ed25519" as const,
     publicKeyHex: "22".repeat(32),
     status: "active" as const,
@@ -61,6 +62,7 @@ const reviewerKeys: readonly HoidReviewerTrustKey[] = Object.freeze([
   Object.freeze({
     keyId: "second-reviewer-key",
     reviewerId: "second-reviewer",
+    independenceDomain: "editorial-independent",
     algorithm: "Ed25519" as const,
     publicKeyHex: "33".repeat(32),
     status: "active" as const,
@@ -73,7 +75,7 @@ const reviewerKeys: readonly HoidReviewerTrustKey[] = Object.freeze([
 
 function createRegistry(keys: readonly HoidReviewerTrustKey[] = reviewerKeys) {
   const unsigned: HoidReviewerTrustRegistryUnsigned = Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision: 1,
     issuedAt: "2026-11-18T00:00:00.000Z",
     expiresAt: "2026-12-01T00:00:00.000Z",
@@ -386,7 +388,7 @@ function buildRealCryptoFixture() {
     publicKeyHex: hexFromBytes(ed25519.getPublicKey(seeds[key.reviewerId])),
   })));
   const unsigned: HoidReviewerTrustRegistryUnsigned = Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision: 3,
     issuedAt: "2026-11-18T00:00:00.000Z",
     expiresAt: "2026-12-01T00:00:00.000Z",
@@ -676,6 +678,25 @@ describe("Hoid signed editorial bundle promotion", () => {
 
 
 
+  it("blocks packet signatures whose reviewers share one trusted independence domain", async () => {
+    const fixture = buildFixture();
+    const sharedDomainKeys = reviewerKeys.map(key => Object.freeze({
+      ...key,
+      independenceDomain: "editorial-shared",
+    }));
+    const { result, source, progress } = await authorize(fixture, {
+      registry: createRegistry(sharedDomainKeys),
+    });
+    expect(result).toMatchObject({
+      status: "blocked",
+      reason: "insufficient-independent-reviewer-domains",
+      promotionAllowed: false,
+      productionWritePerformed: false,
+    });
+    expect(source.fetchProtectedReviewSnapshot).not.toHaveBeenCalled();
+    expect(progress.readAuthoritativeProgressSnapshot).not.toHaveBeenCalled();
+  });
+
   it("completes a two-reviewer bundle dry run with real Ed25519 signatures", async () => {
     const fixture = buildRealCryptoFixture();
     const source = sourceControlPort();
@@ -702,6 +723,7 @@ describe("Hoid signed editorial bundle promotion", () => {
       bundleReviewQuorum: {
         status: "verified",
         verifiedReviewerCount: 2,
+        independentReviewerCount: 2,
         reviewerIds: ["code-owner", "second-reviewer"],
         promotionAllowed: false,
         productionWritePerformed: false,
@@ -716,6 +738,7 @@ describe("Hoid signed editorial bundle promotion", () => {
           status: "ready-for-maintainer-commit",
           verifiedReceiptCount: fixture.signatureBatch.signatures.length,
           trustRegistryRevision: 3,
+          independentReviewerCount: 2,
           promotionAllowed: false,
           productionWritePerformed: false,
         },

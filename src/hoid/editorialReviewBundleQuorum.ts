@@ -81,6 +81,7 @@ export type HoidEditorialBundleReviewQuorumResult =
       promotionPlanFingerprint: string;
       progressRevision: number;
       verifiedReviewerCount: number;
+      independentReviewerCount: number;
       reviewerIds: readonly string[];
       promotionAllowed: false;
       productionWritePerformed: false;
@@ -91,6 +92,7 @@ export type HoidEditorialBundleReviewQuorumResult =
       promotionPlanFingerprint: string;
       progressRevision: number;
       verifiedReviewerCount: number;
+      independentReviewerCount: number;
       reviewerIds: readonly string[];
       promotionAllowed: false;
       productionWritePerformed: false;
@@ -99,6 +101,18 @@ export type HoidEditorialBundleReviewQuorumResult =
       status: "blocked";
       reason: "promotion-plan-blocked";
       planReason: string;
+      promotionAllowed: false;
+      productionWritePerformed: false;
+    }>
+  | Readonly<{
+      status: "blocked";
+      reason: "independent-reviewer-quorum-not-reached";
+      reviewBundleFingerprint: string;
+      promotionPlanFingerprint: string;
+      progressRevision: number;
+      verifiedReviewerCount: number;
+      independentReviewerCount: number;
+      reviewerIds: readonly string[];
       promotionAllowed: false;
       productionWritePerformed: false;
     }>
@@ -570,17 +584,35 @@ export async function verifyHoidEditorialKnowledgeBundleReviewQuorum(
   }
 
   const reviewerIds = Object.freeze(attestations.map(item => item.reviewerId));
+  const domainByReviewer = new Map(
+    verification.verifiedReviewers.map(item => [item.reviewerId, item.independenceDomain] as const),
+  );
+  const independentReviewerCount = new Set(
+    attestations
+      .filter(item => item.decision === "approve")
+      .map(item => domainByReviewer.get(item.reviewerId))
+      .filter((domain): domain is string => typeof domain === "string"),
+  ).size;
   const common = {
     reviewBundleFingerprint: plan.reviewBundleFingerprint,
     promotionPlanFingerprint: plan.fingerprint,
     progressRevision: plan.progressRevision,
     verifiedReviewerCount: verification.verifiedCount,
+    independentReviewerCount,
     reviewerIds,
     promotionAllowed: false as const,
     productionWritePerformed: false as const,
   };
 
-  return attestations.some(item => item.decision === "reject")
-    ? Object.freeze({ status: "rejected", ...common })
-    : Object.freeze({ status: "verified", ...common });
+  if (attestations.some(item => item.decision === "reject")) {
+    return Object.freeze({ status: "rejected", ...common });
+  }
+  if (independentReviewerCount < MINIMUM_REVIEWERS) {
+    return Object.freeze({
+      status: "blocked",
+      reason: "independent-reviewer-quorum-not-reached",
+      ...common,
+    });
+  }
+  return Object.freeze({ status: "verified", ...common });
 }

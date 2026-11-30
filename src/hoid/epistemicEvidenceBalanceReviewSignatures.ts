@@ -41,6 +41,7 @@ export type HoidAuthenticatedEvidenceBalanceReviewVerification =
       status: "verified";
       registryRevision: number;
       verifiedReviewerCount: 2;
+      independentReviewerCount: 2;
       assessmentDigest: string;
       contextFingerprint: string;
       providerEgress: "none";
@@ -55,6 +56,7 @@ export type HoidAuthenticatedEvidenceBalanceReviewVerification =
         | "invalid-context"
         | "invalid-signatures"
         | "reviewer-set-mismatch"
+        | "independent-reviewer-quorum-not-reached"
         | TrustFailureReason;
       providerEgress: "none";
       authorizationEffect: "none";
@@ -374,11 +376,16 @@ export async function verifyHoidEvidenceBalanceReviewSignatures(
   }
   if (verification.status === "invalid") return invalid(verification.reason);
   if (verification.verifiedCount !== 2) return invalid("invalid-signatures");
+  const independentReviewerCount = new Set(
+    verification.verifiedReviewers.map(item => item.independenceDomain),
+  ).size;
+  if (independentReviewerCount !== 2) return invalid("independent-reviewer-quorum-not-reached");
 
   const result = Object.freeze({
     status: "verified" as const,
     registryRevision: verification.registryRevision,
     verifiedReviewerCount: 2 as const,
+    independentReviewerCount: 2 as const,
     assessmentDigest: metadata.assessmentDigest,
     contextFingerprint: sha256Hex(JSON.stringify([
       context.repositoryFullName,

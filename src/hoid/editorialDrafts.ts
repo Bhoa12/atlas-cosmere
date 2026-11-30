@@ -1830,6 +1830,29 @@ const RAW_DRAFTS: readonly unknown[] = Object.freeze([
     summaryKind: "original-editorial-summary",
     review: Object.freeze({ status: "pending-review" }),
   }),
+  Object.freeze({
+    schemaVersion: 1,
+    id: "twok.chapter-025.kaladin-lirin-hesina-and-roshone-arrival",
+    kind: "event",
+    aliases: Object.freeze(["Kaladin", "Lirin", "Hesina", "Tien", "Laral", "Roshone", "Piedralar"]),
+    firstSafeAppearance: Object.freeze({ bookId: "twok", chapter: 25 }),
+    evidenceSource: Object.freeze({
+      bookId: "twok",
+      chapter: 25,
+      locatorId: "nav:roshar-omnibus-v1:08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025:L1-048.xhtml",
+    }),
+    evidenceUnlock: Object.freeze({ bookId: "twok", chapter: 25 }),
+    sourceIntegrity: Object.freeze({
+      editionId: "roshar-omnibus-v1",
+      navigationSha256: "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025",
+      documentSha256: "fe1ffc0569d5c4ca0cd57089de84a48cbf94a263883665c5da65a34aae060fe0",
+    }),
+    summaryIntegrity: Object.freeze({ sha256: "25647b66b4403e574d6fd3a8922ad9609eb3dc5272d65b20065aa0898884feff" }),
+    summary: "El capítulo es un flashback situado siete años antes. Kaladin, de trece años, oye a dos vecinas acusar a su padre, Lirin, de haber robado las esferas del difunto consistor Wistiow y de practicar una medicina que consideran impropia. Hesina explica que el pueblo desconfía del conocimiento y de la responsabilidad que implica curar, mientras acepta supersticiones más cómodas. Kaladin se debate entre seguir el oficio de cirujano y convertirse en soldado; imagina cómo cada camino afectaría a su identidad, su posición social y su futuro con Laral. Cuando llega el nuevo consistor, el brillante señor Roshone, Lirin intenta recibirlo con cortesía, pero Roshone lo responsabiliza de su traslado a Piedralar y se marcha sin dirigirse a la multitud. La familia queda así ante una autoridad nueva cuya primera reacción es hostil. La comparación final con una jugada de rompecuellos expresa la incertidumbre sobre cómo terminará la situación.",
+    summaryKind: "original-editorial-summary",
+    review: Object.freeze({ status: "pending-review" }),
+  }),
+
 ]);
 
 // Chapter-N summaries remain locked until the reader reaches chapter N+1.

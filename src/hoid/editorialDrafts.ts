@@ -1853,6 +1853,29 @@ const RAW_DRAFTS: readonly unknown[] = Object.freeze([
     review: Object.freeze({ status: "pending-review" }),
   }),
 
+  Object.freeze({
+    schemaVersion: 1,
+    id: "twok.chapter-026.dalinar-battle-and-radiant-doubts",
+    kind: "event",
+    aliases: Object.freeze(["Dalinar", "Renarin", "Adolin", "Sadeas", "Litima", "parshendi", "Juramentada", "visiones", "carrera de mesetas"]),
+    firstSafeAppearance: Object.freeze({ bookId: "twok", chapter: 26 }),
+    evidenceSource: Object.freeze({
+      bookId: "twok",
+      chapter: 26,
+      locatorId: "nav:roshar-omnibus-v1:08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025:L1-049.xhtml",
+    }),
+    evidenceUnlock: Object.freeze({ bookId: "twok", chapter: 26 }),
+    sourceIntegrity: Object.freeze({
+      editionId: "roshar-omnibus-v1",
+      navigationSha256: "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025",
+      documentSha256: "7c813a865f7ec27aaef17af267d387f05991f7223cde66f5e566d3c306efe15c",
+    }),
+    summaryIntegrity: Object.freeze({ sha256: "a0103460365ebe6be960a8ab7b1252b503a70565b58c1c72362c803506661f10" }),
+    summary: "Litima lee a Dalinar un pasaje que intensifica sus dudas sobre las visiones y sobre si sus ideales están desestabilizando su juicio. La noticia de una nueva cacería de abismoide lo obliga a dejar esas preguntas y dirigir una expedición; la decisión también ofrece una ocasión para recomponer la relación con Adolin. Sadeas se incorpora bajo la autoridad de su investigación y, durante la marcha, cuestiona las convicciones de Dalinar, su interpretación de los Radiantes y su propósito de unificar a los altos príncipes. En el asalto, Dalinar y Adolin encabezan el ataque. Dalinar experimenta una reacción inesperada ante la violencia que ejerce y se debate entre el impulso de la batalla y una conciencia más aguda del coste de la muerte. La expedición logra su objetivo, pero la victoria no disipa sus dudas; la presencia de un portador de esquirlada entre los parshendi que se retiran deja un nuevo interrogante.",
+    summaryKind: "original-editorial-summary",
+    review: Object.freeze({ status: "pending-review" }),
+  }),
+
 ]);
 
 // Chapter-N summaries remain locked until the reader reaches chapter N+1.

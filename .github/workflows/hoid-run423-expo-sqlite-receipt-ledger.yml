@@ -1,0 +1,75 @@
+name: Hoid Run 423 — native Expo SQLite receipt ledger adapter
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run423
+    paths:
+      - "src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.ts"
+      - "src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.test.ts"
+      - "src/hoid/expoEvidenceBalanceReceiptLedgerStore.ts"
+      - "src/hoid/epistemicEvidenceBalanceReceiptLedger.ts"
+      - "docs/hoid/RUN423_EXPO_SQLITE_RECEIPT_LEDGER_ADAPTER.md"
+      - ".github/workflows/hoid-run423-expo-sqlite-receipt-ledger.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run422
+    paths:
+      - "src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.ts"
+      - "src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.test.ts"
+      - "src/hoid/expoEvidenceBalanceReceiptLedgerStore.ts"
+      - "src/hoid/epistemicEvidenceBalanceReceiptLedger.ts"
+      - "docs/hoid/RUN423_EXPO_SQLITE_RECEIPT_LEDGER_ADAPTER.md"
+      - ".github/workflows/hoid-run423-expo-sqlite-receipt-ledger.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run423-expo-sqlite-receipt-ledger
+  cancel-in-progress: true
+
+jobs:
+  expo-sqlite-receipt-ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test SQLite adapter and Hoid trust regressions
+        run: >-
+          npx vitest run
+          src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.test.ts
+          src/hoid/epistemicEvidenceBalanceReceiptLedger.test.ts
+          src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts
+          src/hoid/epistemicEvidenceBalanceReview.test.ts
+          src/hoid/editorialReviewSignatures.test.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.ts
+          src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.test.ts
+          src/hoid/expoEvidenceBalanceReceiptLedgerStore.ts
+          src/hoid/epistemicEvidenceBalanceReceiptLedger.ts
+          src/hoid/epistemicEvidenceBalanceReceiptLedger.test.ts
+          src/hoid/epistemicEvidenceBalanceReview.ts
+          src/hoid/epistemicEvidenceBalanceReviewSignatures.ts
+          src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts
+          src/hoid/editorialReviewSignatures.ts
+          src/hoid/editorialReviewSignatures.test.ts
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run422...HEAD

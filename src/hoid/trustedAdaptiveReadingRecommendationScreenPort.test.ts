@@ -207,7 +207,7 @@ describe("Hoid trusted adaptive reading recommendation screen port", () => {
   });
 
   it("invalidates an in-flight presentation when a newer request starts", async () => {
-    let resolveFirst: ((value: unknown) => void) | null = null;
+    let resolveFirst!: (value: unknown) => void;
     const firstRead = new Promise<unknown>(resolve => { resolveFirst = resolve; });
     const readProgress = vi.fn()
       .mockImplementationOnce(() => firstRead)
@@ -220,7 +220,7 @@ describe("Hoid trusted adaptive reading recommendation screen port", () => {
     expect(second.status).toBe("ready");
     if (second.status !== "ready") return;
     expect(second.display.resumeItems).toHaveLength(1);
-    resolveFirst?.(makeProgress());
+    resolveFirst(makeProgress());
     expect(await first).toEqual({ status: "withheld", reason: "cancelled" });
     port.dispose();
   });

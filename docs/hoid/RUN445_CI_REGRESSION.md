@@ -1,19 +1,32 @@
-# Run 445 — corregir la expectativa obsoleta de capítulos verificados
+# Run 445 — corregir regresiones de integración heredadas
 
-## Hallazgo en Run 444
+## Hallazgos en Run 444
 
 La validación del HEAD `6cb8e7c39790d19a10b1677c6be1638cacd70b34` terminó con 31 workflows satisfactorios y 4 fallidos. Los cuatro fallos ejecutaban la misma suite `cosmereNavigationAudit.test.ts` dentro de cuatro workflows distintos.
 
-La aserción de `getVerifiedChapterDocumentCount("twok")` todavía esperaba 25, mientras que la allowlist y la auditoría de fuentes ya registraban 26 documentos inspeccionados para `twok` tras incorporar el capítulo 26.
+La aserción de `getVerifiedChapterDocumentCount("twok")` todavía esperaba 25, mientras que la allowlist y la auditoría de fuentes ya registraban 26 documentos inspeccionados para `twok` tras incorporar el capítulo 26. No fue un fallo de integridad del capítulo ni un cambio de huellas: era una expectativa agregada sin actualizar.
 
-No fue un fallo de integridad del capítulo ni un cambio de huellas. Fue una expectativa agregada sin actualizar.
+## Hallazgo en la primera validación de Run 445
 
-## Corrección
+El nuevo workflow de regresión ejercitó por primera vez, en conjunto, las suites de recomendaciones adaptativas. Encontró dos fixtures sintéticos que aún usaban el registro de revisores schema v1 y omitían `independenceDomain`:
+
+- `adaptiveReadingRecommendations.test.ts`
+- `readerRecommendationPreferences.test.ts`
+
+La política de Run 434 exige schema v2, dominios de independencia autenticados por la raíz y quórum de dominios distintos. El rechazo `blocked` era el comportamiento correcto de producción; el defecto estaba en fixtures que no se migraron en Run 435.
+
+## Correcciones en Run 445
 
 - Actualiza la expectativa de `twok` de 25 a 26 en `cosmereNavigationAudit.test.ts`.
+- Migra ambos fixtures de recomendaciones a schema v2.
+- Asigna dominios sintéticos distintos a los dos revisores de prueba.
+- Amplía el workflow dedicado para ejecutar `editorialReviewSignatures.test.ts` y comprobar el contrato de confianza v2.
 - Conserva las expectativas de los otros siete trabajos inspeccionados.
+- No relaja la política de quórum ni introduce fallback para schema v1.
 - No cambia ningún localizador, SHA-256, resumen, requisito de desbloqueo ni estado editorial.
 - No promociona el resumen del capítulo 26: continúa pendiente de revisión y no pertenece al conocimiento de producción.
+
+Los dominios de los fixtures son datos sintéticos. No acreditan independencia organizativa real ni provisionan claves o dominios de producción.
 
 ## Invariantes
 
@@ -25,7 +38,7 @@ No fue un fallo de integridad del capítulo ni un cambio de huellas. Fue una exp
 
 ## Validación
 
-El cambio debe validarse en el HEAD de Run 445. Los cuatro workflows fallidos de Run 444 son evidencia histórica y no se reescriben; la nueva rama corrige la causa y debe ejecutar sus propias comprobaciones.
+El HEAD de Run 445 debe completar su propia matriz de CI. Los fallos de Run 444 son evidencia histórica y no se reescriben; Run 445 corrige las causas y ejecuta sus propias comprobaciones.
 
 ## Aislamiento
 

@@ -6,7 +6,6 @@ import {
   type HoidUnitProgressSnapshot, type HoidUnitProgressStore,
 } from "./unitProgressLedger";
 import { HoidUnitProgressCoordinator } from "./unitProgressCoordinator";
-import { buildHoidUnitProgressReadingContext } from "./unitProgressReadingContext";
 import {
   createHoidTrustedConversationGatewayV3,
   type HoidConversationAnswerSinkV3,
@@ -340,14 +339,25 @@ describe("Hoid trusted conversation gateway v3", () => {
     h.session.dispose();
   });
 
-  it("does not expose a reading projection before an answer is approved", async () => {
+  it("does not publish the reading projection while answer preparation is pending", async () => {
     const h = harness();
-    h.host.nextAnswers = [];
-    const result = await h.session.send({
+    let release: (() => void) | undefined;
+    let markStarted: (() => void) | undefined;
+    const started = new Promise<void>(resolve => { markStarted = resolve; });
+    h.host.prepareDelay = async () => {
+      markStarted?.();
+      await new Promise<void>(resolve => { release = resolve; });
+    };
+
+    const pending = h.session.send({
       question: "Explica Entidad Alfa.",
       intent: "explain",
     });
-    expect(result.status).toBe("presented");
+    await started;
+    expect(h.session.getReadingContextSnapshot()).toBeNull();
+
+    release?.();
+    expect((await pending).status).toBe("presented");
     expect(h.session.getReadingContextSnapshot()).not.toBeNull();
     h.session.dispose();
   });

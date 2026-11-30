@@ -17,7 +17,7 @@ const NOW = "2026-11-29T10:00:00.000Z";
 const REPOSITORY = "Bhoa12/atlas-cosmere";
 const ROOT_KEY = Object.freeze({ keyId: "hoid-test-root", publicKeyHex: "a".repeat(64) });
 const TRUST_REGISTRY = Object.freeze({
-  schemaVersion: 1,
+  schemaVersion: 2,
   revision: 4,
   issuedAt: "2026-11-25T00:00:00.000Z",
   expiresAt: "2026-12-01T00:00:00.000Z",
@@ -25,6 +25,7 @@ const TRUST_REGISTRY = Object.freeze({
     Object.freeze({
       keyId: "reviewer-key-one",
       reviewerId: "reviewer-one",
+      independenceDomain: "synthetic-review-domain-one",
       algorithm: "Ed25519" as const,
       publicKeyHex: "b".repeat(64),
       status: "active" as const,
@@ -36,6 +37,7 @@ const TRUST_REGISTRY = Object.freeze({
     Object.freeze({
       keyId: "reviewer-key-two",
       reviewerId: "reviewer-two",
+      independenceDomain: "synthetic-review-domain-two",
       algorithm: "Ed25519" as const,
       publicKeyHex: "c".repeat(64),
       status: "active" as const,

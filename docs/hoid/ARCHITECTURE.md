@@ -68,3 +68,5 @@ Las pruebas deben cubrir:
 ## Recomendaciones
 
 Las recomendaciones deben usar el mismo contexto autorizado que las explicaciones. Nunca deben sugerir acontecimientos, personajes o revelaciones posteriores como si fueran conocimiento del lector.
+
+La implementación actual separa dos casos: reanudar una unidad ya abierta desde el cursor duradero de Atlas y recomendar otra obra únicamente mediante rutas curadas firmadas, con evidencias exact-unit y progreso revalidado. Las preferencias locales solo ordenan o limitan rutas ya autorizadas. La descripción de ese flujo, sus límites de producción y las suites de regresión está en [ADAPTIVE_RECOMMENDATION_ARCHITECTURE.md](./ADAPTIVE_RECOMMENDATION_ARCHITECTURE.md).

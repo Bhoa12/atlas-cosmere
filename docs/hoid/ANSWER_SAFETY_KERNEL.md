@@ -33,6 +33,34 @@ Evidence is accepted only when:
 Only \`original-summary\` and \`metadata\` are accepted. Raw EPUB passages are not
 part of this contract.
 
+## Provider egress minimization
+
+The generator and semantic verifier receive deliberately reduced projections.
+They do not receive the internal evidence record.
+
+The generator receives only:
+- the user query and requested intent;
+- evidence ID, content kind and original-summary/metadata text.
+
+The claim verifier receives only:
+- claim ID, claim text and cited evidence IDs;
+- evidence ID and evidence text.
+
+Neither adapter receives:
+- source work IDs or chapter numbers;
+- edition IDs, navigation hashes or source-document fingerprints;
+- summary, editorial-bundle or approval-receipt fingerprints;
+- cross-work unlock requirements;
+- progress revisions, chapter positions or cursor identities.
+
+The kernel retains the complete authorized evidence internally for spoiler checks,
+semantic-verification binding and final source attribution. The minimized
+projections are newly allocated and frozen; adapters cannot mutate the internal
+records through shared object references.
+
+This is an egress boundary, not a substitute for authorization: only evidence
+that has already passed source, progress and editorial checks is projected.
+
 ## Request lifecycle
 
 1. Validate the query and intent.

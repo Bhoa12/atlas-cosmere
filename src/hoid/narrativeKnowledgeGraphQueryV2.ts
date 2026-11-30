@@ -45,18 +45,12 @@ export type HoidNarrativeGraphQueryPath = Readonly<{
 export type HoidNarrativeGraphQueryResult =
   | Readonly<{
       status: "ready";
-      progressRevision: number;
-      progressFingerprint: string;
-      projectionFingerprint: string;
       paths: readonly HoidNarrativeGraphQueryPath[];
       truncated: boolean;
       productionWritePerformed: false;
     }>
   | Readonly<{
       status: "no-path";
-      progressRevision: number;
-      progressFingerprint: string;
-      projectionFingerprint: string;
       productionWritePerformed: false;
     }>
   | Readonly<{
@@ -529,18 +523,12 @@ export async function queryHoidNarrativeKnowledgeGraphProjection(
     if (search.status === "no-path") {
       return Object.freeze({
         status: "no-path",
-        progressRevision: projection.progressRevision,
-        progressFingerprint: projection.progressFingerprint,
-        projectionFingerprint: projection.fingerprint,
         productionWritePerformed: false,
       });
     }
 
     return Object.freeze({
       status: "ready",
-      progressRevision: projection.progressRevision,
-      progressFingerprint: projection.progressFingerprint,
-      projectionFingerprint: projection.fingerprint,
       paths: search.paths,
       truncated: search.truncated,
       productionWritePerformed: false,

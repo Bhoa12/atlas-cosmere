@@ -33,7 +33,8 @@ La carga firmada v2 se serializa con `canonicalHoidEditorialReviewSigningPayload
 - Atestaciones futuras, caducadas, duplicadas o ligadas a otro resumen/edición/documento invalidan la evaluación.
 - Un puerto de confianza ausente, cancelado o fallido produce abstención; nunca se interpreta como aprobación.
 - Cada atestación debe coincidir con el `reviewRoundId` activo; una firma de una ronda anterior no es válida para una ronda nueva.
-- Tras verificar todas las firmas e identidades, el evaluador solicita una reserva atómica de todo el lote. Si cualquier atestación ya se consumió, se rechaza el lote completo; no se permite consumo parcial.
+- Los lotes todavía pendientes no se consumen, para permitir que el host incorpore revisiones posteriores sin invalidar las primeras.
+- Cuando el resultado es terminal (rechazo autenticado o quórum independiente completo), el evaluador solicita una reserva atómica de todo el lote. Si cualquier atestación ya se consumió, se rechaza el lote completo; no se permite consumo parcial.
 - El adaptador debe persistir las reservas por `(draftId, reviewRoundId, attestationId)` y resolver concurrencia mediante una operación atómica. Repetir una evaluación con una atestación ya consumida no puede volver a producir quórum.
 - Si el registro durable de replay no está disponible, la evaluación se abstiene.
 

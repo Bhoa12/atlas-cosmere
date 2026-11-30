@@ -3,6 +3,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const screenPath = fileURLToPath(new URL("../screens/HoidScreen.tsx", import.meta.url));
+const applicationAdapterPath = fileURLToPath(
+  new URL("./entityProgressTimelineApplicationAdapter.ts", import.meta.url),
+);
 
 describe("Hoid progress timeline application wiring", () => {
   it("dispatches the timeline route through the application service", () => {
@@ -15,13 +18,20 @@ describe("Hoid progress timeline application wiring", () => {
     expect(screen).not.toContain("entityProgressTimeline.answer({");
   });
 
-  it("keeps the existing timeline adapter as the evidence and spoiler authority", () => {
+  it("keeps progress and book scope bound across the screen/application boundary", () => {
     const screen = readFileSync(screenPath, "utf8");
+    const applicationAdapter = readFileSync(applicationAdapterPath, "utf8");
 
-    expect(screen).toContain("createHoidEntityProgressTimelineAdapter({");
+    // The screen owns the live turn and cursor snapshot. The application
+    // adapter owns route-scope resolution and forwards that scope to the
+    // existing evidence-bound timeline adapter.
     expect(screen).toContain("adapter: entityProgressTimeline,");
-    expect(screen).toContain("bookScope: routeExecution.scope");
-    expect(screen).toContain("progress: currentProgress");
+    expect(screen).toContain("progress: currentProgress,");
+    expect(screen).toContain("bookScope: routeExecution.scope") === false;
+    expect(applicationAdapter).toContain("dispatch.adapter.answer({");
+    expect(applicationAdapter).toContain("progress: dispatch.progress,");
+    expect(applicationAdapter).toContain("bookScope: execution.scope,");
+    expect(applicationAdapter).toContain("resolveHoidConversationRouteExecution(routeInput)");
     expect(screen).toContain("No recurriré a un proveedor ni inferiré una cronología.");
   });
 });

@@ -27,7 +27,7 @@ describe("Hoid progress timeline application wiring", () => {
     // existing evidence-bound timeline adapter.
     expect(screen).toContain("adapter: entityProgressTimeline,");
     expect(screen).toContain("progress: currentProgress,");
-    expect(screen).toContain("bookScope: routeExecution.scope") === false;
+    expect(screen).not.toContain("bookScope: routeExecution.scope");
     expect(applicationAdapter).toContain("dispatch.adapter.answer({");
     expect(applicationAdapter).toContain("progress: dispatch.progress,");
     expect(applicationAdapter).toContain("bookScope: execution.scope,");

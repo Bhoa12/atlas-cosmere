@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildHoidCuratedReadingPathCatalogue, evaluateHoidCuratedReadingPathRecommendations } from "./curatedReadingPathCatalogue";
 import { projectHoidCuratedPathRecommendationsForDisplay } from "./curatedPathRecommendationDisplayProjection";
 import { getDefaultHoidReaderRecommendationPreferences } from "./readerRecommendationPreferences";
-import { createHoidUnitProgressCursor, emptyHoidUnitProgressSnapshot, type HoidUnitProgressSnapshot } from "./unitProgressLedger";
+import { createHoidUnitProgressCursor } from "./unitProgressCursor";
+import { emptyHoidUnitProgressSnapshot, type HoidUnitProgressSnapshot } from "./unitProgressLedger";
 import { buildHoidAdaptiveReadingRecommendations } from "./adaptiveReadingRecommendations";
 
 const NOW = "2026-11-30T05:30:00.000Z";

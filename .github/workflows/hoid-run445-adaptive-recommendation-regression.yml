@@ -1,0 +1,133 @@
+name: Hoid Run 445 — recommendation architecture and chapter-count regression
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run445
+    paths:
+      - "src/hoid/cosmereNavigationAudit.test.ts"
+      - "src/hoid/verifiedChapterDocuments.ts"
+      - "src/hoid/verifiedChapterDocuments.test.ts"
+      - "src/hoid/sourceCoverage.ts"
+      - "src/hoid/sourceCoverage.test.ts"
+      - "src/hoid/editorialDrafts.ts"
+      - "src/hoid/editorialDrafts.test.ts"
+      - "src/hoid/adaptiveReadingRecommendations.ts"
+      - "src/hoid/adaptiveReadingRecommendations.test.ts"
+      - "src/hoid/readerRecommendationPreferences.ts"
+      - "src/hoid/readerRecommendationPreferences.test.ts"
+      - "src/hoid/readingRecommendationPlanner.ts"
+      - "src/hoid/readingRecommendationPlanner.test.ts"
+      - "src/hoid/trustedAdaptiveReadingRecommendationScreenPort.ts"
+      - "src/hoid/cursorBackedAdaptiveRecommendationScreenPort.ts"
+      - "src/hoid/cursorBackedAdaptiveRecommendationScreenPort.test.ts"
+      - "src/hoid/adaptiveReadingRecommendationConversationProjection.ts"
+      - "src/hoid/adaptiveReadingRecommendationConversationProjection.test.ts"
+      - "docs/hoid/ADAPTIVE_RECOMMENDATION_ARCHITECTURE.md"
+      - "docs/hoid/ARCHITECTURE.md"
+      - "docs/hoid/RUN445_CI_REGRESSION.md"
+      - ".github/workflows/hoid-run445-adaptive-recommendation-regression.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run444
+    paths:
+      - "src/hoid/cosmereNavigationAudit.test.ts"
+      - "src/hoid/verifiedChapterDocuments.ts"
+      - "src/hoid/verifiedChapterDocuments.test.ts"
+      - "src/hoid/sourceCoverage.ts"
+      - "src/hoid/sourceCoverage.test.ts"
+      - "src/hoid/editorialDrafts.ts"
+      - "src/hoid/editorialDrafts.test.ts"
+      - "src/hoid/adaptiveReadingRecommendations.ts"
+      - "src/hoid/adaptiveReadingRecommendations.test.ts"
+      - "src/hoid/readerRecommendationPreferences.ts"
+      - "src/hoid/readerRecommendationPreferences.test.ts"
+      - "src/hoid/readingRecommendationPlanner.ts"
+      - "src/hoid/readingRecommendationPlanner.test.ts"
+      - "src/hoid/trustedAdaptiveReadingRecommendationScreenPort.ts"
+      - "src/hoid/cursorBackedAdaptiveRecommendationScreenPort.ts"
+      - "src/hoid/cursorBackedAdaptiveRecommendationScreenPort.test.ts"
+      - "src/hoid/adaptiveReadingRecommendationConversationProjection.ts"
+      - "src/hoid/adaptiveReadingRecommendationConversationProjection.test.ts"
+      - "docs/hoid/ADAPTIVE_RECOMMENDATION_ARCHITECTURE.md"
+      - "docs/hoid/ARCHITECTURE.md"
+      - "docs/hoid/RUN445_CI_REGRESSION.md"
+      - ".github/workflows/hoid-run445-adaptive-recommendation-regression.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run445-adaptive-recommendation-regression
+  cancel-in-progress: true
+
+jobs:
+  recommendation-and-coverage-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Verify architecture documentation links
+        run: |
+          test -s docs/hoid/ADAPTIVE_RECOMMENDATION_ARCHITECTURE.md
+          test -s docs/hoid/RUN445_CI_REGRESSION.md
+          grep -Fq "ADAPTIVE_RECOMMENDATION_ARCHITECTURE.md" docs/hoid/ARCHITECTURE.md
+
+      - name: Test chapter coverage, editorial staging and adaptive recommendations
+        run: >-
+          npx vitest run
+          src/hoid/cosmereNavigationAudit.test.ts
+          src/hoid/verifiedChapterDocuments.test.ts
+          src/hoid/sourceCoverage.test.ts
+          src/hoid/editorialDrafts.test.ts
+          src/hoid/adaptiveReadingRecommendations.test.ts
+          src/hoid/readerRecommendationPreferences.test.ts
+          src/hoid/readingRecommendationPlanner.test.ts
+          src/hoid/trustedAdaptiveReadingRecommendationScreenPort.test.ts
+          src/hoid/cursorBackedAdaptiveRecommendationScreenPort.test.ts
+          src/hoid/adaptiveReadingRecommendationConversationProjection.test.ts
+          src/hoid/curatedReadingPathCatalogue.test.ts
+          src/hoid/curatedPathRecommendationDisplayProjection.test.ts
+          src/hoid/trustedCuratedPathRecommendationScreenPort.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/cosmereNavigationAudit.test.ts
+          src/hoid/verifiedChapterDocuments.ts
+          src/hoid/verifiedChapterDocuments.test.ts
+          src/hoid/sourceCoverage.ts
+          src/hoid/sourceCoverage.test.ts
+          src/hoid/editorialDrafts.ts
+          src/hoid/editorialDrafts.test.ts
+          src/hoid/adaptiveReadingRecommendations.ts
+          src/hoid/adaptiveReadingRecommendations.test.ts
+          src/hoid/readerRecommendationPreferences.ts
+          src/hoid/readerRecommendationPreferences.test.ts
+          src/hoid/readingRecommendationPlanner.ts
+          src/hoid/readingRecommendationPlanner.test.ts
+          src/hoid/trustedAdaptiveReadingRecommendationScreenPort.ts
+          src/hoid/cursorBackedAdaptiveRecommendationScreenPort.ts
+          src/hoid/cursorBackedAdaptiveRecommendationScreenPort.test.ts
+          src/hoid/adaptiveReadingRecommendationConversationProjection.ts
+          src/hoid/adaptiveReadingRecommendationConversationProjection.test.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run444...HEAD

@@ -1,0 +1,75 @@
+name: Hoid Run 425 — exact-unit reader context projection
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run425
+    paths:
+      - "src/hoid/unitProgressReadingContext.ts"
+      - "src/hoid/unitProgressReadingContext.test.ts"
+      - "src/hoid/unitProgressCursor.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "src/hoid/exactUnitSpoilerDependencyGate.ts"
+      - "src/hoid/trustedConversationGatewayV3.ts"
+      - "docs/hoid/RUN425_EXACT_UNIT_READER_CONTEXT.md"
+      - ".github/workflows/hoid-run425-exact-unit-reader-context.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run424
+    paths:
+      - "src/hoid/unitProgressReadingContext.ts"
+      - "src/hoid/unitProgressReadingContext.test.ts"
+      - "src/hoid/unitProgressCursor.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "src/hoid/exactUnitSpoilerDependencyGate.ts"
+      - "src/hoid/trustedConversationGatewayV3.ts"
+      - "docs/hoid/RUN425_EXACT_UNIT_READER_CONTEXT.md"
+      - ".github/workflows/hoid-run425-exact-unit-reader-context.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run425-exact-unit-reader-context
+  cancel-in-progress: true
+
+jobs:
+  exact-unit-reader-context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test reader context and spoiler regressions
+        run: >-
+          npx vitest run
+          src/hoid/unitProgressReadingContext.test.ts
+          src/hoid/unitProgressCursor.test.ts
+          src/hoid/unitProgressLedger.test.ts
+          src/hoid/exactUnitSpoilerDependencyGate.test.ts
+          src/hoid/trustedConversationGatewayV3.test.ts
+          src/hoid/conversationGatewayProgressRace.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/unitProgressReadingContext.ts
+          src/hoid/unitProgressReadingContext.test.ts
+          src/hoid/unitProgressCursor.ts
+          src/hoid/unitProgressLedger.ts
+          src/hoid/exactUnitSpoilerDependencyGate.ts
+          src/hoid/trustedConversationGatewayV3.ts
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run424...HEAD

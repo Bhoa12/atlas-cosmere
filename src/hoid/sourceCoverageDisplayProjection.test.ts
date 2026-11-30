@@ -31,12 +31,12 @@ describe("Hoid metadata-only source coverage display projection", () => {
     });
     expect(result.chapterBodies).toEqual({
       worksWithInspectedDocuments: 8,
-      totalInspectedChapterDocuments: 114,
+      totalInspectedChapterDocuments: 117,
     });
     expect(result.editorial).toEqual({
-      worksWithStagedSummaries: 4,
-      stagedSummaryCount: 69,
-      pendingReviewSummaryCount: 69,
+      worksWithStagedSummaries: 7,
+      stagedSummaryCount: 72,
+      pendingReviewSummaryCount: 72,
       draftRegistryStatus: "pending-review",
       productionKnowledgeEntryCount: 0,
       approvedClaimCount: 0,

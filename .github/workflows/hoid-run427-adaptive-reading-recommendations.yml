@@ -1,0 +1,77 @@
+name: Hoid Run 427 — adaptive reading recommendations
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run427
+    paths:
+      - "src/hoid/adaptiveReadingRecommendations.ts"
+      - "src/hoid/adaptiveReadingRecommendations.test.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/readerRecommendationPreferences.ts"
+      - "src/hoid/readingRecommendationPlanner.ts"
+      - "src/hoid/curatedReadingPathCatalogue.ts"
+      - "docs/hoid/RUN427_ADAPTIVE_READING_RECOMMENDATIONS.md"
+      - ".github/workflows/hoid-run427-adaptive-reading-recommendations.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run426
+    paths:
+      - "src/hoid/adaptiveReadingRecommendations.ts"
+      - "src/hoid/adaptiveReadingRecommendations.test.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/readerRecommendationPreferences.ts"
+      - "src/hoid/readingRecommendationPlanner.ts"
+      - "src/hoid/curatedReadingPathCatalogue.ts"
+      - "docs/hoid/RUN427_ADAPTIVE_READING_RECOMMENDATIONS.md"
+      - ".github/workflows/hoid-run427-adaptive-reading-recommendations.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run427-adaptive-reading-recommendations
+  cancel-in-progress: true
+
+jobs:
+  adaptive-reading-recommendations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test adaptive recommendation and spoiler boundaries
+        run: >-
+          npx vitest run
+          src/hoid/adaptiveReadingRecommendations.test.ts
+          src/hoid/readingRecommendationPlanner.test.ts
+          src/hoid/curatedReadingPathCatalogue.test.ts
+          src/hoid/readerRecommendationPreferences.test.ts
+          src/hoid/unitProgressLedger.test.ts
+          src/hoid/exactUnitSpoilerDependencyGate.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/adaptiveReadingRecommendations.ts
+          src/hoid/adaptiveReadingRecommendations.test.ts
+          src/hoid/curatedPathRecommendationDisplayProjection.ts
+          src/hoid/readerRecommendationPreferences.ts
+          src/hoid/readingRecommendationPlanner.ts
+          src/hoid/curatedReadingPathCatalogue.ts
+          src/hoid/unitProgressLedger.ts
+          src/hoid/exactUnitSpoilerDependencyGate.ts
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run426...HEAD

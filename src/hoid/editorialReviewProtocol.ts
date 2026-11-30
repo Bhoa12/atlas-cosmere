@@ -408,21 +408,6 @@ export async function evaluateHoidEditorialReviewQuorum(
     else rejectionCount += 1;
   }
 
-  // Reserve the complete verified batch atomically. A trust adapter must
-  // persist this replay ledger and reject reuse across repeated evaluations.
-  // No reservation is written until every attestation in this batch is valid.
-  try {
-    const reservations = Object.freeze(canonical.map((attestation) => Object.freeze({
-      draftId: draft.id,
-      reviewRoundId: options.reviewRoundId,
-      attestationId: attestation.attestationId,
-    })));
-    const consumed = await trustPort.consumeBatch(reservations);
-    if (consumed !== true) return invalid("replayed-attestation");
-  } catch {
-    return Object.freeze({ status: "unavailable", reason: "trust-port-failed" });
-  }
-
   // Count independent approval domains, not merely distinct keys or names.
   const approvalDomains = new Set<string>();
   for (let index = 0; index < canonical.length; index += 1) {
@@ -437,6 +422,27 @@ export async function evaluateHoidEditorialReviewQuorum(
     independentReviewerCount,
     requiredApprovals: HOID_EDITORIAL_REVIEW_QUORUM,
   } as const;
+
+  // Pending packets remain reusable while the host collects the remaining
+  // independent reviews. Consume only a terminal rejection or a complete
+  // quorum, and reserve the whole packet atomically before returning it.
+  const terminalDecision =
+    rejectionCount > 0 ||
+    (approvalCount >= HOID_EDITORIAL_REVIEW_QUORUM &&
+      independentReviewerCount >= HOID_EDITORIAL_REVIEW_QUORUM);
+  if (terminalDecision) {
+    try {
+      const reservations = Object.freeze(canonical.map((attestation) => Object.freeze({
+        draftId: draft.id,
+        reviewRoundId: options.reviewRoundId,
+        attestationId: attestation.attestationId,
+      })));
+      const consumed = await trustPort.consumeBatch(reservations);
+      if (consumed !== true) return invalid("replayed-attestation");
+    } catch {
+      return Object.freeze({ status: "unavailable", reason: "trust-port-failed" });
+    }
+  }
 
   // A verified rejection is a veto, even if other reviewers approve.
   if (rejectionCount > 0) {

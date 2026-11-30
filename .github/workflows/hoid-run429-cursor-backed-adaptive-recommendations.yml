@@ -1,0 +1,116 @@
+name: Hoid Run 429 — cursor-backed adaptive recommendation conversation
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run429
+    paths:
+      - "src/hoid/cursorBackedAdaptiveRecommendationScreenPort.ts"
+      - "src/hoid/cursorBackedAdaptiveRecommendationScreenPort.test.ts"
+      - "src/hoid/adaptiveReadingRecommendationConversationProjection.ts"
+      - "src/hoid/adaptiveReadingRecommendationConversationProjection.test.ts"
+      - "src/hoid/trustedAdaptiveReadingRecommendationScreenPort.ts"
+      - "src/hoid/adaptiveReadingRecommendations.ts"
+      - "src/hoid/cursorBackedUnitProgressStore.ts"
+      - "src/hoid/cursorProgressLedger.ts"
+      - "src/hoid/readingManifest.ts"
+      - "src/hoid/unitProgressCursor.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "src/hoid/trustedCuratedPathRecommendationScreenPort.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/readerRecommendationPreferences.ts"
+      - "src/hoid/readingRecommendationPlanner.ts"
+      - "src/hoid/exactUnitSpoilerDependencyGate.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "src/screens/HoidTrustedScreenHost.tsx"
+      - "src/context/CosmereContext.tsx"
+      - "docs/hoid/RUN429_CURSOR_BACKED_ADAPTIVE_RECOMMENDATIONS.md"
+      - ".github/workflows/hoid-run429-cursor-backed-adaptive-recommendations.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run428
+    paths:
+      - "src/hoid/cursorBackedAdaptiveRecommendationScreenPort.ts"
+      - "src/hoid/cursorBackedAdaptiveRecommendationScreenPort.test.ts"
+      - "src/hoid/adaptiveReadingRecommendationConversationProjection.ts"
+      - "src/hoid/adaptiveReadingRecommendationConversationProjection.test.ts"
+      - "src/hoid/trustedAdaptiveReadingRecommendationScreenPort.ts"
+      - "src/hoid/adaptiveReadingRecommendations.ts"
+      - "src/hoid/cursorBackedUnitProgressStore.ts"
+      - "src/hoid/cursorProgressLedger.ts"
+      - "src/hoid/readingManifest.ts"
+      - "src/hoid/unitProgressCursor.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "src/hoid/trustedCuratedPathRecommendationScreenPort.ts"
+      - "src/hoid/curatedPathRecommendationDisplayProjection.ts"
+      - "src/hoid/readerRecommendationPreferences.ts"
+      - "src/hoid/readingRecommendationPlanner.ts"
+      - "src/hoid/exactUnitSpoilerDependencyGate.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "src/screens/HoidTrustedScreenHost.tsx"
+      - "src/context/CosmereContext.tsx"
+      - "docs/hoid/RUN429_CURSOR_BACKED_ADAPTIVE_RECOMMENDATIONS.md"
+      - ".github/workflows/hoid-run429-cursor-backed-adaptive-recommendations.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run429-cursor-backed-adaptive-recommendations
+  cancel-in-progress: true
+
+jobs:
+  cursor-backed-adaptive-recommendations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test cursor bridge, conversation projection and spoiler boundaries
+        run: >-
+          npx vitest run
+          src/hoid/cursorBackedAdaptiveRecommendationScreenPort.test.ts
+          src/hoid/adaptiveReadingRecommendationConversationProjection.test.ts
+          src/hoid/trustedAdaptiveReadingRecommendationScreenPort.test.ts
+          src/hoid/adaptiveReadingRecommendations.test.ts
+          src/hoid/readingRecommendationPlanner.test.ts
+          src/hoid/cursorProgressLedger.test.ts
+          src/hoid/unitProgressLedger.test.ts
+          src/hoid/exactUnitSpoilerDependencyGate.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/cursorBackedAdaptiveRecommendationScreenPort.ts
+          src/hoid/cursorBackedAdaptiveRecommendationScreenPort.test.ts
+          src/hoid/adaptiveReadingRecommendationConversationProjection.ts
+          src/hoid/adaptiveReadingRecommendationConversationProjection.test.ts
+          src/hoid/trustedAdaptiveReadingRecommendationScreenPort.ts
+          src/hoid/adaptiveReadingRecommendations.ts
+          src/hoid/cursorBackedUnitProgressStore.ts
+          src/hoid/cursorProgressLedger.ts
+          src/hoid/readingManifest.ts
+          src/hoid/unitProgressCursor.ts
+          src/hoid/unitProgressLedger.ts
+          src/hoid/trustedCuratedPathRecommendationScreenPort.ts
+          src/hoid/curatedPathRecommendationDisplayProjection.ts
+          src/hoid/readerRecommendationPreferences.ts
+          src/hoid/readingRecommendationPlanner.ts
+          src/hoid/exactUnitSpoilerDependencyGate.ts
+          src/screens/HoidScreen.tsx
+          src/screens/HoidTrustedScreenHost.tsx
+          src/context/CosmereContext.tsx
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run428...HEAD

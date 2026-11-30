@@ -51,8 +51,12 @@ export type HoidEvidenceRetrievalPort = Readonly<{
 
 export type HoidEvidenceTrustPort = Readonly<{
   /**
-   * Must authenticate the approved editorial receipt and bind it to the exact
-   * summaryFingerprint, source fingerprint and evidence identity.
+   * Must authenticate the approved editorial receipt and bind every
+   * security-relevant field: evidence identity, source work/chapter, edition,
+   * navigation and source fingerprints, summary fingerprint, content kind,
+   * editorial bundle/receipt fingerprints, and the complete canonical
+   * unlockRequirements list. A receipt that omits or weakens any prerequisite
+   * must be rejected.
    */
   verifyApprovedEvidence(evidence: HoidEvidenceRecord): Promise<boolean>;
 }>;

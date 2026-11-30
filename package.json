@@ -32,6 +32,7 @@
   "private": true,
   "overrides": {
     "csstype": "3.2.3",
-    "@xmldom/xmldom": "0.9.12"
+    "@xmldom/xmldom": "0.9.12",
+    "rollup": "4.69.0"
   }
 }

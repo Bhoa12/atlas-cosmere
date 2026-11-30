@@ -16,6 +16,8 @@ on:
       - "src/hoid/adaptiveReadingRecommendations.test.ts"
       - "src/hoid/readerRecommendationPreferences.ts"
       - "src/hoid/readerRecommendationPreferences.test.ts"
+      - "src/hoid/editorialReviewSignatures.ts"
+      - "src/hoid/editorialReviewSignatures.test.ts"
       - "src/hoid/readingRecommendationPlanner.ts"
       - "src/hoid/readingRecommendationPlanner.test.ts"
       - "src/hoid/trustedAdaptiveReadingRecommendationScreenPort.ts"
@@ -42,6 +44,8 @@ on:
       - "src/hoid/adaptiveReadingRecommendations.test.ts"
       - "src/hoid/readerRecommendationPreferences.ts"
       - "src/hoid/readerRecommendationPreferences.test.ts"
+      - "src/hoid/editorialReviewSignatures.ts"
+      - "src/hoid/editorialReviewSignatures.test.ts"
       - "src/hoid/readingRecommendationPlanner.ts"
       - "src/hoid/readingRecommendationPlanner.test.ts"
       - "src/hoid/trustedAdaptiveReadingRecommendationScreenPort.ts"
@@ -92,6 +96,7 @@ jobs:
           src/hoid/editorialDrafts.test.ts
           src/hoid/adaptiveReadingRecommendations.test.ts
           src/hoid/readerRecommendationPreferences.test.ts
+          src/hoid/editorialReviewSignatures.test.ts
           src/hoid/readingRecommendationPlanner.test.ts
           src/hoid/trustedAdaptiveReadingRecommendationScreenPort.test.ts
           src/hoid/cursorBackedAdaptiveRecommendationScreenPort.test.ts
@@ -121,6 +126,8 @@ jobs:
           src/hoid/adaptiveReadingRecommendations.test.ts
           src/hoid/readerRecommendationPreferences.ts
           src/hoid/readerRecommendationPreferences.test.ts
+          src/hoid/editorialReviewSignatures.ts
+          src/hoid/editorialReviewSignatures.test.ts
           src/hoid/readingRecommendationPlanner.ts
           src/hoid/readingRecommendationPlanner.test.ts
           src/hoid/trustedAdaptiveReadingRecommendationScreenPort.ts

@@ -46,6 +46,21 @@ La ventana máxima de validez de una atestación es de 30 días.
 
 La aplicación debe suministrar el principal del autor desde metadatos de procedencia autenticados. El evaluador no infiere autoría.
 
+
+## Relación con la ruta de revisión de bundle existente
+
+El repositorio también contiene una ruta distinta y más integrada para revisar el bundle completo:
+
+- `editorialReviewBundleQuorum.ts`;
+- `editorialReviewSignatures.ts`;
+- `editorialBundlePromotionAuthority.ts`.
+
+Esa ruta reconstruye los cuatro grupos editoriales, vincula las firmas al fingerprint del bundle, al plan de promoción, al snapshot de progreso y al HEAD/base del Pull Request, y exige verificación Ed25519 contra un registro de revisores firmado por una raíz.
+
+Este protocolo v2 es una frontera genérica experimental; **no sustituye ni debe conectarse en paralelo** con la ruta de bundle. Antes de cualquier integración hay que elegir una autoridad única o diseñar un adaptador explícito. Mantener dos quórums y dos fuentes de identidad produciría políticas divergentes.
+
+Hallazgo de auditoría: el registro Ed25519 existente vincula claves a `reviewerId`, estado, vigencia y repositorios autorizados, pero no declara un `independenceDomain`. La ruta genérica sí exige ese dominio mediante su puerto de confianza. La independencia organizativa todavía debe resolverse en una consolidación del flujo existente; no se presume por tener dos IDs o dos claves.
+
 ## No-promoción
 
 `approved-for-editorial-promotion` no es una autorización de producción. El módulo:

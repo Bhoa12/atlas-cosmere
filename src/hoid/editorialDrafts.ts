@@ -1807,6 +1807,29 @@ const RAW_DRAFTS: readonly unknown[] = Object.freeze([
     summaryKind: "original-editorial-summary",
     review: Object.freeze({ status: "pending-review" }),
   }),
+
+  Object.freeze({
+    schemaVersion: 1,
+    id: "twok.chapter-024.dalinar-roion-adolin-and-sadeas-inquiry",
+    kind: "event",
+    aliases: Object.freeze(["Dalinar", "Roion", "Adolin", "Sadeas", "galería de mapas", "propuesta de ataque conjunto", "investigación de la cacería"]),
+    firstSafeAppearance: Object.freeze({ bookId: "twok", chapter: 24 }),
+    evidenceSource: Object.freeze({
+      bookId: "twok",
+      chapter: 24,
+      locatorId: "nav:roshar-omnibus-v1:08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025:L1-047.xhtml",
+    }),
+    evidenceUnlock: Object.freeze({ bookId: "twok", chapter: 24 }),
+    sourceIntegrity: Object.freeze({
+      editionId: "roshar-omnibus-v1",
+      navigationSha256: "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025",
+      documentSha256: "eae02f78a90aa5981fd1d16aea3a10529a0cab75edd652f49077f888151af639",
+    }),
+    summaryIntegrity: Object.freeze({ sha256: "39a62376047e65453ab75c0e7addae2fa6cbd1b0bf660da3cfdc3325d40ef25d" }),
+    summary: "Dalinar recorre la galería de mapas y propone al alto príncipe Roion coordinar un ataque conjunto en las Llanuras Quebradas. Expone cómo combinar las fortalezas de sus ejércitos y ofrece condiciones favorables respecto a las posibles hojas esquirladas, pero Roion teme perder autonomía y no se compromete. La conversación refuerza la preocupación de Dalinar por la falta de unidad entre los altos príncipes y por el sentido de una guerra convertida en competición. Después, Adolin le advierte que Sadeas quiere interrogar a los mozos de cuadra relacionados con la cacería del rey, una investigación que podría perjudicar a la casa Kholin. Dalinar sostiene que debe respetar la autoridad de Sadeas y no obstruir la pesquisa. El desacuerdo entre padre e hijo se agrava cuando Adolin cuestiona las visiones y la confianza de Dalinar en ellas; la conversación termina con Adolin marchándose sin que ambos resuelvan sus diferencias.",
+    summaryKind: "original-editorial-summary",
+    review: Object.freeze({ status: "pending-review" }),
+  }),
 ]);
 
 // Chapter-N summaries remain locked until the reader reaches chapter N+1.

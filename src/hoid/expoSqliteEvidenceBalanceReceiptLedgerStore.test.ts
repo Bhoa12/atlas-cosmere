@@ -268,7 +268,7 @@ describe("Expo SQLite append-only receipt store", () => {
   it("returns a conflict for a stale compare-and-swap head without writing", async () => {
     const database = new FakeDatabase();
     const store = new ExpoSqliteHoidEvidenceBalanceReceiptLedgerStore(databaseAsExpo(database));
-    const serialized = createRecord(1, HOID_EVIDENCE_BALANCE_RECEIPT_GENESIS_DIGEST, "a".repeat(64));
+    const serialized = createRecord(5, "b".repeat(64), "a".repeat(64));
 
     const result = await store.append({
       generation: 4,

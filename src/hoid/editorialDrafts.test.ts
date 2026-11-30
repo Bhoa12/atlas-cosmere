@@ -97,6 +97,7 @@ describe("Hoid editorial draft staging", () => {
       "6b8a926c83ec9127f5eca676068dd9d8bc9e5bb06d072b20df10e09042df1b1b",
       "39a62376047e65453ab75c0e7addae2fa6cbd1b0bf660da3cfdc3325d40ef25d",
       "25647b66b4403e574d6fd3a8922ad9609eb3dc5272d65b20065aa0898884feff",
+      "a0103460365ebe6be960a8ab7b1252b503a70565b58c1c72362c803506661f10",
 ]);
     for (const draft of HOID_EDITORIAL_DRAFTS) {
       expect(draft.summaryIntegrity.sha256).toBe(sha256Hex(draft.summary));

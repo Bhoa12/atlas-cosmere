@@ -87,7 +87,7 @@ describe("verified EPUB chapter document fingerprints", () => {
       "8ae9931de471b771c5d426556e6d8d3c05aed58565a24d504fcba7128bca8075",
       4,
     )).toBe("a283662ad3c34e67db60ec847fd8c4166725361d166a507c95245141ecedfcdb");
-    expect(getVerifiedChapterDocumentCount("twok")).toBe(23);
+    expect(getVerifiedChapterDocumentCount("twok")).toBe(24);
     expect(getVerifiedChapterDocumentCount("edgedancer")).toBe(20);
     expect(getVerifiedChapterDocumentCount("dawnshard")).toBe(19);
   });
@@ -184,6 +184,16 @@ describe("verified EPUB chapter document fingerprints", () => {
     expect(getVerifiedChapterDocumentCount("twok")).toBe(23);
   });
 
+  it("returns the Run 438 El Camino chapter-24 digest from the registered edition", () => {
+    expect(getVerifiedChapterDocumentSha256(
+      "twok",
+      "roshar-omnibus-v1",
+      "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025",
+      24,
+    )).toBe("eae02f78a90aa5981fd1d16aea3a10529a0cab75edd652f49077f888151af639");
+    expect(getVerifiedChapterDocumentCount("twok")).toBe(24);
+  });
+
   it("does not invent fingerprints for chapters that were not inspected", () => {
     expect(getVerifiedChapterDocumentSha256(
       "tfe",
@@ -191,7 +201,7 @@ describe("verified EPUB chapter document fingerprints", () => {
       "85c53b4a8a24bffdd1c2cbba99bcd5da47d47b78589d784047e0fcb9cfab7aee",
       12,
     )).toBeNull();
-    expect(getVerifiedChapterDocumentSha256("twok", "roshar-omnibus-v1", "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025", 24)).toBeNull();
+    expect(getVerifiedChapterDocumentSha256("twok", "roshar-omnibus-v1", "08280d2afd0845699e5a9987d38c11c4f68626b372404700ac67ce604bf00025", 25)).toBeNull();
     expect(getVerifiedChapterDocumentSha256("edgedancer", "edgedancer-epub-v1", "5b98fb8090f55b3e9d597bd1317dad53bcd1b00e339196b7156aa2bd93ec1517", 21)).toBeNull();
     expect(getVerifiedChapterDocumentSha256(
       "dawnshard",

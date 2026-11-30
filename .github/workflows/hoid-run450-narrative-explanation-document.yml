@@ -1,0 +1,64 @@
+name: Hoid Run 450 — structured narrative explanation document
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run450
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run449
+    paths:
+      - "src/hoid/narrativeExplanationDocument.ts"
+      - "src/hoid/narrativeExplanationDocument.test.ts"
+      - "src/hoid/chapterReference.ts"
+      - "src/hoid/editorialClaimDrafts.ts"
+      - "src/hoid/exactUnitEvidenceRuntime.ts"
+      - "docs/hoid/NARRATIVE_EXPLANATION_DOCUMENT.md"
+      - "docs/hoid/ARCHITECTURE.md"
+      - ".github/workflows/hoid-run450-narrative-explanation-document.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run450-narrative-explanation-document
+  cancel-in-progress: true
+
+jobs:
+  narrative-explanation-document:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Test structured explanation and chapter identity
+        run: >-
+          npx vitest run
+          src/hoid/narrativeExplanationDocument.test.ts
+          src/hoid/chapterReference.test.ts
+          src/hoid/trustedNarrativeGraphAnswerBridge.test.ts
+          src/hoid/trustedExactUnitAnswerHost.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/narrativeExplanationDocument.ts
+          src/hoid/narrativeExplanationDocument.test.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run449...HEAD

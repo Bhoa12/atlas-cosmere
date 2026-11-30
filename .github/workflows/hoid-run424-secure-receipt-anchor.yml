@@ -1,0 +1,75 @@
+name: Hoid Run 424 — secure receipt anchor bridge
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run424
+    paths:
+      - "src/hoid/secureKeyValueEvidenceBalanceReceiptAnchor.ts"
+      - "src/hoid/secureKeyValueEvidenceBalanceReceiptAnchor.test.ts"
+      - "src/hoid/epistemicEvidenceBalanceReceiptLedger.ts"
+      - "docs/hoid/RUN424_SECURE_KEY_VALUE_RECEIPT_ANCHOR.md"
+      - ".github/workflows/hoid-run424-secure-receipt-anchor.yml"
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run423
+    paths:
+      - "src/hoid/secureKeyValueEvidenceBalanceReceiptAnchor.ts"
+      - "src/hoid/secureKeyValueEvidenceBalanceReceiptAnchor.test.ts"
+      - "src/hoid/epistemicEvidenceBalanceReceiptLedger.ts"
+      - "docs/hoid/RUN424_SECURE_KEY_VALUE_RECEIPT_ANCHOR.md"
+      - ".github/workflows/hoid-run424-secure-receipt-anchor.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run424-secure-receipt-anchor
+  cancel-in-progress: true
+
+jobs:
+  secure-receipt-anchor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test secure anchor and ledger regressions
+        run: >-
+          npx vitest run
+          src/hoid/secureKeyValueEvidenceBalanceReceiptAnchor.test.ts
+          src/hoid/epistemicEvidenceBalanceReceiptLedger.test.ts
+          src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.test.ts
+          src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts
+          src/hoid/epistemicEvidenceBalanceReview.test.ts
+          src/hoid/editorialReviewSignatures.test.ts
+          src/hoid/exactUnitEvidenceRuntime.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/secureKeyValueEvidenceBalanceReceiptAnchor.ts
+          src/hoid/secureKeyValueEvidenceBalanceReceiptAnchor.test.ts
+          src/hoid/epistemicEvidenceBalanceReceiptLedger.ts
+          src/hoid/epistemicEvidenceBalanceReceiptLedger.test.ts
+          src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.ts
+          src/hoid/expoSqliteEvidenceBalanceReceiptLedgerStore.test.ts
+          src/hoid/epistemicEvidenceBalanceReview.ts
+          src/hoid/epistemicEvidenceBalanceReviewSignatures.ts
+          src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts
+          src/hoid/editorialReviewSignatures.ts
+          src/hoid/editorialReviewSignatures.test.ts
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run423...HEAD

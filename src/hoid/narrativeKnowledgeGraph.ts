@@ -174,7 +174,6 @@ export type HoidNarrativeKnowledgeGraphProjection = Readonly<{
   fingerprint: string;
   toProviderView(): HoidNarrativeKnowledgeGraphProviderView;
   resolveSelectedClaimAliases(aliases: unknown): HoidNarrativeGraphAliasResolution;
-  resolveSelectedEvidenceAliases(aliases: unknown): HoidNarrativeGraphAliasResolution;
 }>;
 
 export type HoidNarrativeKnowledgeGraphResult =
@@ -206,7 +205,6 @@ export type HoidNarrativeKnowledgeGraphResult =
 type ProjectionPrivateState = Readonly<{
   providerView: HoidNarrativeKnowledgeGraphProviderView;
   claimIdsByAlias: ReadonlyMap<string, string>;
-  evidenceIdsByAlias: ReadonlyMap<string, string>;
 }>;
 
 function createProjection(
@@ -226,14 +224,12 @@ function createProjection(
 
   const evidenceIds = [...evidenceById.keys()].sort();
   const claimIds = [...claimById.keys()].sort();
-  const evidenceIdsByAlias = new Map<string, string>();
   const claimIdsByAlias = new Map<string, string>();
   const evidenceAliasById = new Map<string, string>();
   const claimAliasById = new Map<string, string>();
 
   evidenceIds.forEach((id, index) => {
     const alias = "e" + String(index);
-    evidenceIdsByAlias.set(alias, id);
     evidenceAliasById.set(id, alias);
   });
   claimIds.forEach((id, index) => {
@@ -315,7 +311,6 @@ function createProjection(
   const privateState: ProjectionPrivateState = Object.freeze({
     providerView,
     claimIdsByAlias,
-    evidenceIdsByAlias,
   });
 
   return Object.freeze({
@@ -332,17 +327,6 @@ function createProjection(
       const ids: string[] = [];
       for (const alias of aliases) {
         const id = privateState.claimIdsByAlias.get(alias);
-        if (!id) return Object.freeze({ status: "invalid", reason: "unknown-alias" });
-        ids.push(id);
-      }
-      return Object.freeze({ status: "resolved", ids: Object.freeze(ids) });
-    },
-    resolveSelectedEvidenceAliases: (input: unknown): HoidNarrativeGraphAliasResolution => {
-      const aliases = canonicalAliasSelection(input);
-      if (!aliases) return Object.freeze({ status: "invalid", reason: "invalid-selection" });
-      const ids: string[] = [];
-      for (const alias of aliases) {
-        const id = privateState.evidenceIdsByAlias.get(alias);
         if (!id) return Object.freeze({ status: "invalid", reason: "unknown-alias" });
         ids.push(id);
       }

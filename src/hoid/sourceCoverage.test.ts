@@ -150,7 +150,7 @@ describe("Hoid metadata-only source coverage", () => {
     const metric = (label: string): number => {
       const row = lines.find(line => line.startsWith(`| ${label} |`));
       if (!row) throw new Error(`Missing coverage metric in documentation: ${label}`);
-      return Number(row.split("|")[2].trim());
+      return Number(row.split("|")[2].trim().replace(/,/gu, ""));
     };
 
     expect(metric("Bibliography entries")).toBe(report.catalogue.totalWorks);

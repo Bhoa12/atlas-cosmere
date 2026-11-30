@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { getHoidSourceCoverageReport } from "./sourceCoverage";
 import { getVerifiedChapterDocumentNumbers } from "./verifiedChapterDocuments";
 
@@ -141,4 +142,37 @@ describe("Hoid metadata-only source coverage", () => {
     expect(Object.isFrozen(report.works[0])).toBe(true);
     expect(Object.isFrozen(report.works[0].inspectedChapterNumbers)).toBe(true);
   });
+  it("keeps every human-readable coverage row synchronized with the metadata report", () => {
+    const report = getHoidSourceCoverageReport();
+    const document = readFileSync("docs/hoid/SOURCE_COVERAGE_AUDIT.md", "utf8");
+    const lines = document.split(/\r?\n/u);
+
+    const metric = (label: string): number => {
+      const row = lines.find(line => line.startsWith(`| ${label} |`));
+      if (!row) throw new Error(`Missing coverage metric in documentation: ${label}`);
+      return Number(row.split("|")[2].trim().replace(/,/gu, ""));
+    };
+
+    expect(metric("Bibliography entries")).toBe(report.catalogue.totalWorks);
+    expect(metric("Edition structures")).toBe(report.catalogue.totalWorks);
+    expect(metric("Verified numbered-chapter locators")).toBe(report.navigation.totalVerifiedChapterLocators);
+    expect(metric("Works with at least one verified locator")).toBe(report.navigation.worksWithVerifiedLocators);
+    expect(metric("Individually inspected chapter documents")).toBe(report.chapterBodies.totalInspectedChapterDocuments);
+    expect(metric("Works with inspected chapter documents")).toBe(report.chapterBodies.worksWithInspectedDocuments);
+    expect(metric("Original staged chapter summaries")).toBe(report.editorial.stagedSummaryCount);
+    expect(metric("Summaries pending review")).toBe(report.editorial.pendingReviewSummaryCount);
+    expect(metric("Production knowledge entries")).toBe(report.editorial.productionKnowledgeEntryCount);
+    expect(metric("Approved production claims")).toBe(report.editorial.approvedClaimCount);
+
+    for (const entry of report.works) {
+      const rows = lines.filter(line => line.startsWith("| `" + entry.workId + "` |"));
+      expect(rows, "documentation row for " + entry.workId).toHaveLength(1);
+      if (rows.length !== 1) continue;
+      const cells = rows[0].split("|").map(cell => cell.trim());
+      expect(Number(cells[3]), entry.workId + " navigation locators").toBe(entry.navigation.verifiedLocatorCount);
+      expect(Number(cells[4]), entry.workId + " inspected documents").toBe(entry.inspectedChapterDocumentCount);
+      expect(Number(cells[5]), entry.workId + " staged summaries").toBe(entry.stagedSummaryCount);
+    }
+  });
+
 });

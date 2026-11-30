@@ -18,8 +18,8 @@ The checked-in catalogue contains 24 works: 17 assigned to `cosmere.epub` and 7 
 | Works with at least one verified locator | 20 | Navigation metadata exists for those work IDs |
 | Individually inspected chapter documents | 114 | Exact XHTML document bytes were fingerprinted from edition-matched private EPUBs; no prose is stored |
 | Works with inspected chapter documents | 8 | Byte-level coverage spans TFE, the five Roshar novels (safe numeric prefix for Viento y Verdad), Danzante del Filo and Esquirla del amanecer |
-| Original staged chapter summaries | 68 | Original editorial summaries exist in staging |
-| Summaries pending review | 68 | None of those summaries is approved for production |
+| Original staged chapter summaries | 69 | Original editorial summaries exist in staging |
+| Summaries pending review | 69 | None of those summaries is approved for production |
 | Production knowledge entries | 0 | No narrative knowledge entry is active |
 | Approved production claims | 0 | No claim can currently be served as verified narrative knowledge |
 
@@ -55,11 +55,11 @@ Counts are: verified navigation locators / individually inspected chapter docume
 
 | Work ID | Work | Locators | Inspected bodies | Staged summaries | Progress limitation |
 |---|---|---:|---:|---:|---|
-| `twok` | El Camino de los Reyes | 75 | 22 | 21 | Numeric chapters |
-| `wor` | Palabras radiantes | 89 | 0 | 0 | Numeric chapters |
-| `ob` | Juramentada | 122 | 0 | 0 | Numeric chapters |
-| `row` | El Ritmo de la Guerra | 117 | 0 | 0 | Numeric chapters |
-| `sawt` | Viento y Verdad | 15 | 0 | 0 | Four distinct locators preserve duplicate labels 12 and 14; numeric progress remains capped at chapter 11 |
+| `twok` | El Camino de los Reyes | 75 | 23 | 22 | Numeric chapters |
+| `wor` | Palabras radiantes | 89 | 10 | 0 | Numeric chapters |
+| `ob` | Juramentada | 122 | 10 | 0 | Numeric chapters |
+| `row` | El Ritmo de la Guerra | 117 | 10 | 0 | Numeric chapters |
+| `sawt` | Viento y Verdad | 15 | 11 | 0 | Four distinct locators preserve duplicate labels 12 and 14; numeric progress remains capped at chapter 11 |
 | `edgedancer` | Danzante del Filo | 20 | 20 | 19 | Numeric chapters |
 | `dawnshard` | Esquirla del amanecer | 19 | 19 | 18 | Numeric chapters |
 
@@ -69,7 +69,7 @@ Counts are: verified navigation locators / individually inspected chapter docume
 2. **Edition structure is not navigation coverage.** Chapter counts are derived from the recorded edition structure and exclude unmodelled front/back matter and special sections.
 3. **Navigation locator is not body inspection.** A TOC href plus navigation digest proves only that the target is represented in the inspected navigation document.
 4. **Body inspection is sparse and exact.** A chapter counts as inspected only when its exact XHTML bytes have an edition-bound locator and an allowlisted SHA-256 digest.
-5. **Staging is not approval.** All 68 summaries remain `pending-review`. The 85-record editorial bundle being `ready-for-review` means its cross-references are structurally complete, not that any record has been approved.
+5. **Staging is not approval.** All 69 summaries remain `pending-review`. The 85-record editorial bundle being `ready-for-review` means its cross-references are structurally complete, not that any record has been approved.
 6. **Production remains empty.** The knowledge registry, approved-claim registry and topic-assignment activation receipt remain empty/null.
 7. **Ambiguity remains blocked.** Elantris, Viento y Verdad, Arena blanca and Arcanum ilimitado retain their conservative progress policies. This report does not infer missing locators or section boundaries.
 8. **No cross-book unlock.** A verified chapter or cursor in one work never authorizes evidence from another work.
@@ -353,3 +353,9 @@ The numeric prefix for Viento y verdad remains capped before duplicate chapter l
 The Run 346 relationship bridge now converts locally approved, multi-work chapter reviews plus resolved entity drafts into an existing editorial relationship draft and review packet. Every source chapter remains a mandatory AND requirement. The bridge does not create a graph edge, promote production knowledge, mutate progress, call a provider or authorize spoilers.
 
 The current Library EPUB-filtered listing still does not contain `cosmere.epub`. The 17-work Cosmere catalogue remains metadata-only in this run. No Cosmere chapter hashes or new narrative claims were created. All 69 existing summaries remain pending independent review; approved claims and production knowledge remain zero. No EPUB bytes, XHTML, copied passages, extracted prose, chapter titles or private file paths were committed.
+
+## Run 431 — coverage documentation consistency
+
+The current inventory above is now checked against `getHoidSourceCoverageReport()` by `src/hoid/sourceCoverage.test.ts`. The test compares all 24 per-work rows (navigation locators, individually inspected chapter documents and staged summaries) as well as the aggregate catalogue, navigation, chapter-body and editorial counts. This prevents a future code update from silently leaving the human-readable audit stale.
+
+The reconciled snapshot contains 114 individually inspected chapter documents across eight works and 69 original staged summaries, all pending review. The five main Roshar novels account for 64 inspected chapter documents (23 in El Camino de los Reyes, 10 each in Palabras radiantes, Juramentada and El Ritmo de la Guerra, and the safe 11-chapter prefix in Viento y Verdad). El Camino de los Reyes has 22 staged summaries (chapters 1–17 and 19–23); chapter 18 remains absent from staging. Production knowledge entries and approved claims remain at zero. This is a documentation/report consistency change only: it does not inspect a source, approve a summary, unlock a chapter or assert current EPUB-byte availability.

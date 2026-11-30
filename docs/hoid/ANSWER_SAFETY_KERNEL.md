@@ -20,6 +20,12 @@ change a reader's progress, define cross-work prerequisites or authorize spoiler
 - \`HoidClaimVerificationPort\` checks semantic support without retrieving more
   evidence or widening the supplied set.
 
+The evidence-trust adapter is an internal authority, not a model/provider.
+It must authenticate the complete unlock policy as well as the summary and
+source binding. In particular, it must reject a candidate whose
+`unlockRequirements` list has been removed, shortened, reordered outside the
+canonical representation, or replaced after editorial approval.
+
 Evidence is accepted only when:
 - its work ID exists in the canonical bibliography;
 - its edition and navigation fingerprint resolve to an exact inspected chapter

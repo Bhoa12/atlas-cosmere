@@ -37,6 +37,7 @@ describe("Hoid Noble Ed25519 verification adapter", () => {
     const reviewerKey: HoidReviewerTrustKey = Object.freeze({
       keyId: "reviewer-key-405",
       reviewerId: "reviewer-405",
+      independenceDomain: "crypto-adapter-tests",
       algorithm: "Ed25519",
       publicKeyHex: reviewerPublicKeyHex,
       status: "active",
@@ -46,7 +47,7 @@ describe("Hoid Noble Ed25519 verification adapter", () => {
       allowedRepositoryFullNames: Object.freeze(["Bhoa12/atlas-cosmere"]),
     });
     const unsigned: HoidReviewerTrustRegistryUnsigned = Object.freeze({
-      schemaVersion: 1,
+      schemaVersion: 2,
       revision: 7,
       issuedAt: "2026-11-28T00:00:00.000Z",
       expiresAt: "2026-12-01T00:00:00.000Z",

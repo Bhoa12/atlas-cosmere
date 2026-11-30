@@ -15,6 +15,8 @@ on:
       - "src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts"
       - "src/hoid/trustedHostPromotionAuthority.test.ts"
       - "src/hoid/trustRegistryRevisionStore.test.ts"
+      - "src/hoid/nobleEd25519VerificationAdapter.test.ts"
+      - "src/hoid/trustedVerifiedAnswerPresentation.test.ts"
       - "docs/hoid/EDITORIAL_REVIEW_SIGNATURE_TRUST.md"
       - "docs/hoid/SIGNED_EDITORIAL_BUNDLE_PROMOTION.md"
       - "docs/hoid/EDITORIAL_REVIEW_PROTOCOL.md"
@@ -34,6 +36,8 @@ on:
       - "src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts"
       - "src/hoid/trustedHostPromotionAuthority.test.ts"
       - "src/hoid/trustRegistryRevisionStore.test.ts"
+      - "src/hoid/nobleEd25519VerificationAdapter.test.ts"
+      - "src/hoid/trustedVerifiedAnswerPresentation.test.ts"
       - "docs/hoid/EDITORIAL_REVIEW_SIGNATURE_TRUST.md"
       - "docs/hoid/SIGNED_EDITORIAL_BUNDLE_PROMOTION.md"
       - "docs/hoid/EDITORIAL_REVIEW_PROTOCOL.md"
@@ -69,6 +73,8 @@ jobs:
           src/hoid/epistemicEvidenceBalanceReviewSignatures.test.ts
           src/hoid/trustedHostPromotionAuthority.test.ts
           src/hoid/trustRegistryRevisionStore.test.ts
+          src/hoid/nobleEd25519VerificationAdapter.test.ts
+          src/hoid/trustedVerifiedAnswerPresentation.test.ts
       - name: Strict TypeScript check
         run: >-
           npx tsc --noEmit --strict

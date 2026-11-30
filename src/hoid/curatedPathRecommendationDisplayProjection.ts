@@ -30,8 +30,10 @@ export type HoidCuratedPathRecommendationDisplayProjection =
 
 const WORKS = new Map(HOID_SOURCE_BIBLIOGRAPHY.map(work => [work.id, work]));
 const ID_PATTERN = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/u;
+const SHA256_PATTERN = /^[a-f0-9]{64}$/u;
 const MAX_ITEMS = 5;
 const CURATED_PATH_DISPLAY_PROJECTIONS = new WeakSet<object>();
+const CURATED_PATH_DISPLAY_PROGRESS = new WeakMap<object, string>();
 
 export function isHoidCuratedPathRecommendationDisplayProjection(
   value: unknown,
@@ -39,6 +41,23 @@ export function isHoidCuratedPathRecommendationDisplayProjection(
   return value !== null && typeof value === "object" &&
     CURATED_PATH_DISPLAY_PROJECTIONS.has(value as object);
 }
+
+/**
+ * A display capability is valid only for the exact progress snapshot used by
+ * the signed route-plan revalidation that created it. This prevents a caller
+ * from retaining an old recommendation after the reader regresses or resets
+ * progress. The fingerprint is held out-of-band and is not serialized to UI.
+ */
+export function isHoidCuratedPathRecommendationDisplayProjectionForProgress(
+  value: unknown,
+  progressFingerprint: unknown,
+): value is Extract<HoidCuratedPathRecommendationDisplayProjection, { status: "ready" }> {
+  return isHoidCuratedPathRecommendationDisplayProjection(value) &&
+    typeof progressFingerprint === "string" &&
+    SHA256_PATTERN.test(progressFingerprint) &&
+    CURATED_PATH_DISPLAY_PROGRESS.get(value as object) === progressFingerprint;
+}
+
 const INPUT_KEYS = Object.freeze([
   "plan",
   "catalogue",
@@ -115,7 +134,8 @@ export async function projectHoidCuratedPathRecommendationsForDisplay(
   }
 
   const recommendations = validation.plan.recommendations;
-  if (recommendations.length < 1 || recommendations.length > MAX_ITEMS) {
+  if (recommendations.length < 1 || recommendations.length > MAX_ITEMS ||
+    !SHA256_PATTERN.test(validation.plan.progressFingerprint)) {
     return Object.freeze({ status: "withheld", reason: "unsafe-display-data" });
   }
 
@@ -153,5 +173,6 @@ export async function projectHoidCuratedPathRecommendationsForDisplay(
     items: Object.freeze(items),
   });
   CURATED_PATH_DISPLAY_PROJECTIONS.add(projection);
+  CURATED_PATH_DISPLAY_PROGRESS.set(projection, validation.plan.progressFingerprint);
   return projection;
 }

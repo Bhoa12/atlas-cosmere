@@ -281,6 +281,60 @@ describe("Hoid trusted conversation screen port", () => {
     composition.dispose();
   });
 
+  it("exposes only a redacted exact-unit reading projection for the cited answer scope", async () => {
+    const { composition } = setup();
+    const port = createHoidTrustedConversationScreenPort(composition, "screen:reading-context");
+    expect(port).not.toBeNull();
+    if (!port) return;
+
+    const scope = Object.freeze({ mode: "single-work" as const, bookIds: Object.freeze(["twok"]) });
+    expect(port.getReadingContextSnapshot(scope)).toBeNull();
+    const result = await port.send({
+      question: "Explica Entidad Alfa.",
+      intent: "explain",
+      depth: "brief",
+    });
+    expect(result.status).toBe("ready");
+
+    const display = port.getReadingContextSnapshot(scope);
+    expect(display).toMatchObject({
+      kind: "hoid-conversation-reading-context-display",
+      scope,
+      positions: [{
+        bookId: "twok",
+        title: "El Camino de los Reyes",
+        status: "in-progress",
+        currentUnit: {
+          chapterNumber: 4,
+          ordinal: 4,
+          labelAmbiguous: false,
+        },
+        completedThroughOrdinal: 3,
+        nextLockedUnitOrdinal: 4,
+      }],
+      authorizationEffect: "none",
+    });
+    const serialized = JSON.stringify(display);
+    for (const forbidden of [
+      "progressFingerprint",
+      "identityFingerprint",
+      "unitId",
+      "revision",
+      "updatedAt",
+      "evidence.exact-alpha",
+    ]) expect(serialized).not.toContain(forbidden);
+
+    expect(port.getReadingContextSnapshot({
+      mode: "cross-work",
+      bookIds: ["twok", "warbreaker"],
+    })).toBeNull();
+    port.resetContext();
+    expect(port.getReadingContextSnapshot(scope)).toBeNull();
+    port.dispose();
+    expect(port.getReadingContextSnapshot(scope)).toBeNull();
+    composition.dispose();
+  });
+
   it("keeps v3 follow-up context local and clears it after progress changes", async () => {
     const { composition, coordinator, progressStore } = setup();
     const port = createHoidTrustedConversationScreenPort(composition, "screen:follow-up");

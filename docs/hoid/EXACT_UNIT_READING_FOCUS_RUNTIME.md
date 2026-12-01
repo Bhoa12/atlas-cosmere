@@ -8,14 +8,14 @@ The new layer connects durable v3 progress to a safe book/chapter/ordinal projec
 
 ## Provider-neutral coordinator
 
-\`HoidExactUnitReadingFocusCoordinator\` depends on the existing \`HoidUnitProgressCoordinator\`, not on Expo, SQLite, React Native, a model SDK, or a network service.
+`HoidExactUnitReadingFocusCoordinator` depends on the existing `HoidUnitProgressCoordinator`, not on Expo, SQLite, React Native, a model SDK, or a network service.
 
-- \`refresh(selectedBookId?)\` always refreshes durable v3 progress before resolving focus.
-- Multiple active works require an explicit \`selectedBookId\`; the coordinator never chooses by array order.
-- A progress-change event clears the current focus immediately and publishes \`stale\`.
-- A stale focus is never returned as \`ready\`; a fresh durable read is required.
+- `refresh(selectedBookId?)` always refreshes durable v3 progress before resolving focus.
+- Multiple active works require an explicit `selectedBookId`; the coordinator never chooses by array order.
+- A progress-change event clears the current focus immediately and publishes `stale`.
+- A stale focus is never returned as `ready`; a fresh durable read is required.
 - Concurrent refreshes use latest-request-wins semantics.
-- \`dispose()\` releases only the focus subscription and never disposes the shared progress coordinator.
+- `dispose()` releases only the focus subscription and never disposes the shared progress coordinator.
 
 ## Display projection and privacy
 
@@ -29,19 +29,19 @@ It deliberately omits:
 - EPUB locators;
 - evidence IDs, claims and narrative text.
 
-\`authorizationEffect\` is always \`none\`. The projection is descriptive metadata, not a spoiler permission or evidence grant. The trusted exact-unit answer host must independently re-authorize every claim and citation.
+`authorizationEffect` is always `none`. The projection is descriptive metadata, not a spoiler permission or evidence grant. The trusted exact-unit answer host must independently re-authorize every claim and citation.
 
 ## Native runtime ownership
 
-\`getExpoHoidUnitProgressRuntime()\` obtains the same process-wide database handle through \`getExpoHoidDatabase()\`. It creates one v3 store, one v3 progress coordinator and one focus coordinator per process. It does not open or close a second database handle.
+`getExpoHoidUnitProgressRuntime()` obtains the same process-wide database handle through `getExpoHoidDatabase()`. It creates one v3 store, one v3 progress coordinator and one focus coordinator per process. It does not open or close a second database handle.
 
-Creating the runtime does not read or write progress. The first explicit \`refresh()\` invokes the existing v2-to-v3 store migration path, which atomically preserves the v2 source and records its migration receipt. Callers must not trigger that refresh implicitly during module import or while rendering.
+Creating the runtime does not read or write progress. The first explicit `refresh()` invokes the existing v2-to-v3 store migration path, which atomically preserves the v2 source and records its migration receipt. Callers must not trigger that refresh implicitly during module import or while rendering.
 
 The runtime is native-only. Web remains unavailable because the current storage contract requires exclusive SQLite transactions.
 
 ## Integration status
 
-This run does not wire v3 progress into \`HoidTrustedScreenHost\`, \`HoidScreen\`, \`CosmereContext\`, or \`App.tsx\`. The production screen continues using the existing v2 progress adapter and trusted bootstrap remains unconfigured unless real platform trust dependencies are supplied.
+This run does not wire v3 progress into `HoidTrustedScreenHost`, `HoidScreen`, `CosmereContext`, or `App.tsx`. The production screen continues using the existing v2 progress adapter and trusted bootstrap remains unconfigured unless real platform trust dependencies are supplied.
 
 The new runtime is an explicit, independently tested composition boundary. A later integration must:
 1. obtain this shared runtime;

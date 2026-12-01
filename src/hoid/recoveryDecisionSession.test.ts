@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { HoidOperationCancelledError } from "./abortableOperation";
+import { awaitHoidSessionOperation } from "./sessionOperation";
 import {
   createHoidConversationRecoveryDecisionSession,
 } from "./recoveryDecisionSession";
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
 
 describe("Hoid conversation recovery decision session", () => {
   it("allows only the latest load or resume operation to commit", () => {
@@ -75,4 +87,43 @@ describe("Hoid conversation recovery decision session", () => {
     expect(session.isCurrent(1)).toBe(false);
     expect(session.isCurrent("ticket")).toBe(false);
   });
+  it("aborts the previous signal when a newer recovery decision begins", () => {
+    const session = createHoidConversationRecoveryDecisionSession();
+    const load = session.begin("load");
+    const resume = session.begin("resume");
+
+    expect(load.signal.aborted).toBe(true);
+    expect(resume.signal.aborted).toBe(false);
+    expect(session.isCurrent(load)).toBe(false);
+    expect(session.isCurrent(resume)).toBe(true);
+  });
+
+  it("aborts the active signal when the screen invalidates recovery", () => {
+    const session = createHoidConversationRecoveryDecisionSession();
+    const resume = session.begin("resume");
+
+    session.invalidate();
+
+    expect(resume.signal.aborted).toBe(true);
+    expect(session.isCurrent(resume)).toBe(false);
+  });
+
+  it("settles a non-cooperative recovery read promptly and observes its late rejection", async () => {
+    const session = createHoidConversationRecoveryDecisionSession();
+    const load = session.begin("load");
+    const pendingRestore = deferred<string>();
+    const restore = () => pendingRestore.promise;
+
+    const operation = awaitHoidSessionOperation(session, load, restore);
+    const resume = session.begin("resume");
+
+    expect(load.signal.aborted).toBe(true);
+    await expect(operation).rejects.toBeInstanceOf(HoidOperationCancelledError);
+    expect(session.isCurrent(resume)).toBe(true);
+
+    pendingRestore.reject(new Error("late recovery store failure"));
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
 });

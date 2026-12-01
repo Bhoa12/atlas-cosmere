@@ -1145,6 +1145,9 @@ export const HoidScreen: React.FC<{
 
   const cancelarRespuesta = () => {
     if (!conversationTurnSession.cancelCurrent()) return;
+    // The investigation ticket is a second, local commit fence. Cancelling the
+    // answer also revokes its authority to record history or expose follow-ups.
+    investigationSession.cancelCurrent();
     setCanCancelAnswer(false);
   };
 
@@ -1169,6 +1172,9 @@ export const HoidScreen: React.FC<{
       progressFingerprint: string;
     }> | null = null;
     const commitCancelledTurn = () => {
+      if (investigationSession.isCurrent(investigationTicket)) {
+        investigationSession.cancelCurrent();
+      }
       if (!conversationTurnSession.isCurrent(ticket)) return;
       conversationContextRef.current = null;
       typedConversationContextRef.current = null;

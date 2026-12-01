@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { HOID_SOURCE_BIBLIOGRAPHY } from "./bibliography";
+import { resolveHoidChapterIdentityInManifest } from "./chapterIdentity";
+import { getHoidReadingManifest } from "./readingManifest";
 import {
   createHoidInvestigationSession,
   HOID_INVESTIGATION_SESSION_LIMIT,
@@ -14,6 +17,31 @@ const CROSS_SCOPE = Object.freeze({
   mode: "cross-work" as const,
   bookIds: Object.freeze(["tfe", "twok"]),
 });
+
+function citationFor(chapterNumber = 1, bookId = "tfe") {
+  const manifestResult = getHoidReadingManifest(bookId);
+  if (manifestResult.status !== "ready") throw new Error("Citation manifest unavailable");
+  const unit = manifestResult.manifest.units.find(item =>
+    item.chapterNumber === chapterNumber && typeof item.locatorId === "string"
+  );
+  if (!unit?.locatorId) throw new Error("Citation chapter locator unavailable");
+  const identity = resolveHoidChapterIdentityInManifest(manifestResult.manifest, {
+    chapterNumber,
+    unitId: unit.id,
+    locatorId: unit.locatorId,
+  });
+  const work = HOID_SOURCE_BIBLIOGRAPHY.find(item => item.id === bookId);
+  if (identity.status !== "resolved" || !work) throw new Error("Citation identity unavailable");
+  return Object.freeze({
+    sourceBookId: bookId,
+    title: work.title,
+    chapter: chapterNumber,
+    chapterOrdinal: identity.identity.ordinal,
+    chapterLabelAmbiguous: manifestResult.manifest.ambiguousChapterNumbers.includes(chapterNumber),
+  });
+}
+
+const ANSWER_CITATIONS = Object.freeze([citationFor(1)]);
 
 function context(overrides: Record<string, unknown> = {}) {
   return {
@@ -31,17 +59,17 @@ function suggestions() {
     Object.freeze({
       dimension: "knowledge" as const,
       question: "¿Qué conocimientos están documentados?",
-      citations: Object.freeze([Object.freeze({ title: "El Imperio Final", chapter: 2 })]),
+      citations: ANSWER_CITATIONS,
     }),
     Object.freeze({
       dimension: "relationship" as const,
       question: "¿Qué relaciones están documentadas?",
-      citations: Object.freeze([Object.freeze({ title: "El Imperio Final", chapter: 4 })]),
+      citations: ANSWER_CITATIONS,
     }),
     Object.freeze({
       dimension: "capability" as const,
       question: "¿Qué capacidades están documentadas?",
-      citations: Object.freeze([Object.freeze({ title: "El Imperio Final", chapter: 5 })]),
+      citations: ANSWER_CITATIONS,
     }),
   ]);
 }
@@ -69,6 +97,7 @@ describe("Hoid session-scoped investigation history", () => {
       progressRevision: 7,
       progressFingerprint: FINGERPRINT_A,
       bookScope: SINGLE_SCOPE,
+      answerCitations: ANSWER_CITATIONS,
       suggestions: suggestions(),
     });
 
@@ -85,6 +114,7 @@ describe("Hoid session-scoped investigation history", () => {
       progressRevision: 8,
       progressFingerprint: FINGERPRINT_B,
       bookScope: SINGLE_SCOPE,
+      answerCitations: ANSWER_CITATIONS,
       suggestions: suggestions(),
     });
     const forCrossWorkScope = session.filterSuggestions(ticket, {
@@ -92,6 +122,7 @@ describe("Hoid session-scoped investigation history", () => {
       progressRevision: 7,
       progressFingerprint: FINGERPRINT_A,
       bookScope: CROSS_SCOPE,
+      answerCitations: ANSWER_CITATIONS,
       suggestions: suggestions(),
     });
 
@@ -115,16 +146,17 @@ describe("Hoid session-scoped investigation history", () => {
       progressRevision: 7,
       progressFingerprint: FINGERPRINT_A,
       bookScope: SINGLE_SCOPE,
+      answerCitations: ANSWER_CITATIONS,
       suggestions: [
         {
           topic: "knowledge",
           question: "¿Qué conocimientos están documentados?",
-          citations: [{ title: "El Imperio Final", chapter: 2 }],
+          citations: ANSWER_CITATIONS,
         },
         {
           topic: "capability",
           question: "¿Qué capacidades están documentadas?",
-          citations: [{ title: "El Imperio Final", chapter: 3 }],
+          citations: ANSWER_CITATIONS,
         },
       ],
     });
@@ -148,21 +180,22 @@ describe("Hoid session-scoped investigation history", () => {
       progressRevision: 7,
       progressFingerprint: FINGERPRINT_A,
       bookScope: SINGLE_SCOPE,
+      answerCitations: ANSWER_CITATIONS,
       suggestions: [
         {
           topic: "event",
           question: "¿Qué acontecimientos están documentados?",
-          citations: [{ title: "El Imperio Final", chapter: 2 }],
+          citations: ANSWER_CITATIONS,
         },
         {
           topic: "sequence",
           question: "¿Qué orden documental está respaldado?",
-          citations: [{ title: "El Imperio Final", chapter: 3 }],
+          citations: ANSWER_CITATIONS,
         },
         {
           topic: "evidence",
           question: "¿Qué evidencias respaldan la secuencia?",
-          citations: [{ title: "El Imperio Final", chapter: 4 }],
+          citations: ANSWER_CITATIONS,
         },
       ],
     });
@@ -236,6 +269,7 @@ describe("Hoid session-scoped investigation history", () => {
       progressRevision: 7,
       progressFingerprint: FINGERPRINT_A,
       bookScope: SINGLE_SCOPE,
+      answerCitations: ANSWER_CITATIONS,
       suggestions: malformed,
     })).toEqual([]);
 
@@ -245,6 +279,7 @@ describe("Hoid session-scoped investigation history", () => {
       progressRevision: 7,
       progressFingerprint: FINGERPRINT_A,
       bookScope: SINGLE_SCOPE,
+      answerCitations: ANSWER_CITATIONS,
       suggestions: suggestions(),
     })).toEqual([]);
     expect(session.isCurrent(newer)).toBe(true);
@@ -349,10 +384,11 @@ describe("Hoid session-scoped investigation history", () => {
         progressRevision: 7,
         progressFingerprint: FINGERPRINT_A,
         bookScope: SINGLE_SCOPE,
+        answerCitations: ANSWER_CITATIONS,
         suggestions: item.candidateTopics.map(topic => ({
           topic,
           question: "¿Qué está documentado en las fuentes autorizadas?",
-          citations: [{ title: "El Imperio Final", chapter: 2 }],
+          citations: ANSWER_CITATIONS,
         })),
       });
       expect(visible.map(item => "topic" in item ? item.topic : item.dimension))
@@ -373,12 +409,65 @@ describe("Hoid session-scoped investigation history", () => {
     expect(session.recordCompleted(ticket, { ...shared, topic: "rule" })).toBe(true);
     const visible = session.filterSuggestions(ticket, {
       ...shared,
+      answerCitations: ANSWER_CITATIONS,
       suggestions: [
-        { topic: "rule", question: "¿Qué reglas están documentadas?", citations: [{ title: "Obra", chapter: 2 }] },
-        { topic: "limitation", question: "¿Qué limitaciones están documentadas?", citations: [{ title: "Obra", chapter: 3 }] },
+        { topic: "rule", question: "¿Qué reglas están documentadas?", citations: ANSWER_CITATIONS },
+        { topic: "limitation", question: "¿Qué limitaciones están documentadas?", citations: ANSWER_CITATIONS },
       ],
     });
     expect(visible.map(item => "topic" in item ? item.topic : item.dimension)).toEqual(["limitation"]);
+  });
+
+
+  it("only exposes follow-ups whose edition-bound citations were already displayed in the same answer", () => {
+    const session = createHoidInvestigationSession();
+    const ticket = session.begin();
+    expect(session.recordCompleted(ticket, context())).toBe(true);
+    const allowed = citationFor(1);
+    const notInAnswer = citationFor(2);
+    const outsideScope = citationFor(1, "twok");
+    const forgedOrdinal = Object.freeze({ ...allowed, chapterOrdinal: allowed.chapterOrdinal + 1 });
+
+    const visible = session.filterSuggestions(ticket, {
+      subjectLabel: "Personaje Alfa",
+      progressRevision: 7,
+      progressFingerprint: FINGERPRINT_A,
+      bookScope: SINGLE_SCOPE,
+      answerCitations: [allowed],
+      suggestions: [
+        { dimension: "relationship", question: "¿Qué relaciones están documentadas?", citations: [allowed] },
+        { dimension: "capability", question: "¿Qué capacidades están documentadas?", citations: [notInAnswer] },
+        { dimension: "motivation", question: "¿Qué motivaciones están documentadas?", citations: [outsideScope] },
+        { dimension: "affiliation", question: "¿Qué afiliaciones están documentadas?", citations: [forgedOrdinal] },
+      ],
+    });
+
+    expect(visible.map(item => "dimension" in item ? item.dimension : item.topic)).toEqual(["relationship"]);
+  });
+
+  it("fails closed when the answer citation projection is missing or malformed", () => {
+    const session = createHoidInvestigationSession();
+    const ticket = session.begin();
+    const candidate = {
+      dimension: "relationship",
+      question: "¿Qué relaciones están documentadas?",
+      citations: ANSWER_CITATIONS,
+    };
+    expect(session.filterSuggestions(ticket, {
+      subjectLabel: "Personaje Alfa",
+      progressRevision: 7,
+      progressFingerprint: FINGERPRINT_A,
+      bookScope: SINGLE_SCOPE,
+      suggestions: [candidate],
+    })).toEqual([]);
+    expect(session.filterSuggestions(ticket, {
+      subjectLabel: "Personaje Alfa",
+      progressRevision: 7,
+      progressFingerprint: FINGERPRINT_A,
+      bookScope: SINGLE_SCOPE,
+      answerCitations: [{ ...citationFor(1), title: "Título no canónico" }],
+      suggestions: [candidate],
+    })).toEqual([]);
   });
 
   it("rejects domains paired with topics outside their own taxonomy", () => {
@@ -402,16 +491,17 @@ describe("Hoid session-scoped investigation history", () => {
       progressRevision: 7,
       progressFingerprint: FINGERPRINT_A,
       bookScope: SINGLE_SCOPE,
+      answerCitations: ANSWER_CITATIONS,
       suggestions: [
         {
           topic: "rule",
           question: "¿Qué reglas están documentadas para Sistema Alfa?",
-          citations: [Object.freeze({ title: "El Imperio Final", chapter: 2 })],
+          citations: ANSWER_CITATIONS,
         },
         {
           topic: "limitation",
           question: "¿Qué limitaciones están documentadas para Sistema Alfa?",
-          citations: [Object.freeze({ title: "El Imperio Final", chapter: 4 })],
+          citations: ANSWER_CITATIONS,
         },
       ],
     });
@@ -447,6 +537,7 @@ describe("Hoid session-scoped investigation history", () => {
       progressRevision: 7,
       progressFingerprint: FINGERPRINT_A,
       bookScope: SINGLE_SCOPE,
+      answerCitations: ANSWER_CITATIONS,
       suggestions: suggestions(),
     })).toEqual([]);
   });

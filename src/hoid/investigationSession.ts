@@ -1,4 +1,8 @@
 import { canonicalizeHoidAnswerBookScope } from "./answerScope";
+import { HOID_SOURCE_BIBLIOGRAPHY } from "./bibliography";
+import { resolveHoidChapterIdentityInManifest } from "./chapterIdentity";
+import type { HoidDisplayCitation } from "./answerDisplayProjection";
+import { getHoidReadingManifest } from "./readingManifest";
 import type { HoidCharacterEvolutionDimension } from "./entityEvolutionExplanationIntent";
 import {
   isHoidInvestigationDomain,
@@ -165,6 +169,7 @@ type CanonicalInvestigationContext = Readonly<{
   progressRevision: number;
   progressFingerprint: string;
   scopeFingerprint: string;
+  bookScope: NonNullable<ReturnType<typeof canonicalizeHoidAnswerBookScope>>;
 }>;
 
 function canonicalContext(value: unknown): CanonicalInvestigationContext | null {
@@ -201,7 +206,78 @@ function canonicalContext(value: unknown): CanonicalInvestigationContext | null 
     progressRevision: raw.progressRevision,
     progressFingerprint: raw.progressFingerprint,
     scopeFingerprint,
+    bookScope,
   });
+}
+
+function citationKey(citation: HoidDisplayCitation): string {
+  return JSON.stringify([citation.sourceBookId, citation.chapterOrdinal, citation.chapter]);
+}
+
+function canonicalDisplayCitation(
+  value: unknown,
+  bookScope: NonNullable<ReturnType<typeof canonicalizeHoidAnswerBookScope>>,
+): HoidDisplayCitation | null {
+  const raw = exactRecord(value, [
+    "sourceBookId", "title", "chapter", "chapterOrdinal", "chapterLabelAmbiguous",
+  ]);
+  if (!raw ||
+      typeof raw.sourceBookId !== "string" ||
+      typeof raw.title !== "string" ||
+      typeof raw.chapter !== "number" || !Number.isSafeInteger(raw.chapter) || raw.chapter < 1 ||
+      typeof raw.chapterOrdinal !== "number" || !Number.isSafeInteger(raw.chapterOrdinal) || raw.chapterOrdinal < 1 ||
+      typeof raw.chapterLabelAmbiguous !== "boolean" ||
+      !bookScope.bookIds.includes(raw.sourceBookId)) return null;
+
+  const work = HOID_SOURCE_BIBLIOGRAPHY.find(item => item.id === raw.sourceBookId);
+  if (!work || work.title !== raw.title) return null;
+  const manifestResult = getHoidReadingManifest(raw.sourceBookId);
+  if (manifestResult.status !== "ready") return null;
+  const unit = manifestResult.manifest.units.find(item =>
+    item.ordinal === raw.chapterOrdinal && item.chapterNumber === raw.chapter &&
+    typeof item.locatorId === "string" && item.locatorId.length > 0
+  );
+  if (!unit?.locatorId) return null;
+  const identity = resolveHoidChapterIdentityInManifest(manifestResult.manifest, {
+    chapterNumber: raw.chapter,
+    unitId: unit.id,
+    locatorId: unit.locatorId,
+  });
+  if (identity.status !== "resolved" ||
+      identity.identity.ordinal !== raw.chapterOrdinal ||
+      raw.chapterLabelAmbiguous !== manifestResult.manifest.ambiguousChapterNumbers.includes(raw.chapter)) {
+    return null;
+  }
+
+  return Object.freeze({
+    sourceBookId: raw.sourceBookId,
+    title: raw.title,
+    chapter: raw.chapter,
+    chapterOrdinal: raw.chapterOrdinal,
+    chapterLabelAmbiguous: raw.chapterLabelAmbiguous,
+  });
+}
+
+function canonicalDisplayCitations(
+  value: unknown,
+  bookScope: NonNullable<ReturnType<typeof canonicalizeHoidAnswerBookScope>>,
+  minimum: number,
+  maximum: number,
+): readonly HoidDisplayCitation[] | null {
+  const values = denseArray(value, minimum, maximum);
+  if (!values) return null;
+  const result: HoidDisplayCitation[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    const citation = canonicalDisplayCitation(value, bookScope);
+    if (!citation) return null;
+    const key = citationKey(citation);
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(citation);
+    }
+  }
+  return Object.freeze(result);
 }
 
 function sameEntryContext(
@@ -332,7 +408,7 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
       if (!isCurrent(ticket)) return Object.freeze([]);
       const raw = exactRecord(
         input,
-        ["subjectLabel", "progressRevision", "progressFingerprint", "bookScope", "suggestions", "domain"],
+        ["subjectLabel", "progressRevision", "progressFingerprint", "bookScope", "suggestions", "answerCitations", "domain"],
         ["subjectLabel", "progressRevision", "progressFingerprint", "bookScope", "suggestions"],
       );
       if (!raw) return Object.freeze([]);
@@ -345,6 +421,14 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
       });
       const suggestions = denseArray(raw.suggestions, 0, MAX_SUGGESTIONS);
       if (!context || !suggestions) return Object.freeze([]);
+      const answerCitations = canonicalDisplayCitations(
+        raw.answerCitations,
+        context.bookScope,
+        1,
+        MAX_CITATIONS,
+      );
+      if (!answerCitations) return Object.freeze([]);
+      const answerCitationKeys = new Set(answerCitations.map(citationKey));
 
       const visible: T[] = [];
       for (const suggestion of suggestions) {
@@ -353,9 +437,17 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
           : exactRecord(suggestion, ["topic", "question", "citations"]);
         if (
           !item ||
-          !validText(item.question, MAX_QUESTION_LENGTH) ||
-          !denseArray(item.citations, 1, MAX_CITATIONS)
+          !validText(item.question, MAX_QUESTION_LENGTH)
         ) continue;
+        const suggestionCitations = canonicalDisplayCitations(
+          item.citations,
+          context.bookScope,
+          1,
+          MAX_CITATIONS,
+        );
+        if (!suggestionCitations || suggestionCitations.some(citation =>
+          !answerCitationKeys.has(citationKey(citation))
+        )) continue;
         const topic = context.domain === "character-evolution" ? item.dimension : item.topic;
         if (!canonicalTopic(topic, context.domain)) continue;
         if (!hasCompletedContext(context, topic)) {

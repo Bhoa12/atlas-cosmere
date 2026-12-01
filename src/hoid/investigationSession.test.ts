@@ -5,6 +5,7 @@ import { getHoidReadingManifest } from "./readingManifest";
 import {
   createHoidInvestigationSession,
   HOID_INVESTIGATION_SESSION_LIMIT,
+  isHoidInvestigationHistoryEntry,
 } from "./investigationSession";
 
 const FINGERPRINT_A = "a".repeat(64);
@@ -266,6 +267,8 @@ describe("Hoid session-scoped investigation history", () => {
     expect(entry).not.toHaveProperty("bookScope");
     expect(entry.citationFingerprint).toMatch(/^[a-f0-9]{64}$/u);
     expect(entry.citationCount).toBe(1);
+    expect(isHoidInvestigationHistoryEntry(entry)).toBe(true);
+    expect(isHoidInvestigationHistoryEntry(JSON.parse(JSON.stringify(entry)))).toBe(false);
     expect(JSON.stringify(entry)).not.toContain("tfe");
     expect(JSON.stringify(entry)).not.toContain("twok");
   });

@@ -78,7 +78,11 @@ describe("Hoid chapter knowledge readiness projection", () => {
     expect(result.report.counts.currentlyUnavailableUnitCount).toBe(unavailable.length);
     expect(result.report.units.find(unit => unit.chapterNumber === available[0])?.localSourceStatus).toBe("available");
     expect(result.report.units.find(unit => unit.chapterNumber === unavailable[0])?.localSourceStatus).toBe("unavailable");
-    expect(result.report.units.find(unit => unit.chapterNumber === 12)?.localSourceStatus).toBe("not-audited");
+    // Chapter 12 now has a registered digest; this completed audit marks it unavailable.
+    expect(result.report.units.find(unit => unit.chapterNumber === 12)?.localSourceStatus).toBe("unavailable");
+    // Chapter 13 has navigation metadata but no registered body digest or local audit entry.
+    expect(result.report.units.find(unit => unit.chapterNumber === 13)?.bodyDigestStatus).toBe("not-registered");
+    expect(result.report.units.find(unit => unit.chapterNumber === 13)?.localSourceStatus).toBe("not-audited");
   });
 
   it("rejects a stale edition binding and never reuses its availability results", () => {

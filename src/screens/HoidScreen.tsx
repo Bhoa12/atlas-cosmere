@@ -731,7 +731,11 @@ export const HoidScreen: React.FC<{
         ? activeRecoveryBookIdsKey.split("\\n")
         : [],
     });
-    void conversationRecoveryCoordinator.restore(context).then(result => {
+    void awaitHoidSessionOperation(
+      recoveryDecisionSession,
+      ticket,
+      () => conversationRecoveryCoordinator.restore(context),
+    ).then(result => {
       if (!active || !recoveryDecisionSession.isCurrent(ticket) ||
           recoveryDecisionCommittedRef.current) return;
       if (
@@ -983,7 +987,11 @@ export const HoidScreen: React.FC<{
     if (!conversationRecoveryCoordinator || cargando) return;
     const ticket = recoveryDecisionSession.begin("resume");
     try {
-      const refreshedProgress = await progressRefreshRef.current();
+      const refreshedProgress = await awaitHoidSessionOperation(
+        recoveryDecisionSession,
+        ticket,
+        () => progressRefreshRef.current(),
+      );
       if (!recoveryDecisionSession.isCurrent(ticket)) return;
       const refreshedProjection = refreshedProgress
         ? projectHoidCursorProgressSnapshot(refreshedProgress)
@@ -997,10 +1005,14 @@ export const HoidScreen: React.FC<{
         revision: refreshedProjection.revision,
         fingerprint: fingerprintHoidCursorProgressProjection(refreshedProjection),
       });
-      const result = await conversationRecoveryCoordinator.restore(Object.freeze({
-        currentProgressScope: refreshedScope,
-        activeBookIds: refreshedProgress.positions.map(position => position.bookId),
-      }));
+      const result = await awaitHoidSessionOperation(
+        recoveryDecisionSession,
+        ticket,
+        () => conversationRecoveryCoordinator.restore(Object.freeze({
+          currentProgressScope: refreshedScope,
+          activeBookIds: refreshedProgress.positions.map(position => position.bookId),
+        })),
+      );
       if (!recoveryDecisionSession.isCurrent(ticket)) return;
 
       const latestProgress = progressReaderRef.current();

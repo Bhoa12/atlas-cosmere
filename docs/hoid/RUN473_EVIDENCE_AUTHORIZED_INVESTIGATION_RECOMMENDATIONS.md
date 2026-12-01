@@ -9,7 +9,7 @@ Turn the metadata-only priority plan from Run 472 into a user-facing recommendat
 1. The coverage planner now brands its exact in-memory projection. A serialized or cloned projection is not accepted by the prioritizer.
 2. The prioritizer brands its exact in-memory priority plan and carries the subject fingerprint. A serialized or cloned plan cannot be consumed by the recommendation bridge.
 3. An editorial assignment binds one subject fingerprint, canonical investigation domain/topic, and claim ID. Its integrity and review digests detect accidental drift. They are not cryptographic signatures and do not authenticate the reviewer; assignments remain code-reviewed registry data.
-4. The bridge recomputes the subject fingerprint, validates the cursor progress projection, recomputes its progress fingerprint and exact book-scope fingerprint, and rejects stale plans before rendering.
+4. The cursor facade brands only projections returned after v2 snapshot validation. The bridge rejects serialized/cloned projections, recomputes the subject and progress fingerprints plus the exact book-scope fingerprint, and rejects stale plans before rendering.
 5. The renderer must be backed by `HoidEvidenceRuntime.renderApprovedClaimById`. The runtime independently requires an approved claim with intent `recommend`, canonical evidence, verified original summaries, first-safe-appearance completion and the explicit evidence-unlock watermark.
 6. The bridge validates the returned claim ID, segment provenance, evidence IDs, exact edition-bound locators, unlock watermarks and selected-work coverage before exposing the recommendation.
 
@@ -31,7 +31,7 @@ The recommendation bridge accepts a narrow `HoidApprovedRecommendationRenderer` 
 
 `HOID_INVESTIGATION_RECOMMENDATION_ASSIGNMENTS` is intentionally empty. The production editorial knowledge and approved-claim registries are also empty until original summaries have been checked against accessible private source passages and reviewed. Therefore this run builds and tests the bridge but does not add Cosmere facts, summaries, or live recommendations.
 
-The synthetic tests use manifest metadata and synthetic approved-renderer responses only. No EPUB, XHTML, chapter text, or protected passage is read, copied, extracted, or uploaded.
+The synthetic tests use validated synthetic cursor snapshots, manifest metadata and synthetic approved-renderer responses only. No EPUB, XHTML, chapter text, or protected passage is read, copied, extracted, or uploaded.
 
 ## Validation
 

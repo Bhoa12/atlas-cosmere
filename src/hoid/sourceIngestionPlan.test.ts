@@ -21,10 +21,10 @@ describe("Hoid metadata-only source ingestion plan", () => {
     const continuation = plan.tasks.filter(task => task.priority === "continue-inspected-work");
 
     expect(continuation.map(task => [task.workId, task.chapterNumber])).toEqual([
-      ["tfe", 12],
       ["wor", 12],
       ["ob", 12],
       ["row", 12],
+      ["tfe", 13],
       ["twok", 27],
     ]);
   });
@@ -141,8 +141,8 @@ describe("Hoid metadata-only source ingestion plan", () => {
     const plan = getHoidSourceIngestionPlan();
 
     expect(plan.editorial).toEqual({
-      stagedSummaryCount: 75,
-      pendingReviewSummaryCount: 75,
+      stagedSummaryCount: 76,
+      pendingReviewSummaryCount: 76,
       productionKnowledgeEntryCount: 0,
       approvedClaimCount: 0,
     });

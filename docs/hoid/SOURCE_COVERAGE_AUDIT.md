@@ -16,10 +16,10 @@ The checked-in catalogue contains 24 works: 17 assigned to `cosmere.epub` and 7 
 | Edition structures | 24 | A conservative progress policy is recorded for every catalogue work |
 | Verified numbered-chapter locators | 1,110 | Relative navigation hrefs are bound to an edition and navigation digest |
 | Works with at least one verified locator | 20 | Navigation metadata exists for those work IDs |
-| Individually inspected chapter documents | 120 | Exact XHTML document bytes were fingerprinted from edition-matched private EPUBs; no prose is stored |
+| Individually inspected chapter documents | 121 | Exact XHTML document bytes were fingerprinted from edition-matched private EPUBs; no prose is stored |
 | Works with inspected chapter documents | 8 | Byte-level coverage spans TFE, the five Roshar novels (safe numeric prefix for Viento y Verdad), Danzante del Filo and Esquirla del amanecer |
-| Original staged chapter summaries | 75 | Original editorial summaries exist in staging |
-| Summaries pending review | 75 | None of those summaries is approved for production |
+| Original staged chapter summaries | 76 | Original editorial summaries exist in staging |
+| Summaries pending review | 76 | None of those summaries is approved for production |
 | Production knowledge entries | 0 | No narrative knowledge entry is active |
 | Approved production claims | 0 | No claim can currently be served as verified narrative knowledge |
 
@@ -33,7 +33,7 @@ Counts are: verified navigation locators / individually inspected chapter docume
 
 | Work ID | Work | Locators | Inspected bodies | Staged summaries | Progress limitation |
 |---|---|---:|---:|---:|---|
-| `tfe` | El Imperio Final | 38 | 11 | 10 | Numeric chapters |
+| `tfe` | El Imperio Final | 38 | 12 | 11 | Numeric chapters |
 | `woa` | El Pozo de la Ascensión | 59 | 0 | 0 | Numeric chapters |
 | `hoa` | El Héroe de las Eras | 82 | 0 | 0 | Numeric chapters |
 | `aol` | Aleación de ley | 20 | 0 | 0 | Numeric chapters |
@@ -69,7 +69,7 @@ Counts are: verified navigation locators / individually inspected chapter docume
 2. **Edition structure is not navigation coverage.** Chapter counts are derived from the recorded edition structure and exclude unmodelled front/back matter and special sections.
 3. **Navigation locator is not body inspection.** A TOC href plus navigation digest proves only that the target is represented in the inspected navigation document.
 4. **Body inspection is sparse and exact.** A chapter counts as inspected only when its exact XHTML bytes have an edition-bound locator and an allowlisted SHA-256 digest.
-5. **Staging is not approval.** All 75 summaries remain `pending-review`. The 88-record editorial bundle being `ready-for-review` means its cross-references are structurally complete, not that any record has been approved.
+5. **Staging is not approval.** All 76 summaries remain `pending-review`. The 88-record editorial bundle being `ready-for-review` means its cross-references are structurally complete, not that any record has been approved.
 6. **Production remains empty.** The knowledge registry, approved-claim registry and topic-assignment activation receipt remain empty/null.
 7. **Ambiguity remains blocked.** Elantris, Viento y Verdad, Arena blanca and Arcanum ilimitado retain their conservative progress policies. This report does not infer missing locators or section boundaries.
 8. **No cross-book unlock.** A verified chapter or cursor in one work never authorizes evidence from another work.
@@ -398,3 +398,16 @@ The current Roshar omnibus was re-opened from the Library. ZIP CRC validation pa
 One original Spanish summary was staged as `twok.chapter-025.kaladin-lirin-hesina-and-roshone-arrival`, bound to the exact work, chapter, edition, navigation digest, locator and document digest. Its summary SHA-256 is `25647b66b4403e574d6fd3a8922ad9609eb3dc5272d65b20065aa0898884feff`. It remains `pending-review`; its chapter-25 watermark means the first eligible open cursor is chapter 26. The source document and extracted prose were discarded after inspection; no EPUB or XHTML body was committed.
 
 The current inventory is **119 individually inspected chapter documents and 74 original summaries pending independent review**. El Camino de los Reyes now has 25 inspected chapter documents and 24 staged summaries. Production knowledge entries and approved claims remain zero. No progress, editorial approval or spoiler authorization changed.
+
+
+## Run 459 — El Imperio Final chapter 12
+
+The current Library copy of `cosmere.epub` was selected for a single, edition-bound chapter inspection. The ZIP central directory passed CRC validation. The EPUB navigation document at `EPUB/nav.xhtml` matched the registered `cosmere-epub-merged-v1` SHA-256 `85c53b4a8a24bffdd1c2cbba99bcd5da47d47b78589d784047e0fcb9cfab7aee`. The previously registered chapter-11 document digest also matched before chapter 12 was read.
+
+The TOC contains one chapter-12 entry, resolving to `books/b000001/OEBPS/Text/012.xhtml`. Exactly one OPF manifest item (`r64`) and one reading-spine entry (ordinal 25) resolve to that target. The XHTML document is 42,489 bytes and its SHA-256 is `e836dc9b7d252f4c8236babf083f26cb9f5e44ac4a4efcef3e944571272a7f0a`.
+
+One original Spanish summary, `tfe.chapter-012.vin-first-venture-ball-and-elend`, was staged with the exact edition, navigation, locator and document provenance. Its summary SHA-256 is `28389baaa2c2464b0a2406f00d210ec42b0ae6daf50da916bd537c3941f4cbc0`. It remains `pending-review`; its chapter-12 evidence watermark means the first eligible reader cursor is chapter 13. No approved claim, production knowledge, activation receipt, progress mutation or spoiler authorization was added.
+
+The checked-in inventory is now **121 individually inspected chapter documents and 76 original summaries pending independent review**. El Imperio Final has 12 inspected chapter documents and 11 staged summaries. The deterministic continuation queue now starts with Palabras radiantes chapter 12, Juramentada chapter 12, El Ritmo de la Guerra chapter 12, El Imperio Final chapter 13 and El Camino de los Reyes chapter 27.
+
+No EPUB bytes, XHTML body, copied passage, extracted source prose, image or private file path was committed. See [RUN459_TFE_CHAPTER12_INGESTION.md](RUN459_TFE_CHAPTER12_INGESTION.md) and [PRIVATE_SOURCE_AVAILABILITY_2026-12-01.md](PRIVATE_SOURCE_AVAILABILITY_2026-12-01.md).

@@ -31,12 +31,12 @@ describe("Hoid metadata-only source coverage display projection", () => {
     });
     expect(result.chapterBodies).toEqual({
       worksWithInspectedDocuments: 8,
-      totalInspectedChapterDocuments: 120,
+      totalInspectedChapterDocuments: 121,
     });
     expect(result.editorial).toEqual({
       worksWithStagedSummaries: 7,
-      stagedSummaryCount: 75,
-      pendingReviewSummaryCount: 75,
+      stagedSummaryCount: 76,
+      pendingReviewSummaryCount: 76,
       draftRegistryStatus: "pending-review",
       productionKnowledgeEntryCount: 0,
       approvedClaimCount: 0,
@@ -53,11 +53,11 @@ describe("Hoid metadata-only source coverage display projection", () => {
       title: "El Imperio Final",
       manifest: { status: "ready", coverage: "verified-numeric-chapters" },
       navigation: { kind: "numeric-chapters", status: "complete" },
-      inspectedChapterNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-      inspectedChapterDocumentCount: 11,
-      stagedSummaryChapterNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11],
-      stagedSummaryCount: 10,
-      pendingReviewSummaryCount: 10,
+      inspectedChapterNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+      inspectedChapterDocumentCount: 12,
+      stagedSummaryChapterNumbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12],
+      stagedSummaryCount: 11,
+      pendingReviewSummaryCount: 11,
       productionKnowledgeEntryCount: 0,
     });
   });

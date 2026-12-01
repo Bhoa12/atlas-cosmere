@@ -41,9 +41,10 @@ const CROSS_SCOPE: HoidAnswerBookScope = Object.freeze({
 function progress(
   bookIds: readonly string[] = ["twok"],
   revision = 7,
+  currentChapter = 3,
 ): Extract<HoidCursorProgressProjection, { status: "ready" }> {
   const positions = bookIds.map(bookId => {
-    const created = createHoidReadingCursor(bookId, 3);
+    const created = createHoidReadingCursor(bookId, currentChapter);
     if (created.status !== "ready") throw new Error("Synthetic cursor fixture unavailable");
     return Object.freeze({ bookId, cursor: created.cursor });
   });
@@ -175,6 +176,31 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     expect(result.items[0].sources).toEqual([source]);
     expect(render).toHaveBeenCalledOnce();
     expect(render).toHaveBeenCalledWith("claim-alpha", [{ bookId: "twok", chapter: 2 }]);
+  });
+
+  it("does not authorize the currently open first chapter before it is completed", () => {
+    const projection = progress(["twok"], 7, 1);
+    const plan = createPlan(SUBJECT, SINGLE_SCOPE, projection);
+    const render = vi.fn((_claimId: unknown, _reading: unknown): HoidEvidenceAnswer => Object.freeze({
+      status: "abstain",
+      reason: "no-authorized-evidence",
+      text: "No autorizado.",
+      claimIds: Object.freeze([]),
+      evidenceIds: Object.freeze([]),
+      sources: Object.freeze([]),
+    }));
+    const renderer: HoidApprovedRecommendationRenderer = Object.freeze({
+      renderApprovedClaimById: render,
+    });
+    const result = renderHoidInvestigationRecommendations(request(
+      plan,
+      renderer,
+      [assignment()],
+      SINGLE_SCOPE,
+      projection,
+    ));
+    expect(result).toMatchObject({ status: "ready", items: [] });
+    expect(render).toHaveBeenCalledWith("claim-alpha", []);
   });
 
   it("rejects serialized priority plans even when their fields are unchanged", () => {

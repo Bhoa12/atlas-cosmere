@@ -29,6 +29,15 @@ export type HoidCursorProgressProjection =
       reason: "invalid-snapshot" | "cursor-unavailable";
     }>;
 
+const TRUSTED_CURSOR_PROGRESS_PROJECTIONS = new WeakSet<object>();
+
+/** Only projections emitted by the validated cursor facade carry this capability. */
+export function isHoidCursorProgressProjection(
+  value: unknown,
+): value is Extract<HoidCursorProgressProjection, { status: "ready" }> {
+  return value !== null && typeof value === "object" && TRUSTED_CURSOR_PROGRESS_PROJECTIONS.has(value as object);
+}
+
 const ANSWER_REQUEST_KEYS = new Set(["question", "progress", "intent", "entityIds", "selectionBudget", "bookScope", "chapterScope"]);
 const MAX_RECOMMENDATION_LIMIT = 20;
 
@@ -95,12 +104,14 @@ export function projectHoidCursorProgressSnapshot(
     if (projected !== null) reading.push(projected);
   }
 
-  return Object.freeze({
-    status: "ready",
+  const projection = Object.freeze({
+    status: "ready" as const,
     revision: validation.snapshot.revision,
     reading: Object.freeze(reading),
     startedBookIds: Object.freeze(startedBookIds),
   });
+  TRUSTED_CURSOR_PROGRESS_PROJECTIONS.add(projection);
+  return projection;
 }
 
 function blockedAnswer(text: string): HoidEvidenceAnswer {

@@ -4,7 +4,7 @@ import { resolveHoidChapterIdentityInManifest } from "./chapterIdentity";
 import { getHoidReadingManifest } from "./readingManifest";
 import { createHoidInvestigationSession, type HoidInvestigationTurnTicket } from "./investigationSession";
 import { planHoidInvestigationCoverage, type HoidInvestigationCoverageResult } from "./investigationCoverage";
-import { planHoidInvestigationGapPriorities } from "./investigationPrioritization";
+import { isHoidInvestigationPriorityPlan, planHoidInvestigationGapPriorities } from "./investigationPrioritization";
 
 const PROGRESS = "a".repeat(64);
 const SCOPE = Object.freeze({
@@ -218,6 +218,7 @@ describe("Hoid investigation gap prioritization", () => {
     if (result.status !== "ready") return;
     expect(Object.keys(result)).toEqual([
       "status",
+      "subjectFingerprint",
       "stage",
       "requiresEvidenceAuthorization",
       "progressRevision",
@@ -234,4 +235,31 @@ describe("Hoid investigation gap prioritization", () => {
     ]);
     expect(JSON.stringify(result)).not.toMatch(/"citationFingerprint"|"sourceBookId"|"chapter"|"locatorId"|"displayText"|"summary"/u);
   });
+
+  it("rejects a serialized or cloned coverage projection", () => {
+    const serialized = JSON.parse(JSON.stringify(emptyCoverage));
+    expect(planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
+      coverage: serialized,
+      interests: [{ domain: "character-evolution", topic: "relationship", weight: 4 }],
+    })).toEqual({ status: "unavailable", reason: "invalid-coverage" });
+
+    const cloned = { ...emptyCoverage };
+    expect(planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
+      coverage: cloned,
+      interests: [{ domain: "character-evolution", topic: "relationship", weight: 4 }],
+    })).toEqual({ status: "unavailable", reason: "invalid-coverage" });
+  });
+
+  it("marks only locally-created priority plans as trusted capabilities", () => {
+    const result = planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
+      coverage: emptyCoverage,
+      interests: [{ domain: "character-evolution", topic: "relationship", weight: 4 }],
+    });
+    expect(isHoidInvestigationPriorityPlan(result)).toBe(true);
+    expect(isHoidInvestigationPriorityPlan(JSON.parse(JSON.stringify(result)))).toBe(false);
+  });
+
 });

@@ -122,7 +122,7 @@ describe("Hoid exact-unit reading focus", () => {
 
   it("identifies a duplicated chapter label by its exact ordinal", () => {
     const unit = sawtFirstDuplicateUnit();
-    const progress = snapshot([cursorPosition("sawt", { unitId: unit.id })]);
+    const progress = snapshot([cursorPosition("sawt", { chapterNumber: unit.chapterNumber, unitId: unit.id })]);
     const result = resolveHoidExactUnitReadingFocus({ progress });
 
     expect(result.status).toBe("ready");
@@ -151,7 +151,7 @@ describe("Hoid exact-unit reading focus", () => {
     expect(laterDuplicate).toBeDefined();
     if (!laterDuplicate) return;
 
-    const cursor = createHoidUnitProgressCursor("sawt", { unitId: laterDuplicate.id });
+    const cursor = createHoidUnitProgressCursor("sawt", { chapterNumber: laterDuplicate.chapterNumber, unitId: laterDuplicate.id });
     expect(cursor.status).toBe("unavailable");
     if (cursor.status === "unavailable") {
       expect(cursor.reason).toBe("non-contiguous-prefix");

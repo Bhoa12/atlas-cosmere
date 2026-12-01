@@ -1,5 +1,6 @@
 import { canonicalizeHoidAnswerBookScope, type HoidAnswerBookScope } from "./answerScope";
 import { HOID_SOURCE_BIBLIOGRAPHY, isKnownHoidSource } from "./bibliography";
+import { getHoidReadingManifest } from "./readingManifest";
 import { createHoidUnitProgressCursor } from "./unitProgressCursor";
 
 export type HoidConversationReadingContextDisplayPosition =
@@ -202,10 +203,8 @@ function canonicalPosition(value: unknown): HoidConversationReadingContextDispla
     exactCursor.boundary.currentOrdinal !== record.nextLockedUnitOrdinal ||
     exactCursor.boundary.currentChapterNumber !== current.chapterNumber) return null;
 
-  const manifestCoverage = exactCursor.cursor.reference.labelAmbiguous
-    ? "partial-before-ambiguous-chapter"
-    : "verified-numeric-chapters";
-  if (record.manifestCoverage !== manifestCoverage) return null;
+  const manifest = getHoidReadingManifest(record.bookId);
+  if (manifest.status !== "ready" || manifest.manifest.coverage !== record.manifestCoverage) return null;
 
   return Object.freeze({
     bookId: record.bookId,

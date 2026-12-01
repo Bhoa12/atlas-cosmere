@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { getHoidReadingManifest } from "./readingManifest";
+import { createHoidReadingCursor, getHoidReadingManifest } from "./readingManifest";
+import { projectHoidCursorProgressSnapshot, type HoidCursorProgressProjection } from "./cursorEvidenceRuntime";
 import { createHoidInvestigationSession } from "./investigationSession";
 import { planHoidInvestigationCoverage } from "./investigationCoverage";
 import { planHoidInvestigationGapPriorities } from "./investigationPrioritization";
@@ -20,7 +21,6 @@ import {
   getHoidInvestigationRecommendationRegistryStatus,
 } from "./investigationRecommendationRegistry";
 import type { HoidEvidenceAnswer } from "./evidenceRuntime";
-import type { HoidCursorProgressFingerprintProjection } from "./cursorProgressFingerprint";
 import type { HoidAnswerBookScope } from "./answerScope";
 import type { HoidEvidenceCitation } from "./evidenceScope";
 
@@ -41,18 +41,26 @@ const CROSS_SCOPE: HoidAnswerBookScope = Object.freeze({
 function progress(
   bookIds: readonly string[] = ["twok"],
   revision = 7,
-): HoidCursorProgressFingerprintProjection {
-  return Object.freeze({
-    revision,
-    reading: Object.freeze(bookIds.map(bookId => Object.freeze({ bookId, chapter: 3 }))),
-    startedBookIds: Object.freeze([...bookIds]),
+): Extract<HoidCursorProgressProjection, { status: "ready" }> {
+  const positions = bookIds.map(bookId => {
+    const created = createHoidReadingCursor(bookId, 3);
+    if (created.status !== "ready") throw new Error("Synthetic cursor fixture unavailable");
+    return Object.freeze({ bookId, cursor: created.cursor });
   });
+  const projection = projectHoidCursorProgressSnapshot({
+    schemaVersion: 2,
+    revision,
+    positions,
+    updatedAt: "2026-12-01T20:00:00.000Z",
+  });
+  if (projection.status !== "ready") throw new Error("Synthetic cursor projection unavailable");
+  return projection;
 }
 
 function createPlan(
   subjectLabel = SUBJECT,
   scope: HoidAnswerBookScope = SINGLE_SCOPE,
-  projection = progress(scope.bookIds),
+  projection: Extract<HoidCursorProgressProjection, { status: "ready" }> = progress(scope.bookIds),
 ) {
   const progressFingerprint = fingerprintHoidCursorProgressProjection(projection);
   const session = createHoidInvestigationSession();
@@ -134,7 +142,7 @@ function request(
   renderer: HoidApprovedRecommendationRenderer,
   assignments: readonly unknown[] = [assignment()],
   scope: HoidAnswerBookScope = SINGLE_SCOPE,
-  projection = progress(scope.bookIds),
+  projection: unknown = progress(scope.bookIds),
 ) {
   return {
     plan,
@@ -335,6 +343,22 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     });
   });
 
+
+  it("rejects serialized or cloned cursor progress projections", () => {
+    const plan = createPlan();
+    const { renderer, render } = makeRenderer([citation()]);
+    const trusted = progress();
+    const serialized = JSON.parse(JSON.stringify(trusted));
+    expect(renderHoidInvestigationRecommendations(request(
+      plan,
+      renderer,
+      [assignment()],
+      SINGLE_SCOPE,
+      serialized,
+    ))).toEqual({ status: "unavailable", reason: "invalid-progress" });
+    expect(render).not.toHaveBeenCalled();
+  });
+
   it("rejects malformed progress before invoking the renderer", () => {
     const plan = createPlan();
     const { renderer, render } = makeRenderer([citation()]);
@@ -344,6 +368,7 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       [assignment()],
       SINGLE_SCOPE,
       {
+        status: "ready",
         revision: 7,
         reading: [{ bookId: "twok", chapter: 999999 }],
         startedBookIds: ["twok"],

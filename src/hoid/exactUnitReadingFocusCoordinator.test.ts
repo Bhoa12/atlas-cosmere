@@ -7,6 +7,7 @@ import {
   type HoidUnitProgressStore,
 } from "./unitProgressLedger";
 import { createHoidUnitProgressCursor } from "./unitProgressCursor";
+import { getHoidReadingManifest } from "./readingManifest";
 import { HoidUnitProgressCoordinator } from "./unitProgressCoordinator";
 import { HoidExactUnitReadingFocusCoordinator } from "./exactUnitReadingFocusCoordinator";
 
@@ -200,6 +201,50 @@ describe("HoidExactUnitReadingFocusCoordinator", () => {
     expect(focus.getSnapshot()).toEqual({ status: "disposed" });
     expect((await progress.refresh()).status).toBe("ready");
     expect((await focus.refresh()).status).toBe("disposed");
+  });
+
+
+
+  it("preserves duplicate chapter labels as an exact ordinal in the application projection", async () => {
+    const store = new MemoryUnitProgressStore();
+    const manifest = getHoidReadingManifest("sawt");
+    if (manifest.status !== "ready") throw new Error("Synthetic duplicate-label manifest unavailable");
+    const unit = manifest.manifest.units.find(candidate =>
+      candidate.chapterNumber === 12 && candidate.ordinal === 12,
+    );
+    if (!unit) throw new Error("Synthetic duplicate-label unit unavailable");
+    const created = createHoidUnitProgressCursor("sawt", {
+      chapterNumber: unit.chapterNumber,
+      unitId: unit.id,
+    });
+    if (created.status !== "ready") throw new Error("Synthetic duplicate-label cursor unavailable");
+
+    const writer = new HoidUnitProgressLedger(store, fixedNow);
+    expect(await writer.setInitialCursor("sawt", created.cursor, 0, confirmed))
+      .toMatchObject({ status: "ready" });
+
+    const progress = new HoidUnitProgressCoordinator(store, fixedNow);
+    const focus = new HoidExactUnitReadingFocusCoordinator(progress);
+    expect(await focus.refresh()).toMatchObject({
+      status: "ready",
+      focus: {
+        bookId: "sawt",
+        currentUnit: {
+          chapterNumber: 12,
+          ordinal: 12,
+          labelAmbiguous: true,
+        },
+        authorizationEffect: "none",
+      },
+    });
+  });
+
+  it("maps unknown catalogue selections to a closed invalid-selection state", async () => {
+    const { focus } = await setup();
+    expect(await focus.refresh("unknown-work")).toEqual({
+      status: "unavailable",
+      reason: "invalid-selection",
+    });
   });
 
   it("does not expose progress details when no work has been started", async () => {

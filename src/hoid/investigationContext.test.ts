@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildHoidAuthorizedKnowledgeGraph, buildProductionHoidAuthorizedKnowledgeGraph, fingerprintHoidCursorProgressSnapshot, type HoidKnowledgeGraphDefinition, type HoidKnowledgeGraphRelation } from "./knowledgeGraph";
 import { createHoidInvestigationSession } from "./investigationSession";
+import { HOID_SOURCE_BIBLIOGRAPHY } from "./bibliography";
 import { planHoidInvestigationContext } from "./investigationContext";
 import { fingerprintHoidInvestigationScope, fingerprintHoidInvestigationSubject } from "./investigationIdentity";
 import type { HoidAnswerBookScope } from "./answerScope";
@@ -26,6 +27,22 @@ function identity(snapshot: unknown) {
   const result = fingerprintHoidCursorProgressSnapshot(snapshot);
   if (result.status !== "ready") throw new Error("Progress fixture unavailable");
   return result;
+}
+function citationFor(bookId: string, chapterNumber = 1) {
+  const manifestResult = getHoidReadingManifest(bookId);
+  const work = HOID_SOURCE_BIBLIOGRAPHY.find(item => item.id === bookId);
+  if (manifestResult.status !== "ready" || !work) throw new Error("Citation fixture unavailable");
+  const unit = manifestResult.manifest.units.find(item =>
+    item.chapterNumber === chapterNumber && typeof item.locatorId === "string"
+  );
+  if (!unit?.locatorId) throw new Error("Citation locator unavailable");
+  return Object.freeze({
+    sourceBookId: bookId,
+    title: work.title,
+    chapter: chapterNumber,
+    chapterOrdinal: unit.ordinal,
+    chapterLabelAmbiguous: manifestResult.manifest.ambiguousChapterNumbers.includes(chapterNumber),
+  });
 }
 function knowledge(id: string, bookId: string, aliases: string[], kind: HoidKnowledgeKind = "character") {
   const manifest = getHoidReadingManifest(bookId);
@@ -65,6 +82,7 @@ function historyFor(snapshot: unknown, scope: HoidAnswerBookScope, subjects: rea
     if (!session.recordCompleted(ticket, {
       subjectLabel: subject.label, domain: subject.domain, topic: subject.topic,
       progressRevision: current.revision, progressFingerprint: current.sha256, bookScope: scope,
+      answerCitations: [citationFor(scope.bookIds[0])],
     })) throw new Error("History fixture rejected");
   }
   return session.getHistory();
@@ -179,6 +197,13 @@ describe("Hoid evidence-linked investigation context", () => {
     expect(fingerprintHoidInvestigationScope(current.revision, current.sha256, CROSS_SCOPE))
       .toBe(history[0].scopeFingerprint);
     expect(fingerprintHoidInvestigationSubject("PERSONAJE ÁLFA")).toBe(history[0].subjectFingerprint);
+  });
+
+  it("rejects history that has no valid citation provenance digest", () => {
+    expect(plan(graph, [{ ...history[0], citationCount: 0 }], snapshot, CROSS_SCOPE))
+      .toEqual({ status: "unavailable", reason: "invalid-history" });
+    expect(plan(graph, [{ ...history[0], citationFingerprint: "not-a-digest" }], snapshot, CROSS_SCOPE))
+      .toEqual({ status: "unavailable", reason: "invalid-history" });
   });
 
   it("rejects malformed history without partially planning", () => {

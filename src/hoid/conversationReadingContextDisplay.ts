@@ -226,9 +226,9 @@ function canonicalPosition(value: unknown): HoidConversationReadingContextDispla
       title: record.title,
       status: "in-progress" as const,
       currentUnit: Object.freeze({
-        chapterNumber: current.chapterNumber,
-        ordinal: current.ordinal,
-        labelAmbiguous: current.chapterLabelAmbiguous,
+        chapterNumber: current.chapterNumber as number,
+        ordinal: current.ordinal as number,
+        labelAmbiguous: current.chapterLabelAmbiguous as boolean,
       }),
       completedThroughOrdinal: record.completedThroughOrdinal as number | null,
       completedThroughChapter: record.completedThroughChapter as number | null,

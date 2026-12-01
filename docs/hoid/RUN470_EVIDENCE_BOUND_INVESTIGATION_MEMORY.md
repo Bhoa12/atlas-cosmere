@@ -28,7 +28,7 @@ No se conservan títulos, IDs de obra, ordinales, localizadores, IDs de evidenci
 
 ## Lectura del historial
 
-El planificador y el presentador de contexto exigen ambos el nuevo contrato exacto. Una entrada antigua, incompleta o manipulada se rechaza como invalid-history; no se intenta inferir su procedencia ni migrarla silenciosamente.
+El planificador y el presentador de contexto exigen ambos el nuevo contrato exacto. Una entrada antigua, incompleta o manipulada se rechaza como invalid-history; no se intenta inferir su procedencia ni migrarla silenciosamente. Cada objeto de historial también lleva una marca de identidad en memoria emitida por la sesión local; las copias serializadas, clones y objetos con forma de historial fabricados externamente se rechazan aunque reproduzcan los campos y hashes.
 
 Las relaciones del grafo solo pueden aprovechar investigaciones cuya entrada contiene una huella de citas válida y cuyo progreso y ámbito coinciden exactamente con la petición actual.
 

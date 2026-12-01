@@ -1,0 +1,78 @@
+name: Hoid Run 472 — investigation gap prioritization
+
+on:
+  push:
+    branches:
+      - "feat/hoid-ia-core-run472"
+    paths:
+      - "src/hoid/investigationPrioritization.ts"
+      - "src/hoid/investigationPrioritization.test.ts"
+      - "src/hoid/investigationCoverage.ts"
+      - "src/hoid/investigationCoverage.test.ts"
+      - "src/hoid/investigationDomainTopics.ts"
+      - "src/hoid/investigationSession.ts"
+      - "docs/hoid/RUN472_INVESTIGATION_GAP_PRIORITIZATION.md"
+      - ".github/workflows/hoid-run472-investigation-gap-prioritization.yml"
+  pull_request:
+    branches:
+      - "feat/hoid-ia-core-run471"
+    paths:
+      - "src/hoid/investigationPrioritization.ts"
+      - "src/hoid/investigationPrioritization.test.ts"
+      - "src/hoid/investigationCoverage.ts"
+      - "src/hoid/investigationCoverage.test.ts"
+      - "src/hoid/investigationDomainTopics.ts"
+      - "src/hoid/investigationSession.ts"
+      - "docs/hoid/RUN472_INVESTIGATION_GAP_PRIORITIZATION.md"
+      - ".github/workflows/hoid-run472-investigation-gap-prioritization.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run472-investigation-gap-prioritization
+  cancel-in-progress: true
+
+jobs:
+  investigation-gap-prioritization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Investigation coverage and prioritization regressions
+        run: >-
+          npx vitest run
+          src/hoid/investigationCoverage.test.ts
+          src/hoid/investigationPrioritization.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react-native
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/investigationPrioritization.ts
+          src/hoid/investigationCoverage.ts
+          src/hoid/investigationDomainTopics.ts
+          src/hoid/investigationSession.ts
+          src/hoid/investigationPrioritization.test.ts
+          src/hoid/investigationCoverage.test.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run471...HEAD

@@ -113,6 +113,7 @@ import type { HoidConversationContext } from '../hoid/conversationContext';
 import type { HoidTypedConversationContext } from '../hoid/typedConversationContext';
 import type { HoidConversationScopeBinding } from '../hoid/conversationScopeBinding';
 import { createHoidConversationTurnSession } from '../hoid/conversationTurnSession';
+import { awaitHoidConversationTurnOperation } from '../hoid/conversationTurnOperation';
 import { createHoidRecommendationRequestSession } from '../hoid/recommendationRequestSession';
 import { awaitHoidOperationWithSignal } from '../hoid/abortableOperation';
 import {
@@ -1152,6 +1153,12 @@ export const HoidScreen: React.FC<{
       conversationContextRef.current = null;
       typedConversationContextRef.current = null;
       conversationScopeBindingRef.current = null;
+      activeTrustedConversationDispatchRef.current = null;
+      activeEntityDossierDispatchRef.current = null;
+      activeEntityRelationshipDispatchRef.current = null;
+      activeEntityProgressTimelineDispatchRef.current = null;
+      activeCharacterEvolutionDispatchRef.current = null;
+      activeMagicSystemDispatchRef.current = null;
       setTrustedReadingContext(null);
       setMensajes(prev => [...prev, {
         id: (Date.now() + 1).toString(),
@@ -1161,7 +1168,11 @@ export const HoidScreen: React.FC<{
     };
 
     try {
-      const currentProgress = await progressRefreshRef.current();
+      const currentProgress = await awaitHoidConversationTurnOperation(
+        conversationTurnSession,
+        ticket,
+        () => progressRefreshRef.current(),
+      );
       if (!conversationTurnSession.isCurrent(ticket)) return;
       if (ticket.signal.aborted) { commitCancelledTurn(); return; }
       if (!currentProgress) {
@@ -1303,9 +1314,10 @@ export const HoidScreen: React.FC<{
         conversationScopeBindingRef.current = null;
         responseScope = requestScope;
         if (trustedAdaptiveReadingRecommendationScreenPort) {
-          const adaptiveResult = await awaitHoidOperationWithSignal(
+          const adaptiveResult = await awaitHoidConversationTurnOperation(
+            conversationTurnSession,
+            ticket,
             () => trustedAdaptiveReadingRecommendationScreenPort.present(ticket.signal),
-            ticket.signal,
           );
           if (!conversationTurnSession.isCurrent(ticket)) return;
           if (ticket.signal.aborted) { commitCancelledTurn(); return; }
@@ -1313,9 +1325,10 @@ export const HoidScreen: React.FC<{
           respuesta = outcome.message;
         } else if (trustedCuratedPathRecommendationPort) {
           // Compatibility fallback for hosts that have not yet adopted the cursor-backed adaptive port.
-          const safeProjection = await awaitHoidOperationWithSignal(
+          const safeProjection = await awaitHoidConversationTurnOperation(
+            conversationTurnSession,
+            ticket,
             () => trustedCuratedPathRecommendationPort.present(ticket.signal),
-            ticket.signal,
           );
           if (!conversationTurnSession.isCurrent(ticket)) return;
           if (ticket.signal.aborted) { commitCancelledTurn(); return; }
@@ -1340,7 +1353,11 @@ export const HoidScreen: React.FC<{
         if (!conversationGateway) {
           respuesta = 'El runtime de progreso no está disponible. No mostraré una posición estimada.';
         } else {
-          const result = await conversationGateway.readingContext({ progress: currentProgress });
+          const result = await awaitHoidConversationTurnOperation(
+            conversationTurnSession,
+            ticket,
+            () => conversationGateway.readingContext({ progress: currentProgress }),
+          );
           if (!conversationTurnSession.isCurrent(ticket)) return;
           if (ticket.signal.aborted) { commitCancelledTurn(); return; }
           if (result.status === 'ready') {
@@ -1429,18 +1446,22 @@ export const HoidScreen: React.FC<{
             rightEntityName: routeExecution.intent.rightEntityName,
             progress: currentProgress,
             depth: explanationDepth,
-            isCurrent: () => conversationTurnSession.isCurrent(ticket),
+            isCurrent: () => conversationTurnSession.isCurrent(ticket) && !ticket.signal.aborted,
           });
           activeEntityRelationshipDispatchRef.current = relationshipDispatch;
           let relationshipResult: Awaited<ReturnType<typeof entityRelationshipApplicationAdapter.execute>>;
           try {
-            relationshipResult = await entityRelationshipApplicationAdapter.execute(
+            relationshipResult = await awaitHoidConversationTurnOperation(
+              conversationTurnSession,
+              ticket,
+              () => entityRelationshipApplicationAdapter.execute(
               routeInput,
               requestScope,
               {
                 signal: ticket.signal,
                 isCurrent: relationshipDispatch.isCurrent,
               },
+            ),
             );
           } finally {
             if (activeEntityRelationshipDispatchRef.current === relationshipDispatch) {
@@ -1499,18 +1520,22 @@ export const HoidScreen: React.FC<{
             question: textoUsuario,
             entityName: routeExecution.intent.entityName,
             progress: currentProgress,
-            isCurrent: () => conversationTurnSession.isCurrent(ticket),
+            isCurrent: () => conversationTurnSession.isCurrent(ticket) && !ticket.signal.aborted,
           });
           activeEntityProgressTimelineDispatchRef.current = timelineDispatch;
           let timelineResult: Awaited<ReturnType<typeof entityProgressTimelineApplicationAdapter.execute>>;
           try {
-            timelineResult = await entityProgressTimelineApplicationAdapter.execute(
+            timelineResult = await awaitHoidConversationTurnOperation(
+              conversationTurnSession,
+              ticket,
+              () => entityProgressTimelineApplicationAdapter.execute(
               routeInput,
               requestScope,
               {
                 signal: ticket.signal,
                 isCurrent: timelineDispatch.isCurrent,
               },
+            ),
             );
           } finally {
             if (activeEntityProgressTimelineDispatchRef.current === timelineDispatch) {
@@ -1582,18 +1607,22 @@ export const HoidScreen: React.FC<{
             dimension: routeExecution.intent.dimension ?? null,
             progress: currentProgress,
             depth: explanationDepth,
-            isCurrent: () => conversationTurnSession.isCurrent(ticket),
+            isCurrent: () => conversationTurnSession.isCurrent(ticket) && !ticket.signal.aborted,
           });
           activeCharacterEvolutionDispatchRef.current = evolutionDispatch;
           let evolutionResult: Awaited<ReturnType<typeof characterEvolutionApplicationAdapter.execute>>;
           try {
-            evolutionResult = await characterEvolutionApplicationAdapter.execute(
+            evolutionResult = await awaitHoidConversationTurnOperation(
+              conversationTurnSession,
+              ticket,
+              () => characterEvolutionApplicationAdapter.execute(
               routeInput,
               requestScope,
               {
                 signal: ticket.signal,
                 isCurrent: evolutionDispatch.isCurrent,
               },
+            ),
             );
           } finally {
             if (activeCharacterEvolutionDispatchRef.current === evolutionDispatch) {
@@ -1668,18 +1697,22 @@ export const HoidScreen: React.FC<{
             facet: routeExecution.intent.facet ?? null,
             progress: currentProgress,
             depth: explanationDepth,
-            isCurrent: () => conversationTurnSession.isCurrent(ticket),
+            isCurrent: () => conversationTurnSession.isCurrent(ticket) && !ticket.signal.aborted,
           });
           activeMagicSystemDispatchRef.current = magicDispatch;
           let magicResult: Awaited<ReturnType<typeof magicSystemApplicationAdapter.execute>>;
           try {
-            magicResult = await magicSystemApplicationAdapter.execute(
+            magicResult = await awaitHoidConversationTurnOperation(
+              conversationTurnSession,
+              ticket,
+              () => magicSystemApplicationAdapter.execute(
               routeInput,
               requestScope,
               {
                 signal: ticket.signal,
                 isCurrent: magicDispatch.isCurrent,
               },
+            ),
             );
           } finally {
             if (activeMagicSystemDispatchRef.current === magicDispatch) {
@@ -1748,18 +1781,22 @@ export const HoidScreen: React.FC<{
             entityName: routeExecution.intent.entityName,
             progress: currentProgress,
             depth: explanationDepth,
-            isCurrent: () => conversationTurnSession.isCurrent(ticket),
+            isCurrent: () => conversationTurnSession.isCurrent(ticket) && !ticket.signal.aborted,
           });
           activeEntityDossierDispatchRef.current = dispatch;
           let dossierResult: Awaited<ReturnType<typeof entityDossierApplicationAdapter.execute>>;
           try {
-            dossierResult = await entityDossierApplicationAdapter.execute(
+            dossierResult = await awaitHoidConversationTurnOperation(
+              conversationTurnSession,
+              ticket,
+              () => entityDossierApplicationAdapter.execute(
               routeInput,
               requestScope,
               {
                 signal: ticket.signal,
                 isCurrent: dispatch.isCurrent,
               },
+            ),
             );
           } finally {
             if (activeEntityDossierDispatchRef.current === dispatch) {
@@ -1833,19 +1870,23 @@ export const HoidScreen: React.FC<{
             port: trustedConversationPort,
             question: textoUsuario,
             depth: explanationDepth,
-            isCurrent: () => conversationTurnSession.isCurrent(ticket),
+            isCurrent: () => conversationTurnSession.isCurrent(ticket) && !ticket.signal.aborted,
           });
           activeTrustedConversationDispatchRef.current = dispatch;
 
           let applicationResult: Awaited<ReturnType<typeof trustedConversationApplicationAdapter.execute>>;
           try {
-            applicationResult = await trustedConversationApplicationAdapter.execute(
+            applicationResult = await awaitHoidConversationTurnOperation(
+              conversationTurnSession,
+              ticket,
+              () => trustedConversationApplicationAdapter.execute(
               routeInput,
               requestScope,
               {
                 signal: ticket.signal,
                 isCurrent: dispatch.isCurrent,
               },
+            ),
             );
           } finally {
             if (activeTrustedConversationDispatchRef.current === dispatch) {
@@ -1921,7 +1962,11 @@ export const HoidScreen: React.FC<{
 
       // The v3 session rechecks trust and progress before and after delivery. This final
       // comparison closes the remaining interval before React commits the text.
-      const latestProgress = await progressRefreshRef.current();
+      const latestProgress = await awaitHoidConversationTurnOperation(
+        conversationTurnSession,
+        ticket,
+        () => progressRefreshRef.current(),
+      );
       if (!conversationTurnSession.isCurrent(ticket)) return;
       if (ticket.signal.aborted) { commitCancelledTurn(); return; }
       const latestProjection = latestProgress

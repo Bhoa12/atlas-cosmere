@@ -9,6 +9,10 @@ import {
 } from "./answerDisplayProjection";
 import { isHoidTrustedConversationComposition } from "./trustedConversationComposition";
 import { canonicalizeHoidAnswerBookScope, type HoidAnswerBookScope } from "./answerScope";
+import {
+  projectHoidConversationReadingContextForDisplay,
+  type HoidConversationReadingContextDisplayV3,
+} from "./conversationReadingContextDisplay";
 
 type DataRecord = Record<string, unknown>;
 
@@ -54,6 +58,8 @@ export type HoidTrustedConversationScreenPort = Readonly<{
     input: HoidConversationTurnInputV3,
     options?: HoidExactRuntimeCallOptions,
   ): Promise<HoidTrustedConversationScreenResult>;
+  /** Returns only the redacted local reading projection for the cited answer scope. */
+  getReadingContextSnapshot(bookScope: HoidAnswerBookScope): HoidConversationReadingContextDisplayV3 | null;
   resetContext(): void;
   dispose(): void;
 }>;
@@ -280,7 +286,8 @@ export function createHoidTrustedConversationScreenPort(
   if (!created || created.status !== "created") return null;
   const sendSession = resolveMethod(created.session, "send");
   const resetSessionContext = resolveMethod(created.session, "resetContext");
-  if (!sendSession || !resetSessionContext) {
+  const readSessionReadingContext = resolveMethod(created.session, "getReadingContextSnapshot");
+  if (!sendSession || !resetSessionContext || !readSessionReadingContext) {
     try { closeSession(sessionIdInput); } catch { /* best-effort cleanup */ }
     return null;
   }
@@ -364,6 +371,16 @@ export function createHoidTrustedConversationScreenPort(
         progressFingerprint: delivery.permit.progressFingerprint,
         context,
       });
+    },
+    getReadingContextSnapshot(bookScope: HoidAnswerBookScope): HoidConversationReadingContextDisplayV3 | null {
+      if (disposed) return null;
+      let localContext: unknown;
+      try {
+        localContext = readSessionReadingContext();
+      } catch {
+        return null;
+      }
+      return projectHoidConversationReadingContextForDisplay(localContext, bookScope);
     },
     resetContext(): void {
       if (disposed) return;

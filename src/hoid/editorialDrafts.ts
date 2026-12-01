@@ -1694,6 +1694,28 @@ const RAW_DRAFTS: readonly unknown[] = Object.freeze([
 
   Object.freeze({
     schemaVersion: 1,
+    id: "tfe.chapter-012.vin-first-venture-ball-and-elend",
+    kind: "event",
+    aliases: Object.freeze(["Vin", "Lady Valette Renoux", "Kelsier", "Sazed", "Elend Venture", "Casa Venture", "obligadores", "Lord Renoux"]),
+    firstSafeAppearance: Object.freeze({ bookId: "tfe", chapter: 12 }),
+    evidenceSource: Object.freeze({
+      bookId: "tfe",
+      chapter: 12,
+      locatorId: "nav:cosmere-epub-merged-v1:85c53b4a8a24bffdd1c2cbba99bcd5da47d47b78589d784047e0fcb9cfab7aee:books/b000001/OEBPS/Text/012.xhtml",
+    }),
+    evidenceUnlock: Object.freeze({ bookId: "tfe", chapter: 12 }),
+    sourceIntegrity: Object.freeze({
+      editionId: "cosmere-epub-merged-v1",
+      navigationSha256: "85c53b4a8a24bffdd1c2cbba99bcd5da47d47b78589d784047e0fcb9cfab7aee",
+      documentSha256: "e836dc9b7d252f4c8236babf083f26cb9f5e44ac4a4efcef3e944571272a7f0a",
+    }),
+    summaryIntegrity: Object.freeze({ sha256: "28389baaa2c2464b0a2406f00d210ec42b0ae6daf50da916bd537c3941f4cbc0" }),
+    summary: "Vin realiza su primera aparición pública como Lady Valette Renoux en un baile de la Casa Venture. Antes de llegar, Kelsier le explica que su presencia permitirá observar qué familias muestran interés por ella y por Lord Renoux, cuya actividad como mercader de armas puede atraer a casas con ambiciones militares. Durante la velada, Vin se esfuerza por mantener su papel, rechaza varias invitaciones a bailar y observa cómo los obligadores certifican compromisos a cambio de dinero. También reconoce entre ellos a su padre, aunque él no la identifica. Más tarde sube a un balcón para descansar y conversa con un joven que prefiere leer antes que participar en la fiesta. La conversación le resulta inesperadamente agradable; al regresar con Sazed descubre que ha hablado con Elend Venture, heredero de la casa anfitriona.",
+    summaryKind: "original-editorial-summary",
+    review: Object.freeze({ status: "pending-review" }),
+  }),
+  Object.freeze({
+    schemaVersion: 1,
     id: "twok.chapter-022.dalinar-sadeas-information-highprince",
     kind: "event",
     aliases: Object.freeze(["nombramiento de Sadeas como alto príncipe de información"]),

@@ -17,9 +17,9 @@ The plan is derived from the metadata-only coverage report and the exact edition
 | Continuations of already inspected works | 5 |
 | New works ready to begin | 12 |
 | Works blocked by unresolved segmentation or chapter ambiguity | 5 |
-| Individually inspected chapter documents | 114 |
-| Original staged summaries | 69 |
-| Summaries pending review | 69 |
+| Individually inspected chapter documents | 121 |
+| Original staged summaries | 76 |
+| Summaries pending review | 76 |
 | Numbered-chapter works with every current manifest unit inspected | 2 |
 | Approved production claims | 0 |
 | Production knowledge entries | 0 |
@@ -38,14 +38,14 @@ The current continuation candidates are:
 
 | Work | Next chapter to inspect |
 |---|---:|
-| Palabras radiantes | 11 |
-| Juramentada | 11 |
-| El Ritmo de la Guerra | 11 |
-| El Imperio Final | 12 |
-| El Camino de los Reyes | 24 |
+| Palabras radiantes | 12 |
+| Juramentada | 12 |
+| El Ritmo de la Guerra | 12 |
+| El Imperio Final | 13 |
+| El Camino de los Reyes | 27 |
 
 
-Danzante del Filo has all 20 and Esquirla del amanecer has all 19 numbered manifest chapters fingerprinted; both are reported as completed within the `numbered-chapters-only` scope; this does not claim that unmodelled front/back matter or narrative evidence is complete. The 12 new-work tasks are the remaining Cosmere catalogue entries and begin at chapter 1; the planner does not assert that the local Cosmere EPUB is currently available. Three Roshar novels continue at chapter 11, alongside El Imperio Final at chapter 12 and El Camino de los Reyes at chapter 24. Elantris remains schedulable only within its safe numeric prefix (1–47). Viento y verdad has all 11 safe numeric chapter documents fingerprinted and is now blocked at chapter 12 because duplicate labels 12 and 14 prevent a unique sequential watermark.
+Danzante del Filo has all 20 and Esquirla del amanecer has all 19 numbered manifest chapters fingerprinted; both are reported as completed within the `numbered-chapters-only` scope; this does not claim that unmodelled front/back matter or narrative evidence is complete. The 12 new-work tasks are the remaining Cosmere catalogue entries and begin at chapter 1. The planner deliberately keeps source availability as `not-checked`; per-run local source observations are recorded separately and do not alter its metadata-only contract. Three Roshar novels continue at chapter 12, alongside El Imperio Final at chapter 13 and El Camino de los Reyes at chapter 27. Elantris remains schedulable only within its safe numeric prefix (1–47). Viento y verdad has all 11 safe numeric chapter documents fingerprinted and is now blocked at chapter 12 because duplicate labels 12 and 14 prevent a unique sequential watermark.
 
 Arena blanca vol. 1–3 remain blocked until each volume is segmented independently. Arcanum ilimitado remains blocked until its internal works/sections receive independent units.
 
@@ -279,3 +279,12 @@ Forty-one new raw XHTML byte fingerprints were added: Palabras radiantes 1–10,
 The source-coverage snapshot is now 114 chapter-document fingerprints across eight works. The refreshed ingestion plan has 17 candidate tasks: five continuations (Palabras radiantes 11, Juramentada 11, El Ritmo de la Guerra 11, El Imperio Final 12 and El Camino de los Reyes 24), twelve new Cosmere chapter-one tasks, five blocked works and two completed numbered-chapter works (Danzante del Filo and Esquirla del amanecer). Viento y verdad is blocked at chapter 12 after its 11-chapter safe prefix because chapter labels 12 and 14 are duplicated.
 
 All 69 existing summaries remain pending independent review. Approved production claims and production knowledge entries remain zero. The planner still performs no source access and never treats a task as proof that a local EPUB is available. No cosmere.epub file was found in the current Library inventory; the 17-work Cosmere catalogue remains metadata-only for this source audit.
+
+
+## Run 459 — refreshed continuation queue
+
+Run 459 selected the current Library copy of `cosmere.epub`, revalidated its ZIP CRC and registered navigation digest, matched the previously recorded chapter-11 document digest, then resolved and fingerprinted El Imperio Final chapter 12 from one TOC entry, one OPF manifest item and one reading-spine entry. An original Spanish summary was added to editorial staging with exact source provenance and a chapter-12 evidence watermark. It remains pending independent review; the first eligible reader cursor is chapter 13.
+
+The metadata-only plan remains at 17 candidates, five continuation tasks and 12 new-work tasks. The continuation order is Palabras radiantes 12, Juramentada 12, El Ritmo de la Guerra 12, El Imperio Final 13 and El Camino de los Reyes 27. The planner itself still performs no source access and does not change `sourceAvailability: "not-checked"`. Production knowledge, approved claims and activation receipt remain empty.
+
+No source bytes, XHTML, copied passage or extracted prose was committed.

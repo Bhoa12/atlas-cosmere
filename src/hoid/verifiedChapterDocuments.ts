@@ -149,6 +149,7 @@ const VERIFIED: Readonly<Record<string, VerifiedChapterDocumentSource>> = Object
       9: "e08f8b2845eb2d15ed9a1ad517d2207501ba0068f25797643e127919d92daedb",
       10: "a1a42419b3a0e8c63fdd15c6ec63d556dc11dfb3c3b9cffc04265d2c4a7ac472",
       11: "c60a18a9ce32dc892111e09e36390672cfa7f30626bdf648394cd4f04e8b4ae2",
+      12: "e836dc9b7d252f4c8236babf083f26cb9f5e44ac4a4efcef3e944571272a7f0a",
     }),
   }),
 });

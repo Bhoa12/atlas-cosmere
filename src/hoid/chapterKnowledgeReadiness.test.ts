@@ -54,8 +54,8 @@ describe("Hoid chapter knowledge readiness projection", () => {
       progressEffect: "none",
       spoilerUnlockEffect: "none",
     });
-    expect(result.report.counts.bodyDigestRegisteredUnitCount).toBe(11);
-    expect(result.report.counts.pendingReviewSummaryCount).toBe(10);
+    expect(result.report.counts.bodyDigestRegisteredUnitCount).toBe(12);
+    expect(result.report.counts.pendingReviewSummaryCount).toBe(11);
     expect(result.report.counts.productionKnowledgeEntryCount).toBe(0);
     expect(result.report.counts.approvedClaimReferenceCount).toBe(0);
     expect(result.report.units.every(unit => unit.localSourceStatus === "not-audited")).toBe(true);

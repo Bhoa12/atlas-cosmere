@@ -118,7 +118,7 @@ describe("Hoid editorial draft staging", () => {
 
   it("loads the original-summary batch as pending review, not as production knowledge", () => {
     expect(getHoidEditorialDraftStatus()).toBe("pending-review");
-    expect(HOID_EDITORIAL_DRAFTS).toHaveLength(75);
+    expect(HOID_EDITORIAL_DRAFTS).toHaveLength(76);
     expect(HOID_EDITORIAL_DRAFTS[0].review.status).toBe("pending-review");
     expect(HOID_EDITORIAL_DRAFTS[0].summaryKind).toBe("original-editorial-summary");
     expect(getHoidEditorialRegistryStatus()).toBe("empty");
@@ -200,6 +200,7 @@ describe("Hoid editorial draft staging", () => {
       "twok.chapter-020.kaladin-cannot-save-miasal",
       "twok.chapter-021.kaladin-gathers-teft-for-a-secret-plan",
       "tfe.chapter-011.vin-kelsier-camon-attack",
+      "tfe.chapter-012.vin-first-venture-ball-and-elend",
       "twok.chapter-022.dalinar-sadeas-information-highprince",
           "twok.chapter-023.kaladin-roca-teft-matopomo-and-bridge-four-bond",
       "wor.chapter-011.shallan-shadesmar-and-tvlakv",
@@ -652,6 +653,28 @@ describe("Hoid editorial draft staging", () => {
       documentSha256: "c60a18a9ce32dc892111e09e36390672cfa7f30626bdf648394cd4f04e8b4ae2",
     });
     expect(draft.summaryIntegrity.sha256).toBe("ac7e05bf315a566f32da1f1dff741c7bbf80fb4b45bf76f3c0ce490c3bf47ce7");
+    expect(draft.review.status).toBe("pending-review");
+  });
+
+  it("stages the Run 459 El Imperio Final chapter-12 summary with an exact source and cursor-13 boundary", () => {
+    const draft = HOID_EDITORIAL_DRAFTS.find(candidate => candidate.id === "tfe.chapter-012.vin-first-venture-ball-and-elend");
+    expect(draft).toBeDefined();
+    if (!draft) return;
+    expect(draft.firstSafeAppearance).toEqual({ bookId: "tfe", chapter: 12 });
+    expect(draft.evidenceSource).toEqual({
+      bookId: "tfe",
+      chapter: 12,
+      locatorId: "nav:cosmere-epub-merged-v1:85c53b4a8a24bffdd1c2cbba99bcd5da47d47b78589d784047e0fcb9cfab7aee:books/b000001/OEBPS/Text/012.xhtml",
+    });
+    expect(draft.evidenceUnlock).toEqual({ bookId: "tfe", chapter: 12 });
+    expect(draft.sourceIntegrity).toEqual({
+      editionId: "cosmere-epub-merged-v1",
+      navigationSha256: "85c53b4a8a24bffdd1c2cbba99bcd5da47d47b78589d784047e0fcb9cfab7aee",
+      documentSha256: "e836dc9b7d252f4c8236babf083f26cb9f5e44ac4a4efcef3e944571272a7f0a",
+    });
+    expect(draft.summaryIntegrity.sha256).toBe("28389baaa2c2464b0a2406f00d210ec42b0ae6daf50da916bd537c3941f4cbc0");
+    expect(draft.summary).toContain("Elend Venture");
+    expect(draft.summaryKind).toBe("original-editorial-summary");
     expect(draft.review.status).toBe("pending-review");
   });
 

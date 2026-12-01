@@ -1,0 +1,316 @@
+import { describe, expect, it } from "vitest";
+import { HOID_SOURCE_BIBLIOGRAPHY } from "./bibliography";
+import { resolveHoidChapterIdentityInManifest } from "./chapterIdentity";
+import {
+  createHoidReadingCursor,
+  getHoidReadingManifest,
+} from "./readingManifest";
+import {
+  projectHoidCursorProgressSnapshot,
+  type HoidCursorProgressProjection,
+} from "./cursorEvidenceRuntime";
+import { fingerprintHoidCursorProgressProjection } from "./cursorProgressFingerprint";
+import { createHoidInvestigationSession } from "./investigationSession";
+import { planHoidInvestigationCoverage } from "./investigationCoverage";
+import { planHoidInvestigationGapPriorities } from "./investigationPrioritization";
+import {
+  createHoidInvestigationRecommendationAssignment,
+} from "./investigationRecommendationAssignment";
+import {
+  renderHoidInvestigationRecommendations,
+  type HoidApprovedRecommendationRenderer,
+} from "./investigationRecommendationBridge";
+import type { HoidEvidenceAnswer } from "./evidenceRuntime";
+import type { HoidAnswerBookScope } from "./answerScope";
+import type { HoidEvidenceCitation } from "./evidenceScope";
+import {
+  buildHoidInvestigationRecommendationRationales,
+  isHoidInvestigationRecommendationRationale,
+} from "./investigationRecommendationRationale";
+
+const SUBJECT = "Personaje Alfa";
+const REVIEWER = Object.freeze({
+  reviewerId: "editorial-reviewer",
+  reviewedAt: "2026-12-01T20:00:00.000Z",
+});
+const SCOPE: HoidAnswerBookScope = Object.freeze({
+  mode: "single-work",
+  bookIds: Object.freeze(["twok"]),
+});
+
+function progress(revision = 7): Extract<HoidCursorProgressProjection, { status: "ready" }> {
+  const cursor = createHoidReadingCursor("twok", 3);
+  if (cursor.status !== "ready") throw new Error("Synthetic cursor unavailable");
+  const result = projectHoidCursorProgressSnapshot({
+    schemaVersion: 2,
+    revision,
+    positions: [Object.freeze({ bookId: "twok", cursor: cursor.cursor })],
+    updatedAt: "2026-12-01T20:00:00.000Z",
+  });
+  if (result.status !== "ready") throw new Error("Synthetic progress projection unavailable");
+  return result;
+}
+
+function sourceMetadata() {
+  const work = HOID_SOURCE_BIBLIOGRAPHY.find(item => item.id === "twok");
+  const manifest = getHoidReadingManifest("twok");
+  if (!work || manifest.status !== "ready") throw new Error("Synthetic manifest unavailable");
+  const unit = manifest.manifest.units.find(item =>
+    item.chapterNumber === 1 && typeof item.locatorId === "string"
+  );
+  if (!unit?.locatorId) throw new Error("Synthetic chapter locator unavailable");
+  const identity = resolveHoidChapterIdentityInManifest(manifest.manifest, {
+    chapterNumber: 1,
+    unitId: unit.id,
+    locatorId: unit.locatorId,
+  });
+  if (identity.status !== "resolved") throw new Error("Synthetic chapter identity unavailable");
+  return {
+    displayCitation: Object.freeze({
+      sourceBookId: "twok",
+      title: work.title,
+      chapter: 1,
+      chapterOrdinal: identity.identity.ordinal,
+      chapterLabelAmbiguous: manifest.manifest.ambiguousChapterNumbers.includes(1),
+    }),
+    evidenceCitation: Object.freeze({
+      evidenceId: "evidence-alpha",
+      sourceBookId: "twok",
+      sourceChapter: 1,
+      locatorId: unit.locatorId,
+      unlockBookId: "twok",
+      unlockChapter: 2,
+    }) satisfies HoidEvidenceCitation,
+  };
+}
+
+function scenario(topic = "relationship", revision = 7, abstain = false) {
+  const projection = progress(revision);
+  const progressFingerprint = fingerprintHoidCursorProgressProjection(projection);
+  const sources = sourceMetadata();
+  const session = createHoidInvestigationSession();
+  const ticket = session.begin();
+
+  const recorded = session.recordCompleted(ticket, {
+    subjectLabel: SUBJECT,
+    domain: "character-evolution",
+    topic: "knowledge",
+    progressRevision: revision,
+    progressFingerprint,
+    bookScope: SCOPE,
+    answerCitations: [sources.displayCitation],
+  });
+  if (!recorded) throw new Error("Synthetic prior investigation rejected");
+
+  const coverage = planHoidInvestigationCoverage({
+    subjectLabel: SUBJECT,
+    history: session.getHistory(),
+    progressRevision: revision,
+    progressFingerprint,
+    bookScope: SCOPE,
+  });
+  if (coverage.status !== "ready") throw new Error("Synthetic coverage unavailable");
+
+  const plan = planHoidInvestigationGapPriorities({
+    subjectLabel: SUBJECT,
+    coverage,
+    interests: [{ domain: "character-evolution", topic, weight: 5 }],
+  });
+  if (plan.status !== "ready") throw new Error("Synthetic priority plan unavailable");
+
+  const subjectFingerprint = plan.subjectFingerprint;
+  const assignment = createHoidInvestigationRecommendationAssignment({
+    schemaVersion: 1,
+    subjectFingerprint,
+    domain: "character-evolution",
+    topic,
+    claimId: "claim-alpha",
+  }, REVIEWER);
+  if (!assignment) throw new Error("Synthetic assignment unavailable");
+
+  const answerText = "Resumen original editorial aprobado.";
+  const answer: HoidEvidenceAnswer = Object.freeze(abstain
+    ? {
+        status: "abstain",
+        reason: "no-authorized-evidence",
+        text: "No autorizado.",
+        claimIds: Object.freeze([]),
+        evidenceIds: Object.freeze([]),
+        sources: Object.freeze([]),
+      }
+    : {
+        status: "authorized",
+        text: answerText,
+        claimIds: Object.freeze(["claim-alpha"]),
+        evidenceIds: Object.freeze(["evidence-alpha"]),
+        sources: Object.freeze([sources.evidenceCitation]),
+        segments: Object.freeze([Object.freeze({
+          claimId: "claim-alpha",
+          text: answerText,
+          evidenceIds: Object.freeze(["evidence-alpha"]),
+        })]),
+        layout: "plain",
+      });
+
+  const renderer: HoidApprovedRecommendationRenderer = Object.freeze({
+    renderApprovedClaimById: () => answer,
+  });
+  const recommendations = renderHoidInvestigationRecommendations({
+    plan,
+    subjectLabel: SUBJECT,
+    progressProjection: projection,
+    bookScope: SCOPE,
+    assignments: [assignment],
+    renderer,
+  });
+  if (recommendations.status !== "ready") throw new Error("Synthetic recommendations unavailable");
+
+  return { coverage, plan, recommendations };
+}
+
+describe("Hoid investigation recommendation rationales", () => {
+  it("explains a partial domain using the exact topics already explored and the remaining gap", () => {
+    const input = scenario();
+    const result = buildHoidInvestigationRecommendationRationales(input);
+    expect(result.status).toBe("ready");
+    if (result.status !== "ready") return;
+
+    expect(result.stage).toBe("rationale-only");
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      domain: "character-evolution",
+      topic: "relationship",
+      selection: {
+        interestWeight: 5,
+        score: 500,
+        reasonCodes: ["explicit-interest", "domain-partial"],
+      },
+      priorExploration: {
+        status: "partial",
+        recordedTopics: ["knowledge"],
+        remainingTopics: [
+          "perspective",
+          "capability",
+          "affiliation",
+          "relationship",
+          "status",
+          "motivation",
+          "cause",
+        ],
+        recordedCount: 1,
+        remainingCount: 7,
+        topicCount: 8,
+      },
+      evidence: {
+        claimId: "claim-alpha",
+        evidenceIds: ["evidence-alpha"],
+      },
+    });
+    expect(result.items[0].evidence.sources[0].sourceBookId).toBe("twok");
+    expect(isHoidInvestigationRecommendationRationale(result)).toBe(true);
+  });
+
+  it("marks a recommendation in an untouched domain as unexplored, without inventing prior exploration", () => {
+    const input = scenario("relationship");
+    const coverage = planHoidInvestigationCoverage({
+      subjectLabel: SUBJECT,
+      history: [],
+      progressRevision: input.coverage.progressRevision,
+      progressFingerprint: "a".repeat(64),
+      bookScope: SCOPE,
+    });
+    expect(coverage.status).toBe("ready");
+    if (coverage.status !== "ready") return;
+    const unexploredPlan = planHoidInvestigationGapPriorities({
+      subjectLabel: SUBJECT,
+      coverage,
+      interests: [{ domain: "magic-system", topic: "cost", weight: 4 }],
+    });
+    expect(unexploredPlan.status).toBe("ready");
+    if (unexploredPlan.status !== "ready") return;
+    expect(unexploredPlan.items[0]).toMatchObject({
+      domainStatus: "unexplored",
+      reasonCodes: ["explicit-interest", "domain-unexplored"],
+    });
+  });
+
+  it("rejects cloned and serialized coverage, plans, and evidence-authorized recommendation results", () => {
+    const input = scenario();
+    expect(buildHoidInvestigationRecommendationRationales({
+      ...input,
+      coverage: { ...input.coverage },
+    })).toEqual({ status: "unavailable", reason: "invalid-coverage" });
+    expect(buildHoidInvestigationRecommendationRationales({
+      ...input,
+      plan: JSON.parse(JSON.stringify(input.plan)),
+    })).toEqual({ status: "unavailable", reason: "invalid-plan" });
+    expect(buildHoidInvestigationRecommendationRationales({
+      ...input,
+      recommendations: JSON.parse(JSON.stringify(input.recommendations)),
+    })).toEqual({ status: "unavailable", reason: "invalid-recommendations" });
+  });
+
+  it("rejects a recommendation generated for a different priority plan", () => {
+    const expected = scenario("relationship");
+    const other = scenario("capability");
+    expect(buildHoidInvestigationRecommendationRationales({
+      coverage: expected.coverage,
+      plan: expected.plan,
+      recommendations: other.recommendations,
+    })).toEqual({
+      status: "unavailable",
+      reason: "recommendation-plan-mismatch",
+    });
+  });
+
+  it("rejects coverage, plan, and recommendation results from different progress revisions", () => {
+    const current = scenario("relationship", 7);
+    const stale = scenario("relationship", 8);
+    expect(buildHoidInvestigationRecommendationRationales({
+      coverage: current.coverage,
+      plan: current.plan,
+      recommendations: stale.recommendations,
+    })).toEqual({ status: "unavailable", reason: "stale-context" });
+  });
+
+  it("produces structured reasons and evidence references without copying recommendation prose", () => {
+    const input = scenario();
+    const result = buildHoidInvestigationRecommendationRationales(input);
+    expect(result.status).toBe("ready");
+    if (result.status !== "ready") return;
+    const serialized = JSON.stringify(result);
+    expect(serialized).not.toContain(SUBJECT);
+    expect(serialized).not.toContain("Resumen original editorial aprobado.");
+    expect(result.items[0]).not.toHaveProperty("text");
+    expect(result.items[0].selection.reasonCodes).toEqual([
+      "explicit-interest",
+      "domain-partial",
+    ]);
+  });
+
+  it("returns an empty rationale list when the evidence runtime abstains", () => {
+    const input = scenario("relationship", 7, true);
+    const result = buildHoidInvestigationRecommendationRationales(input);
+    expect(result).toMatchObject({
+      status: "ready",
+      stage: "rationale-only",
+      items: [],
+    });
+  });
+
+  it("rejects malformed top-level requests and missing evidence authorization", () => {
+    const input = scenario();
+    expect(buildHoidInvestigationRecommendationRationales(null)).toEqual({
+      status: "unavailable",
+      reason: "invalid-request",
+    });
+    expect(buildHoidInvestigationRecommendationRationales({
+      coverage: input.coverage,
+      plan: input.plan,
+      recommendations: { status: "ready", stage: "priority-only", items: [] },
+    })).toEqual({
+      status: "unavailable",
+      reason: "invalid-recommendations",
+    });
+  });
+});

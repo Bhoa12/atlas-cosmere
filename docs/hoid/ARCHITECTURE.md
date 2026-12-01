@@ -113,3 +113,12 @@ Si el progreso cambia entre ambas operaciones, no se presenta ninguna combinaci�
 El sink devuelto debe entregarse exclusivamente a HoidTrustedNarrativeGraphAnswerSession.answerReviewPath(). No constituye una autoridad de autorización y no debe invocarse directamente desde la UI ni desde un proveedor. Cada turno tiene un identificador efímero propio para que una invalidación antigua no borre otro turno. dispose() limpia los turnos activos y revoca preparaciones pendientes.
 
 La composición permanece en review-only. No se conecta a HoidScreen, no modifica el ledger, no genera afirmaciones y no activa producción. Véase TRUSTED_READER_TURN_COMPOSITION.md.
+
+
+## Foco de lectura exact-unit — Run 453
+
+Run 453 añade `exactUnitReadingFocus.ts` para proyectar el ledger v3 en metadatos de foco por obra y unidad exacta. A diferencia del foco numérico v2, conserva el ordinal de la unidad junto al número de capítulo y marca explícitamente las etiquetas repetidas. La resolución exige selección explícita cuando hay varias obras activas y solo acepta cursores dentro del prefijo ordinal contiguo verificado.
+
+La validación vuelve a comprobar el ledger, la obra activa, la edición, el manifiesto y la identidad del progreso. La proyección no incluye cursores, localizadores EPUB, hashes de navegación, IDs de evidencia ni texto narrativo; `authorizationEffect` permanece en `none`. El host exact-unit sigue siendo la única autoridad para claims, citas y desbloqueos.
+
+La implementación v3 no sustituye todavía el foco v2 de la pantalla actual. Es una frontera de dominio preparada para cuando el adaptador de progreso duradero de la aplicación exponga el ledger v3. Los capítulos repetidos o los volúmenes sin segmentación verificada se retienen si falta cualquier ordinal anterior. Véase [EXACT_UNIT_READING_FOCUS.md](./EXACT_UNIT_READING_FOCUS.md).

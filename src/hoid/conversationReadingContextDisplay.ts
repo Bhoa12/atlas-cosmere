@@ -144,82 +144,100 @@ function validTimestamp(value: unknown): boolean {
 }
 
 function canonicalPosition(value: unknown): HoidConversationReadingContextDisplayPosition | null {
-  const statusDescriptor = value !== null && typeof value === "object"
-    ? Object.getOwnPropertyDescriptor(value, "status")
-    : undefined;
-  if (!statusDescriptor ||
-    !Object.prototype.hasOwnProperty.call(statusDescriptor, "value")) return null;
-  const status = statusDescriptor.value;
-  const record = exactRecord(value, POSITION_KEYS, status === "in-progress"
-    ? ["bookId", "title", "status", "currentUnit", "completedThroughOrdinal",
-        "completedThroughChapter", "nextLockedUnitOrdinal", "manifestCoverage"]
-    : ["bookId", "title", "status", "completedThrough"]);
-  if (!record ||
-    typeof record.bookId !== "string" ||
-    !isKnownHoidSource(record.bookId) ||
-    typeof record.title !== "string" ||
-    record.title !== WORK_TITLES.get(record.bookId) ||
-    record.title.length > 256) return null;
+  try {
+    const statusDescriptor = value !== null && typeof value === "object"
+      ? Object.getOwnPropertyDescriptor(value, "status")
+      : undefined;
+    if (!statusDescriptor ||
+      !Object.prototype.hasOwnProperty.call(statusDescriptor, "value")) return null;
+    const status = statusDescriptor.value;
+    const inProgressKeys = [
+      "bookId",
+      "title",
+      "status",
+      "order",
+      "currentUnit",
+      "completedThroughOrdinal",
+      "completedThroughChapter",
+      "nextLockedUnitOrdinal",
+      "manifestCoverage",
+    ] as const;
+    const completedKeys = ["bookId", "title", "status", "order", "completedThrough"] as const;
+    const record = status === "in-progress"
+      ? exactRecord(value, inProgressKeys,
+          ["bookId", "title", "status", "currentUnit", "completedThroughOrdinal",
+            "completedThroughChapter", "nextLockedUnitOrdinal", "manifestCoverage"])
+      : status === "completed"
+        ? exactRecord(value, completedKeys, ["bookId", "title", "status", "completedThrough"])
+        : null;
+    if (!record ||
+      typeof record.bookId !== "string" ||
+      !isKnownHoidSource(record.bookId) ||
+      typeof record.title !== "string" ||
+      record.title !== WORK_TITLES.get(record.bookId) ||
+      record.title.length > 256) return null;
 
-  if (record.order !== undefined && !nonNegativeInteger(record.order)) return null;
+    if (record.order !== undefined && !nonNegativeInteger(record.order)) return null;
 
-  if (status === "completed") {
-    if (record.completedThrough !== "entire-work") return null;
+    if (status === "completed") {
+      if (record.completedThrough !== "entire-work") return null;
+      return Object.freeze({
+        bookId: record.bookId,
+        title: record.title,
+        status: "completed" as const,
+        completedThrough: "entire-work" as const,
+      });
+    }
+
+    const current = exactRecord(record.currentUnit, CURRENT_UNIT_KEYS);
+    if (!current ||
+      typeof current.unitId !== "string" ||
+      current.unitId.length === 0 ||
+      current.unitId.length > 256 ||
+      !positiveInteger(current.ordinal) ||
+      !positiveInteger(current.chapterNumber) ||
+      typeof current.chapterLabelAmbiguous !== "boolean" ||
+      (record.completedThroughOrdinal !== null &&
+        (!nonNegativeInteger(record.completedThroughOrdinal) ||
+          record.completedThroughOrdinal >= current.ordinal)) ||
+      (record.completedThroughChapter !== null &&
+        !nonNegativeInteger(record.completedThroughChapter)) ||
+      record.nextLockedUnitOrdinal !== current.ordinal ||
+      (record.manifestCoverage !== "verified-numeric-chapters" &&
+        record.manifestCoverage !== "partial-before-ambiguous-chapter")) return null;
+
+    const exactCursor = createHoidUnitProgressCursor(record.bookId, {
+      chapterNumber: current.chapterNumber,
+      unitId: current.unitId,
+    });
+    if (exactCursor.status !== "ready" ||
+      exactCursor.cursor.reference.ordinal !== current.ordinal ||
+      exactCursor.cursor.reference.labelAmbiguous !== current.chapterLabelAmbiguous ||
+      exactCursor.boundary.completedThroughOrdinal !== record.completedThroughOrdinal ||
+      (exactCursor.boundary.legacyReadingPosition?.chapter ?? null) !== record.completedThroughChapter ||
+      exactCursor.boundary.currentOrdinal !== record.nextLockedUnitOrdinal ||
+      exactCursor.boundary.currentChapterNumber !== current.chapterNumber) return null;
+
+    const manifest = getHoidReadingManifest(record.bookId);
+    if (manifest.status !== "ready" || manifest.manifest.coverage !== record.manifestCoverage) return null;
+
     return Object.freeze({
       bookId: record.bookId,
       title: record.title,
-      status: "completed" as const,
-      completedThrough: "entire-work" as const,
+      status: "in-progress" as const,
+      currentUnit: Object.freeze({
+        chapterNumber: current.chapterNumber,
+        ordinal: current.ordinal,
+        labelAmbiguous: current.chapterLabelAmbiguous,
+      }),
+      completedThroughOrdinal: record.completedThroughOrdinal as number | null,
+      completedThroughChapter: record.completedThroughChapter as number | null,
+      nextLockedUnitOrdinal: record.nextLockedUnitOrdinal as number,
+      manifestCoverage: record.manifestCoverage as "verified-numeric-chapters" | "partial-before-ambiguous-chapter",
     });
+  } catch {
+    return null;
   }
-
-  if (status !== "in-progress") return null;
-  const current = exactRecord(record.currentUnit, CURRENT_UNIT_KEYS);
-  if (!current ||
-    typeof current.unitId !== "string" ||
-    current.unitId.length === 0 ||
-    current.unitId.length > 256 ||
-    !positiveInteger(current.ordinal) ||
-    !positiveInteger(current.chapterNumber) ||
-    typeof current.chapterLabelAmbiguous !== "boolean" ||
-    (record.completedThroughOrdinal !== null &&
-      (!nonNegativeInteger(record.completedThroughOrdinal) ||
-        record.completedThroughOrdinal >= current.ordinal)) ||
-    (record.completedThroughChapter !== null &&
-      !nonNegativeInteger(record.completedThroughChapter)) ||
-    record.nextLockedUnitOrdinal !== current.ordinal ||
-    (record.manifestCoverage !== "verified-numeric-chapters" &&
-      record.manifestCoverage !== "partial-before-ambiguous-chapter")) return null;
-
-  const exactCursor = createHoidUnitProgressCursor(record.bookId, {
-    chapterNumber: current.chapterNumber,
-    unitId: current.unitId,
-  });
-  if (exactCursor.status !== "ready" ||
-    exactCursor.cursor.reference.ordinal !== current.ordinal ||
-    exactCursor.cursor.reference.labelAmbiguous !== current.chapterLabelAmbiguous ||
-    exactCursor.boundary.completedThroughOrdinal !== record.completedThroughOrdinal ||
-    (exactCursor.boundary.legacyReadingPosition?.chapter ?? null) !== record.completedThroughChapter ||
-    exactCursor.boundary.currentOrdinal !== record.nextLockedUnitOrdinal ||
-    exactCursor.boundary.currentChapterNumber !== current.chapterNumber) return null;
-
-  const manifest = getHoidReadingManifest(record.bookId);
-  if (manifest.status !== "ready" || manifest.manifest.coverage !== record.manifestCoverage) return null;
-
-  return Object.freeze({
-    bookId: record.bookId,
-    title: record.title,
-    status: "in-progress" as const,
-    currentUnit: Object.freeze({
-      chapterNumber: current.chapterNumber,
-      ordinal: current.ordinal,
-      labelAmbiguous: current.chapterLabelAmbiguous,
-    }),
-    completedThroughOrdinal: record.completedThroughOrdinal as number | null,
-    completedThroughChapter: record.completedThroughChapter as number | null,
-    nextLockedUnitOrdinal: record.nextLockedUnitOrdinal as number,
-    manifestCoverage: record.manifestCoverage,
-  });
 }
 
 /**

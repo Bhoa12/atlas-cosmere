@@ -23,6 +23,7 @@ import {
 import type { HoidEvidenceAnswer } from "./evidenceRuntime";
 import type { HoidAnswerBookScope } from "./answerScope";
 import type { HoidEvidenceCitation } from "./evidenceScope";
+import type { HoidInvestigationDomain, HoidInvestigationTopic } from "./investigationDomainTopics";
 import {
   buildHoidInvestigationRecommendationRationales,
   isHoidInvestigationRecommendationRationale,
@@ -84,7 +85,14 @@ function sourceMetadata() {
   };
 }
 
-function scenario(topic = "relationship", revision = 7, abstain = false) {
+function scenario(
+  topic: HoidInvestigationTopic = "relationship",
+  revision = 7,
+  abstain = false,
+  targetDomain: HoidInvestigationDomain = "character-evolution",
+  priorDomain: HoidInvestigationDomain = targetDomain,
+  priorTopic: HoidInvestigationTopic = "knowledge",
+) {
   const projection = progress(revision);
   const progressFingerprint = fingerprintHoidCursorProgressProjection(projection);
   const sources = sourceMetadata();
@@ -93,8 +101,8 @@ function scenario(topic = "relationship", revision = 7, abstain = false) {
 
   const recorded = session.recordCompleted(ticket, {
     subjectLabel: SUBJECT,
-    domain: "character-evolution",
-    topic: "knowledge",
+    domain: priorDomain,
+    topic: priorTopic,
     progressRevision: revision,
     progressFingerprint,
     bookScope: SCOPE,
@@ -114,7 +122,7 @@ function scenario(topic = "relationship", revision = 7, abstain = false) {
   const plan = planHoidInvestigationGapPriorities({
     subjectLabel: SUBJECT,
     coverage,
-    interests: [{ domain: "character-evolution", topic, weight: 5 }],
+    interests: [{ domain: targetDomain, topic, weight: 5 }],
   });
   if (plan.status !== "ready") throw new Error("Synthetic priority plan unavailable");
 
@@ -122,7 +130,7 @@ function scenario(topic = "relationship", revision = 7, abstain = false) {
   const assignment = createHoidInvestigationRecommendationAssignment({
     schemaVersion: 1,
     subjectFingerprint,
-    domain: "character-evolution",
+    domain: targetDomain,
     topic,
     claimId: "claim-alpha",
   }, REVIEWER);
@@ -211,26 +219,26 @@ describe("Hoid investigation recommendation rationales", () => {
   });
 
   it("marks a recommendation in an untouched domain as unexplored, without inventing prior exploration", () => {
-    const input = scenario("relationship");
-    const coverage = planHoidInvestigationCoverage({
-      subjectLabel: SUBJECT,
-      history: [],
-      progressRevision: input.coverage.progressRevision,
-      progressFingerprint: "a".repeat(64),
-      bookScope: SCOPE,
-    });
-    expect(coverage.status).toBe("ready");
-    if (coverage.status !== "ready") return;
-    const unexploredPlan = planHoidInvestigationGapPriorities({
-      subjectLabel: SUBJECT,
-      coverage,
-      interests: [{ domain: "magic-system", topic: "cost", weight: 4 }],
-    });
-    expect(unexploredPlan.status).toBe("ready");
-    if (unexploredPlan.status !== "ready") return;
-    expect(unexploredPlan.items[0]).toMatchObject({
-      domainStatus: "unexplored",
-      reasonCodes: ["explicit-interest", "domain-unexplored"],
+    const input = scenario("cost", 7, false, "magic-system");
+    const result = buildHoidInvestigationRecommendationRationales(input);
+    expect(result.status).toBe("ready");
+    if (result.status !== "ready") return;
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      domain: "magic-system",
+      topic: "cost",
+      selection: {
+        interestWeight: 5,
+        score: 520,
+        reasonCodes: ["explicit-interest", "domain-unexplored"],
+      },
+      priorExploration: {
+        status: "unexplored",
+        recordedTopics: [],
+        recordedCount: 0,
+        remainingCount: 7,
+        topicCount: 7,
+      },
     });
   });
 

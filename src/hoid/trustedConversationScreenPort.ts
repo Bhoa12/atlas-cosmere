@@ -385,18 +385,17 @@ export function createHoidTrustedConversationScreenPort(
     },
     getReadingContextSnapshot(bookScope: HoidAnswerBookScope): HoidConversationReadingContextDisplayV3 | null {
       if (disposed || !lastPresentedScope) return null;
-      const requestedScope = canonicalizeHoidAnswerBookScope(bookScope);
-      if (!requestedScope ||
-        requestedScope.mode !== lastPresentedScope.mode ||
-        requestedScope.bookIds.length !== lastPresentedScope.bookIds.length ||
-        requestedScope.bookIds.some((bookId, index) => bookId !== lastPresentedScope?.bookIds[index])) return null;
-      let localContext: unknown;
       try {
-        localContext = readSessionReadingContext();
+        const requestedScope = canonicalizeHoidAnswerBookScope(bookScope);
+        if (!requestedScope ||
+          requestedScope.mode !== lastPresentedScope.mode ||
+          requestedScope.bookIds.length !== lastPresentedScope.bookIds.length ||
+          requestedScope.bookIds.some((bookId, index) => bookId !== lastPresentedScope?.bookIds[index])) return null;
+        const localContext = readSessionReadingContext();
+        return projectHoidConversationReadingContextForDisplay(localContext, lastPresentedScope);
       } catch {
         return null;
       }
-      return projectHoidConversationReadingContextForDisplay(localContext, lastPresentedScope);
     },
     resetContext(): void {
       if (disposed) return;

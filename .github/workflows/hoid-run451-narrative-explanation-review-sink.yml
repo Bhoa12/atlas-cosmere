@@ -1,0 +1,67 @@
+name: Hoid Run 451 — structured explanation review sink
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run451
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run450
+    paths:
+      - "src/hoid/narrativeExplanationReviewSink.ts"
+      - "src/hoid/narrativeExplanationReviewSink.test.ts"
+      - "src/hoid/narrativeExplanationDocument.ts"
+      - "src/hoid/narrativeExplanationDocument.test.ts"
+      - "src/hoid/trustedNarrativeGraphAnswerBridge.ts"
+      - "src/hoid/trustedExactUnitAnswerHost.ts"
+      - "src/hoid/chapterReference.ts"
+      - "docs/hoid/NARRATIVE_EXPLANATION_REVIEW_SINK.md"
+      - "docs/hoid/ARCHITECTURE.md"
+      - ".github/workflows/hoid-run451-narrative-explanation-review-sink.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run451-narrative-explanation-review-sink
+  cancel-in-progress: true
+
+jobs:
+  structured-explanation-review-sink:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Test explanation sink and exact-unit regressions
+        run: >-
+          npx vitest run
+          src/hoid/narrativeExplanationReviewSink.test.ts
+          src/hoid/narrativeExplanationDocument.test.ts
+          src/hoid/chapterReference.test.ts
+          src/hoid/trustedNarrativeGraphAnswerBridge.test.ts
+          src/hoid/trustedExactUnitAnswerHost.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/narrativeExplanationReviewSink.ts
+          src/hoid/narrativeExplanationReviewSink.test.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run450...HEAD

@@ -380,7 +380,15 @@ export function renderHoidInvestigationRecommendations(
   const assignments = canonicalAssignments(request.assignments);
   if (!assignments) return Object.freeze({ status: "unavailable", reason: "invalid-assignments" });
   const renderer = request.renderer as HoidApprovedRecommendationRenderer | null;
-  if (!renderer || typeof renderer.renderApprovedClaimById !== "function") {
+  let renderApprovedClaimById: HoidApprovedRecommendationRenderer["renderApprovedClaimById"];
+  try {
+    if (!renderer) return Object.freeze({ status: "unavailable", reason: "invalid-request" });
+    const method = renderer.renderApprovedClaimById;
+    if (typeof method !== "function") {
+      return Object.freeze({ status: "unavailable", reason: "invalid-request" });
+    }
+    renderApprovedClaimById = method.bind(renderer);
+  } catch {
     return Object.freeze({ status: "unavailable", reason: "invalid-request" });
   }
 
@@ -403,7 +411,7 @@ export function renderHoidInvestigationRecommendations(
 
     let rawAnswer: HoidEvidenceAnswer;
     try {
-      rawAnswer = renderer.renderApprovedClaimById(assignment.claimId, progress.reading);
+      rawAnswer = renderApprovedClaimById(assignment.claimId, progress.reading);
     } catch {
       return Object.freeze({ status: "unavailable", reason: "invalid-renderer-result" });
     }

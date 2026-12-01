@@ -373,6 +373,10 @@ describe("Hoid trusted conversation screen port", () => {
     })).status).toBe("ready");
     progressStore.value = snapshot(2, 2);
     await coordinator.refresh();
+    expect(port.getReadingContextSnapshot({
+      mode: "single-work",
+      bookIds: ["twok"],
+    })).toBeNull();
     const staleFollowUp = await port.send({
       question: "¿Y ella?",
       intent: "explain",

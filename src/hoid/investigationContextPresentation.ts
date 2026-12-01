@@ -77,6 +77,7 @@ type PresenterConfig = Readonly<{
 const PRESENTERS = new WeakSet<object>();
 const CONTEXT_PRESENTATIONS = new WeakSet<object>();
 const MAX_HISTORY = 64;
+const MAX_CITATIONS = 64;
 const MAX_SOURCES = 64;
 const MAX_LABEL_LENGTH = 256;
 
@@ -144,7 +145,7 @@ function canonicalHistory(value: unknown): readonly HoidInvestigationHistoryEntr
   for (const raw of entries) {
     const entry = exactRecord(raw, [
       "subjectFingerprint", "domain", "topic", "progressRevision",
-      "progressFingerprint", "scopeFingerprint", "sequence",
+      "progressFingerprint", "scopeFingerprint", "citationFingerprint", "citationCount", "sequence",
     ]);
     if (!entry ||
         typeof entry.subjectFingerprint !== "string" || !/^[a-f0-9]{64}$/u.test(entry.subjectFingerprint) ||
@@ -152,6 +153,8 @@ function canonicalHistory(value: unknown): readonly HoidInvestigationHistoryEntr
         typeof entry.progressRevision !== "number" || !Number.isSafeInteger(entry.progressRevision) || entry.progressRevision < 0 ||
         typeof entry.progressFingerprint !== "string" || !/^[a-f0-9]{64}$/u.test(entry.progressFingerprint) ||
         typeof entry.scopeFingerprint !== "string" || !/^[a-f0-9]{64}$/u.test(entry.scopeFingerprint) ||
+        typeof entry.citationFingerprint !== "string" || !/^[a-f0-9]{64}$/u.test(entry.citationFingerprint) ||
+        typeof entry.citationCount !== "number" || !Number.isSafeInteger(entry.citationCount) || entry.citationCount < 1 || entry.citationCount > MAX_CITATIONS ||
         typeof entry.sequence !== "number" || !Number.isSafeInteger(entry.sequence) || entry.sequence < 1 ||
         sequences.has(entry.sequence)) return null;
     sequences.add(entry.sequence);

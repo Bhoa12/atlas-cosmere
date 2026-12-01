@@ -55,6 +55,7 @@ export type HoidInvestigationRecommendationRationaleResult =
         | "invalid-plan"
         | "invalid-recommendations"
         | "stale-context"
+        | "subject-mismatch"
         | "recommendation-plan-mismatch";
     }>;
 
@@ -131,6 +132,11 @@ export function buildHoidInvestigationRecommendationRationales(
 
   if (
     coverage.subjectFingerprint !== plan.subjectFingerprint ||
+    recommendations.subjectFingerprint !== plan.subjectFingerprint
+  ) {
+    return Object.freeze({ status: "unavailable", reason: "subject-mismatch" });
+  }
+  if (
     coverage.progressRevision !== plan.progressRevision ||
     coverage.scopeFingerprint !== plan.scopeFingerprint ||
     recommendations.progressRevision !== plan.progressRevision ||

@@ -411,11 +411,21 @@ describe("Hoid trusted conversation screen port", () => {
     composition.dispose();
   });
 
-  it("rejects malformed scope metadata before creating provider work", async () => {
+  it("rejects malformed scope metadata and clears the previous display capability", async () => {
     const { composition } = setup();
     const port = createHoidTrustedConversationScreenPort(composition, "screen:invalid-scope");
     expect(port).not.toBeNull();
     if (!port) return;
+    expect((await port.send({
+      question: "Explica Entidad Alfa.",
+      intent: "explain",
+      depth: "brief",
+    })).status).toBe("ready");
+    expect(port.getReadingContextSnapshot({
+      mode: "single-work",
+      bookIds: ["twok"],
+    })).not.toBeNull();
+
     const result = await port.send({
       question: "Explica Entidad Alfa.",
       intent: "explain",
@@ -426,6 +436,10 @@ describe("Hoid trusted conversation screen port", () => {
       }) as never,
     });
     expect(result).toEqual({ status: "blocked", reason: "invalid-request" });
+    expect(port.getReadingContextSnapshot({
+      mode: "single-work",
+      bookIds: ["twok"],
+    })).toBeNull();
     port.dispose();
     composition.dispose();
   });

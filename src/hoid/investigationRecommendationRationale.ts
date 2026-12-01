@@ -96,13 +96,6 @@ function sameStrings(left: readonly string[], right: readonly string[]): boolean
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
-function sameTopics(
-  left: readonly HoidInvestigationTopic[],
-  right: readonly HoidInvestigationTopic[],
-): boolean {
-  return left.length === right.length && left.every((value, index) => value === right[index]);
-}
-
 /**
  * Builds deterministic, structured explanations for already-authorized
  * recommendations. It never writes prose or infers facts: the explanation

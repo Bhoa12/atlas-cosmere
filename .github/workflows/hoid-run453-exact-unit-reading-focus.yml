@@ -1,0 +1,81 @@
+name: Hoid Run 453 — exact-unit reading focus
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run453
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run452
+    paths:
+      - "src/hoid/exactUnitReadingFocus.ts"
+      - "src/hoid/exactUnitReadingFocus.test.ts"
+      - "src/hoid/unitProgressCursor.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "src/hoid/readingManifest.ts"
+      - "src/hoid/editionStructure.ts"
+      - "src/hoid/chapterReference.ts"
+      - "src/hoid/verifiedChapterLocators.ts"
+      - "src/hoid/sha256.ts"
+      - "src/hoid/readingFocus.test.ts"
+      - "src/hoid/readingFocusConversationScope.test.ts"
+      - "src/hoid/unitProgressCursor.test.ts"
+      - "src/hoid/unitProgressLedger.test.ts"
+      - "src/hoid/conversationScopeBinding.test.ts"
+      - "docs/hoid/EXACT_UNIT_READING_FOCUS.md"
+      - "docs/hoid/ARCHITECTURE.md"
+      - ".github/workflows/hoid-run453-exact-unit-reading-focus.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run453-exact-unit-reading-focus
+  cancel-in-progress: true
+
+jobs:
+  exact-unit-reading-focus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Test exact-unit reading focus and regressions
+        run: >-
+          npx vitest run
+          src/hoid/exactUnitReadingFocus.test.ts
+          src/hoid/unitProgressCursor.test.ts
+          src/hoid/unitProgressLedger.test.ts
+          src/hoid/readingFocus.test.ts
+          src/hoid/readingFocusConversationScope.test.ts
+          src/hoid/conversationScopeBinding.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/exactUnitReadingFocus.ts
+          src/hoid/exactUnitReadingFocus.test.ts
+          src/hoid/unitProgressCursor.ts
+          src/hoid/unitProgressLedger.ts
+          src/hoid/readingManifest.ts
+          src/hoid/editionStructure.ts
+          src/hoid/chapterReference.ts
+          src/hoid/sha256.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run452...HEAD

@@ -97,6 +97,7 @@ describe("Hoid investigation gap prioritization", () => {
       { domain: "character-evolution", topic: "knowledge" },
     ]);
     const result = planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
       coverage,
       interests: [
         { domain: "character-evolution", topic: "knowledge", weight: 5 },
@@ -179,6 +180,7 @@ describe("Hoid investigation gap prioritization", () => {
       { domain: "character-evolution", topic: "relationship", weight: 0 },
     ]) {
       expect(planHoidInvestigationGapPriorities({
+        subjectLabel: "Entidad sintética",
         coverage: emptyCoverage,
         interests: [interest],
       })).toEqual({ status: "unavailable", reason: "invalid-interests" });

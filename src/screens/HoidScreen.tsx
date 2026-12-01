@@ -2050,6 +2050,7 @@ export const HoidScreen: React.FC<{
           progressRevision: completedInvestigation.progressRevision,
           progressFingerprint: completedInvestigation.progressFingerprint,
           bookScope: investigationBookScope,
+          answerCitations: citas ?? [],
         });
         if (recorded) {
           setResearchIntent(Object.freeze({

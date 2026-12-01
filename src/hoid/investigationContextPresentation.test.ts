@@ -15,6 +15,7 @@ import {
   fingerprintHoidCursorProgressSnapshot,
 } from "./knowledgeGraph";
 import { createHoidInvestigationSession } from "./investigationSession";
+import { HOID_SOURCE_BIBLIOGRAPHY } from "./bibliography";
 import { createHoidApprovedClaimAttestation } from "./approvedClaimIntegrity";
 import { createHoidReadingCursor, getHoidReadingManifest } from "./readingManifest";
 import type { HoidKnowledgeEntry, HoidKnowledgeKind } from "./catalog";
@@ -46,6 +47,22 @@ function identity(snapshot: unknown) {
   const result = fingerprintHoidCursorProgressSnapshot(snapshot);
   if (result.status !== "ready") throw new Error("Progress fixture unavailable");
   return result;
+}
+function citationFor(bookId: string, chapterNumber = 1) {
+  const manifestResult = getHoidReadingManifest(bookId);
+  const work = HOID_SOURCE_BIBLIOGRAPHY.find(item => item.id === bookId);
+  if (manifestResult.status !== "ready" || !work) throw new Error("Citation fixture unavailable");
+  const unit = manifestResult.manifest.units.find(item =>
+    item.chapterNumber === chapterNumber && typeof item.locatorId === "string"
+  );
+  if (!unit?.locatorId) throw new Error("Citation locator unavailable");
+  return Object.freeze({
+    sourceBookId: bookId,
+    title: work.title,
+    chapter: chapterNumber,
+    chapterOrdinal: unit.ordinal,
+    chapterLabelAmbiguous: manifestResult.manifest.ambiguousChapterNumbers.includes(chapterNumber),
+  });
 }
 
 function knowledge(id: string, bookId: string, label: string, kind: HoidKnowledgeKind = "character") {
@@ -135,6 +152,7 @@ function historyFor(snapshot: unknown, subjects: readonly Readonly<{
       progressRevision: current.revision,
       progressFingerprint: current.sha256,
       bookScope: CROSS_SCOPE,
+      answerCitations: [citationFor(CROSS_SCOPE.bookIds[0])],
     })) throw new Error("History fixture rejected");
   }
   return session.getHistory();
@@ -318,6 +336,25 @@ describe("Hoid spoiler-safe investigation context presentation", () => {
     expect(serialized).not.toContain("synthetic.claim-ab");
   });
 
+  it("withholds context when history citation provenance is absent or malformed", () => {
+    const fixture = baseFixture();
+    const presenter = createHoidInvestigationContextPresenter({
+      knowledge: [fixture.a, fixture.b],
+      aliasEvidence: fixture.aliases,
+      getCurrentProgress: () => fixture.snapshot,
+    });
+    expect(presenter!.present({
+      graph: fixture.graph,
+      history: [{ ...fixture.history[0], citationCount: 0 }],
+      bookScope: CROSS_SCOPE,
+    })).toEqual({ status: "unavailable", reason: "invalid-history" });
+    expect(presenter!.present({
+      graph: fixture.graph,
+      history: [{ ...fixture.history[0], citationFingerprint: "invalid" }],
+      bookScope: CROSS_SCOPE,
+    })).toEqual({ status: "unavailable", reason: "invalid-history" });
+  });
+
   it("rejects malformed requests and malformed history without partial presentation", () => {
     const fixture = baseFixture();
     const presenter = createHoidInvestigationContextPresenter({
@@ -332,6 +369,11 @@ describe("Hoid spoiler-safe investigation context presentation", () => {
     expect(presenter!.present({
       graph: fixture.graph,
       history: [{ ...fixture.history[0], extra: true }],
+      bookScope: CROSS_SCOPE,
+    })).toEqual({ status: "unavailable", reason: "invalid-history" });
+    expect(presenter!.present({
+      graph: fixture.graph,
+      history: JSON.parse(JSON.stringify(fixture.history)),
       bookScope: CROSS_SCOPE,
     })).toEqual({ status: "unavailable", reason: "invalid-history" });
   });

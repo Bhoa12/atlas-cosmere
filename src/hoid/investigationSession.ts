@@ -14,6 +14,7 @@ import {
   fingerprintHoidInvestigationScope,
   fingerprintHoidInvestigationSubject,
 } from "./investigationIdentity";
+import { sha256Hex } from "./sha256";
 
 export type { HoidInvestigationDomain, HoidInvestigationTopic } from "./investigationDomainTopics";
 
@@ -33,6 +34,10 @@ export type HoidInvestigationHistoryEntry = Readonly<{
   progressRevision: number;
   progressFingerprint: string;
   scopeFingerprint: string;
+  /** Digest of canonical, edition-bound citations shown by the completed answer. */
+  citationFingerprint: string;
+  /** Number of distinct canonical citations represented by citationFingerprint. */
+  citationCount: number;
   sequence: number;
 }>;
 
@@ -55,7 +60,7 @@ export type HoidInvestigationSession = Readonly<{
   isCurrent(ticket: unknown): ticket is HoidInvestigationTurnTicket;
   /** Aborts and invalidates the active investigation without clearing completed history. */
   cancelCurrent(): boolean;
-  /** Records only a completed, progress-validated investigation. */
+  /** Records only a completed, progress-validated investigation with canonical answer citations. */
   recordCompleted(ticket: unknown, input: unknown): boolean;
   /** Checks whether one domain/topic pair has already been investigated in the exact same scope. */
   hasCompleted(input: unknown): boolean;
@@ -76,6 +81,15 @@ const MAX_SUGGESTIONS = 8;
 const MAX_CITATIONS = 64;
 export const HOID_INVESTIGATION_SESSION_LIMIT = 64;
 
+const INVESTIGATION_HISTORY_ENTRIES = new WeakSet<object>();
+
+/** Only entries emitted by the local investigation session are accepted as memory. */
+export function isHoidInvestigationHistoryEntry(
+  value: unknown,
+): value is HoidInvestigationHistoryEntry {
+  return value !== null && typeof value === "object" &&
+    INVESTIGATION_HISTORY_ENTRIES.has(value as object);
+}
 
 function exactRecord(
   value: unknown,
@@ -357,8 +371,8 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
       if (!isCurrent(ticket)) return false;
       const raw = exactRecord(
         input,
-        ["subjectLabel", "topic", "progressRevision", "progressFingerprint", "bookScope", "domain"],
-        ["subjectLabel", "topic", "progressRevision", "progressFingerprint", "bookScope"],
+        ["subjectLabel", "topic", "progressRevision", "progressFingerprint", "bookScope", "domain", "answerCitations"],
+        ["subjectLabel", "topic", "progressRevision", "progressFingerprint", "bookScope", "answerCitations"],
       );
       if (!raw) return false;
       const context = canonicalContext({
@@ -369,6 +383,16 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
         ...(raw.domain === undefined ? {} : { domain: raw.domain }),
       });
       if (!context || !canonicalTopic(raw.topic, context.domain)) return false;
+      const answerCitations = canonicalDisplayCitations(
+        raw.answerCitations,
+        context.bookScope,
+        1,
+        MAX_CITATIONS,
+      );
+      if (!answerCitations) return false;
+      const citationFingerprint = sha256Hex(JSON.stringify(
+        answerCitations.map(citationKey).sort(),
+      ));
       if (hasCompletedContext(context, raw.topic)) return true;
 
       sequence = sequence >= Number.MAX_SAFE_INTEGER ? 1 : sequence + 1;
@@ -382,8 +406,11 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
         progressRevision: context.progressRevision,
         progressFingerprint: context.progressFingerprint,
         scopeFingerprint: context.scopeFingerprint,
+        citationFingerprint,
+        citationCount: answerCitations.length,
         sequence,
       });
+      INVESTIGATION_HISTORY_ENTRIES.add(entry);
       if (entries.length >= HOID_INVESTIGATION_SESSION_LIMIT) entries.shift();
       entries.push(entry);
       return true;
@@ -465,7 +492,11 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
     },
 
     getHistory(): readonly HoidInvestigationHistoryEntry[] {
-      return Object.freeze(entries.map(entry => Object.freeze({ ...entry })));
+      return Object.freeze(entries.map(entry => {
+        const copy = Object.freeze({ ...entry });
+        INVESTIGATION_HISTORY_ENTRIES.add(copy);
+        return copy;
+      }));
     },
 
     reset(): void {

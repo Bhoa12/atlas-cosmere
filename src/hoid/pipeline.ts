@@ -1,4 +1,13 @@
-import { HoidAnswer, HoidAnswerClaim, HoidAnswerEvidence, HoidAnswerRequest, HoidProvider, HoidProviderInvocationContext } from "./types";
+import { awaitHoidOperationWithSignal } from "./abortableOperation";
+import {
+  HoidAnswer,
+  HoidAnswerCallOptions,
+  HoidAnswerClaim,
+  HoidAnswerEvidence,
+  HoidAnswerRequest,
+  HoidProvider,
+  HoidProviderInvocationContext,
+} from "./types";
 import { HoidKnowledgeCatalog, HoidKnowledgeEntry } from "./catalog";
 import { retrieveAuthorized } from "./retrieval";
 import { validatedKnowledge } from "./catalogValidation";
@@ -185,6 +194,14 @@ function blocked(reason: "reading-position" | "provider-output", text: string): 
   return { blocked: true, reason, text };
 }
 
+function cancelledAnswer(): HoidAnswer {
+  return {
+    blocked: false,
+    reason: "request-cancelled",
+    text: "Consulta cancelada. Hoid ha descartado cualquier resultado parcial o tardío.",
+  };
+}
+
 function sameAliasDecision(initial: HoidAliasDisclosureDecision, final: HoidAliasDisclosureDecision): boolean {
   return initial.status === "allowed" && final.status === "allowed" &&
     sameHoidAliasProgressWitness(initial.progressWitness, final.progressWitness);
@@ -214,7 +231,10 @@ export class HoidPipeline {
     return authorizeHoidCatalogAliasMentions(text, reading, catalog, this.aliasDisclosurePort);
   }
 
-  async answer(request: HoidAnswerRequest): Promise<HoidAnswer> {
+  async answer(request: HoidAnswerRequest, options?: HoidAnswerCallOptions): Promise<HoidAnswer> {
+    const callerSignal = options?.signal;
+    if (callerSignal?.aborted) return cancelledAnswer();
+
     const input = canonicalPipelineInput(request);
     if (!input) {
       return { blocked: true, reason: "input-invalid", text: "La solicitud contiene datos de entrada no válidos. Hoid prefiere no interpretarlos ni enviarlos a ninguna fuente externa." };
@@ -242,10 +262,22 @@ export class HoidPipeline {
       return blocked("reading-position", "Esa pregunta incluye información que todavía no has desbloqueado. Hoid prefiere guardar ese misterio hasta que llegues a la parte correspondiente.");
     }
 
-    const questionAliasDecision = await this.aliasDisclosureDecision(question, reading, catalog);
+    let questionAliasDecision: HoidAliasDisclosureDecision;
+    try {
+      questionAliasDecision = await awaitHoidOperationWithSignal(
+        () => this.aliasDisclosureDecision(question, reading, catalog),
+        callerSignal,
+      );
+    } catch {
+      return callerSignal?.aborted
+        ? cancelledAnswer()
+        : { blocked: false, reason: "provider-unavailable", text: "No se pudo verificar la divulgación de nombres. Hoid no inventará una respuesta." };
+    }
+    if (callerSignal?.aborted) return cancelledAnswer();
     if (questionAliasDecision.status !== "allowed") {
       return blocked("reading-position", "La pregunta contiene un nombre cuya divulgación no está autorizada para tu progreso actual.");
     }
+    if (callerSignal?.aborted) return cancelledAnswer();
     if (!this.provider) {
       return { blocked: false, reason: "provider-unavailable", text: "No hay una fuente de IA configurada. Atlas no enviará esta pregunta a ningún servicio externo." };
     }
@@ -268,18 +300,26 @@ export class HoidPipeline {
             Object.freeze({ signal }),
           ),
           this.providerTimeoutMs,
+          callerSignal,
         );
+        if (invocation.status === "aborted") return cancelledAnswer();
         if (invocation.status !== "completed" || !Array.isArray(invocation.value)) {
           return { blocked: false, reason: "provider-unavailable", text: "La fuente de conocimiento no está disponible a tiempo. Hoid no inventará una respuesta." };
         }
+        if (callerSignal?.aborted) return cancelledAnswer();
         const output = evidenceOutput(invocation.value, snapshot.context);
         if (!output || catalog.lockedMatches(output.text, reading).length > 0) {
           return blocked("provider-output", "No puedo verificar que esa respuesta esté respaldada únicamente por conocimiento que ya hayas desbloqueado.");
         }
-        const outputAliasDecision = await this.aliasDisclosureDecision(output.text, reading, catalog);
+        const outputAliasDecision = await awaitHoidOperationWithSignal(
+          () => this.aliasDisclosureDecision(output.text, reading, catalog),
+          callerSignal,
+        );
+        if (callerSignal?.aborted) return cancelledAnswer();
         if (!sameAliasDecision(questionAliasDecision, outputAliasDecision)) {
           return blocked("provider-output", "La respuesta contiene un nombre o una autorización de progreso que no coincide con la revisión utilizada al iniciar la consulta.");
         }
+        if (callerSignal?.aborted) return cancelledAnswer();
         const answer = redactProviderAnswer(output.text, authorizedRequest);
         if (answer.blocked) return answer;
         return Object.freeze({
@@ -297,10 +337,13 @@ export class HoidPipeline {
             : legacy.answer(snapshot.request, context);
         },
         this.providerTimeoutMs,
+        callerSignal,
       );
+      if (invocation.status === "aborted") return cancelledAnswer();
       if (invocation.status !== "completed") {
         return { blocked: false, reason: "provider-unavailable", text: "La fuente de conocimiento no está disponible a tiempo. Hoid no inventará una respuesta." };
       }
+      if (callerSignal?.aborted) return cancelledAnswer();
       const safeText = validProviderText(invocation.value);
       if (safeText === null) {
         return { blocked: false, reason: "provider-unavailable", text: "La fuente de conocimiento devolvió una respuesta inválida. Hoid no inventará una respuesta." };
@@ -310,13 +353,20 @@ export class HoidPipeline {
       if (catalog.lockedMatches(safeText, reading).length > 0) {
         return blocked("provider-output", "He empezado a revelar información que todavía no has desbloqueado. Mejor dejemos ese misterio sellado por ahora.");
       }
-      const outputAliasDecision = await this.aliasDisclosureDecision(safeText, reading, catalog);
+      const outputAliasDecision = await awaitHoidOperationWithSignal(
+        () => this.aliasDisclosureDecision(safeText, reading, catalog),
+        callerSignal,
+      );
+      if (callerSignal?.aborted) return cancelledAnswer();
       if (!sameAliasDecision(questionAliasDecision, outputAliasDecision)) {
         return blocked("provider-output", "La respuesta contiene un nombre o una autorización de progreso que no coincide con la revisión utilizada al iniciar la consulta.");
       }
+      if (callerSignal?.aborted) return cancelledAnswer();
       return providerAnswer;
     } catch {
-      return { blocked: false, reason: "provider-unavailable", text: "La fuente de conocimiento no está disponible. Hoid no inventará una respuesta." };
+      return callerSignal?.aborted
+        ? cancelledAnswer()
+        : { blocked: false, reason: "provider-unavailable", text: "La fuente de conocimiento no está disponible. Hoid no inventará una respuesta." };
     }
   }
 }

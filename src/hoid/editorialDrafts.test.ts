@@ -90,6 +90,7 @@ describe("Hoid editorial draft staging", () => {
       "75f015a49e22cb49a7546591bccc664cb04f7910123c5ffc19b3bdf445b7eaf7",
       "a9686d904b5cc7258477b6db18e7d965624dfa1d5051e2d380294909c101cbbd",
       "ac7e05bf315a566f32da1f1dff741c7bbf80fb4b45bf76f3c0ce490c3bf47ce7",
+      "28389baaa2c2464b0a2406f00d210ec42b0ae6daf50da916bd537c3941f4cbc0",
       "a44a3e6fd6533b40f0662fe18f4b305d6c1c2e39688cacaa1ecf933e59b6dfd7",
           "cd46838d190f810cebec4a90575e6c681defe13fc5d4ce723e2b27ce4fed6833",
       "e3acbd4f25e4773592c2473ae24b5eade364a276a3ec3567c50aba9ca4c3e1aa",
@@ -527,7 +528,7 @@ describe("Hoid editorial draft staging", () => {
 
   it("keeps the chapter-twelve summaries unavailable until chapter thirteen is completed", () => {
     const chapterTwelveDrafts = HOID_EDITORIAL_DRAFTS.filter(draft => draft.evidenceSource.chapter === 12);
-    expect(chapterTwelveDrafts).toHaveLength(3);
+    expect(chapterTwelveDrafts).toHaveLength(4);
     for (const draft of chapterTwelveDrafts) {
       expect(draft.evidenceUnlock).toEqual({ bookId: draft.evidenceSource.bookId, chapter: draft.evidenceSource.chapter });
       expect(draft.review.status).toBe("pending-review");

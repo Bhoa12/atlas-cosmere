@@ -26,6 +26,7 @@ const MAX_NODES = 512;
 const MAX_EDGES = 1_024;
 const MAX_ALIASES = 64;
 const MAX_SOURCES = 64;
+const MAX_CITATIONS = 64;
 const MAX_LINKS = 8;
 const PREDICATES = new Set<HoidKnowledgeGraphPredicate>([
   "related-to", "appears-in", "located-in", "member-of", "uses",
@@ -87,7 +88,7 @@ function canonicalHistory(value: unknown, revision: number, fingerprint: string,
   const result: HoidInvestigationHistoryEntry[] = [];
   const sequences = new Set<number>();
   for (const item of raw) {
-    const entry = exactRecord(item, ["subjectFingerprint", "domain", "topic", "progressRevision", "progressFingerprint", "scopeFingerprint", "sequence"]);
+    const entry = exactRecord(item, ["subjectFingerprint", "domain", "topic", "progressRevision", "progressFingerprint", "scopeFingerprint", "citationFingerprint", "citationCount", "sequence"]);
     if (
       !entry ||
       typeof entry.subjectFingerprint !== "string" || !SHA.test(entry.subjectFingerprint) ||
@@ -95,6 +96,8 @@ function canonicalHistory(value: unknown, revision: number, fingerprint: string,
       typeof entry.progressRevision !== "number" || !Number.isSafeInteger(entry.progressRevision) || entry.progressRevision < 0 ||
       typeof entry.progressFingerprint !== "string" || !SHA.test(entry.progressFingerprint) ||
       typeof entry.scopeFingerprint !== "string" || !SHA.test(entry.scopeFingerprint) ||
+      typeof entry.citationFingerprint !== "string" || !SHA.test(entry.citationFingerprint) ||
+      typeof entry.citationCount !== "number" || !Number.isSafeInteger(entry.citationCount) || entry.citationCount < 1 || entry.citationCount > MAX_CITATIONS ||
       typeof entry.sequence !== "number" || !Number.isSafeInteger(entry.sequence) || entry.sequence < 1 ||
       sequences.has(entry.sequence)
     ) return null;
@@ -107,6 +110,8 @@ function canonicalHistory(value: unknown, revision: number, fingerprint: string,
         progressRevision: entry.progressRevision,
         progressFingerprint: entry.progressFingerprint,
         scopeFingerprint: entry.scopeFingerprint,
+        citationFingerprint: entry.citationFingerprint,
+        citationCount: entry.citationCount,
         sequence: entry.sequence,
       }));
     }

@@ -177,14 +177,14 @@ export function createHoidNarrativeExplanationReviewSink(
       const verifiedPermit = canonicalPermit(permit);
       if (!verifiedPermit) {
         clearPort(state, "invalid-prepared-answer");
-        return;
+        throw new Error("Trusted presentation permit is malformed");
       }
 
       const formatted: HoidNarrativeExplanationDocumentResult =
         buildHoidNarrativeExplanationReviewDocument(answer);
       if (formatted.status !== "ready") {
         clearPort(state, "answer-unavailable");
-        return;
+        throw new Error("Exact-unit answer cannot be formatted as a verified explanation");
       }
 
       try {

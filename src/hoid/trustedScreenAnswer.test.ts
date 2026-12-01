@@ -39,6 +39,7 @@ const rootKey = Object.freeze({
 const reviewerKey: HoidReviewerTrustKey = Object.freeze({
   keyId: "reviewer-key-1",
   reviewerId: "reviewer-a",
+  independenceDomain: "editorial.trusted-screen-tests",
   algorithm: "Ed25519",
   publicKeyHex: hexFromBytes(ed25519.getPublicKey(reviewerSeed)),
   status: "active",
@@ -125,7 +126,7 @@ function fixture(initialRevision = 2) {
   });
 
   const unsignedRegistry: HoidReviewerTrustRegistryUnsigned = Object.freeze({
-    schemaVersion: 1,
+    schemaVersion: 2,
     revision: 3,
     issuedAt: "2026-11-01T00:00:00.000Z",
     expiresAt: "2026-12-01T00:00:00.000Z",

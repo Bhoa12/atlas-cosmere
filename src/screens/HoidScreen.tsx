@@ -1213,6 +1213,7 @@ export const HoidScreen: React.FC<{
       const routeExecution = resolveHoidConversationRouteExecution(routeInput);
       let respuesta: string;
       let trustedConversationTurnPresented = false;
+      let trustedConversationTurnId: string | null = null;
       let citas: readonly HoidDisplayCitation[] | undefined;
       let segmentos: readonly HoidDisplaySegment[] | undefined;
       let formato: HoidNarrativeLayout | undefined;
@@ -1859,6 +1860,7 @@ export const HoidScreen: React.FC<{
             const result = applicationResult.value;
             if (result.status === 'ready') {
               trustedConversationTurnPresented = true;
+              trustedConversationTurnId = result.turnId;
               responseScope = {
                 revision: result.progressRevision,
                 fingerprint: result.progressFingerprint,
@@ -2095,14 +2097,14 @@ export const HoidScreen: React.FC<{
       }
 
       let nextTrustedReadingContext: HoidConversationReadingContextDisplayV3 | null = null;
-      if (trustedConversationTurnPresented && answerEnvelope && turnEnvelope &&
-        trustedConversationPort && citas && citas.length > 0) {
+      if (trustedConversationTurnPresented && trustedConversationTurnId !== null &&
+        answerEnvelope && turnEnvelope && trustedConversationPort && citas && citas.length > 0) {
         const bookIds = [...new Set(citas.map(citation => citation.sourceBookId))].sort();
         if (bookIds.length > 0) {
           const bookScope = bookIds.length === 1
             ? { mode: 'single-work' as const, bookIds }
             : { mode: 'cross-work' as const, bookIds };
-          nextTrustedReadingContext = trustedConversationPort.getReadingContextSnapshot(bookScope);
+          nextTrustedReadingContext = trustedConversationPort.getReadingContextSnapshot(bookScope, trustedConversationTurnId);
         }
       }
       setTrustedReadingContext(nextTrustedReadingContext);

@@ -149,6 +149,7 @@ export class HoidExactUnitReadingFocusCoordinator {
     selectedBookId?: string,
   ): Promise<HoidExactUnitReadingFocusCoordinatorSnapshot> {
     if (this.disposed) return this.snapshot;
+    const requestId = ++this.requestId;
     if (
       selectedBookId !== undefined &&
       (typeof selectedBookId !== "string" ||
@@ -163,7 +164,6 @@ export class HoidExactUnitReadingFocusCoordinator {
       return unavailable;
     }
 
-    const requestId = ++this.requestId;
     this.publish(Object.freeze({ status: "refreshing" }));
 
     let result: Awaited<ReturnType<HoidUnitProgressCoordinator["refresh"]>>;
@@ -226,7 +226,9 @@ export class HoidExactUnitReadingFocusCoordinator {
 
     const unavailable = Object.freeze({
       status: "unavailable" as const,
-      reason: resolution.reason,
+      reason: resolution.reason === "invalid-request"
+        ? "invalid-selection" as const
+        : resolution.reason,
     });
     this.publish(unavailable);
     return unavailable;

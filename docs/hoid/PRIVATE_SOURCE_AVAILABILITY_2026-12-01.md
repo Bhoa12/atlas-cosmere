@@ -29,3 +29,14 @@ Se seleccionó una copia del EPUB omnibus de Roshar para una comprobación estru
 - El registro de conocimiento de producción y las afirmaciones aprobadas permanecen vacíos.
 
 No se copia ni se conserva en esta nota ningún texto de los EPUB, contenido XHTML, imagen, URI privada ni ruta local del archivo.
+
+## Reconsulta del inventario durante Run 460
+
+En una reconsulta posterior del inventario de la Biblioteca, filtrada por archivos EPUB y recorrida recursivamente, aparecieron seis entradas correspondientes a copias del material de Roshar; `cosmere.epub` no apareció en ese resultado.
+
+No se repitieron la validación CRC, la inspección de navegación ni la lectura del capítulo 12 en esta ejecución. Por tanto:
+
+- La observación de Run 459 sigue siendo un registro histórico puntual.
+- No se afirma que `cosmere.epub` esté disponible ahora.
+- El digest ya registrado del capítulo 12 permanece como dato de integridad previamente incorporado, no como prueba de disponibilidad actual.
+- No se añade ninguna inspección, resumen ni evidencia narrativa nueva en Run 460.

@@ -1,0 +1,86 @@
+name: Hoid Run 464 — shared session operation boundary
+
+on:
+  push:
+    branches:
+      - "feat/hoid-ia-core-run464"
+    paths:
+      - "src/hoid/sessionOperation.ts"
+      - "src/hoid/sessionOperation.test.ts"
+      - "src/hoid/conversationTurnOperation.ts"
+      - "src/hoid/conversationTurnOperation.test.ts"
+      - "src/hoid/conversationTurnSession.ts"
+      - "src/hoid/recommendationRequestSession.ts"
+      - "src/hoid/recommendationRequestSession.test.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN464_SHARED_SESSION_OPERATION_BOUNDARY.md"
+      - ".github/workflows/hoid-run464-shared-session-operation.yml"
+  pull_request:
+    branches:
+      - "feat/hoid-ia-core-run463"
+    paths:
+      - "src/hoid/sessionOperation.ts"
+      - "src/hoid/sessionOperation.test.ts"
+      - "src/hoid/conversationTurnOperation.ts"
+      - "src/hoid/conversationTurnOperation.test.ts"
+      - "src/hoid/conversationTurnSession.ts"
+      - "src/hoid/recommendationRequestSession.ts"
+      - "src/hoid/recommendationRequestSession.test.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/RUN464_SHARED_SESSION_OPERATION_BOUNDARY.md"
+      - ".github/workflows/hoid-run464-shared-session-operation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run464-shared-session-operation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shared-session-operation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Shared session cancellation regression tests
+        run: >-
+          npx vitest run
+          src/hoid/sessionOperation.test.ts
+          src/hoid/conversationTurnOperation.test.ts
+          src/hoid/conversationTurnSession.test.ts
+          src/hoid/recommendationRequestSession.test.ts
+
+      - name: Strict TypeScript check including HoidScreen
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react-native
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/screens/HoidScreen.tsx
+          src/hoid/sessionOperation.ts
+          src/hoid/sessionOperation.test.ts
+          src/hoid/conversationTurnOperation.ts
+          src/hoid/conversationTurnOperation.test.ts
+          src/hoid/conversationTurnSession.ts
+          src/hoid/recommendationRequestSession.ts
+          src/hoid/recommendationRequestSession.test.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run463...HEAD

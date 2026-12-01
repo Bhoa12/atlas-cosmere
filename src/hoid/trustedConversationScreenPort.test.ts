@@ -169,6 +169,23 @@ function snapshot(chapterNumber: number, revision: number): HoidUnitProgressSnap
   });
 }
 
+function snapshotWithBooks(): HoidUnitProgressSnapshot {
+  const twok = createHoidUnitProgressCursor("twok", { chapterNumber: 4 });
+  const warbreaker = createHoidUnitProgressCursor("warbreaker", { chapterNumber: 3 });
+  if (twok.status !== "ready" || warbreaker.status !== "ready") {
+    throw new Error("Synthetic multi-work progress cursor unavailable");
+  }
+  return Object.freeze({
+    schemaVersion: 3,
+    revision: 1,
+    positions: Object.freeze([
+      Object.freeze({ bookId: "twok", cursor: twok.cursor, order: 0 }),
+      Object.freeze({ bookId: "warbreaker", cursor: warbreaker.cursor, order: 1 }),
+    ]),
+    updatedAt: now,
+  });
+}
+
 class MemoryProgressStore implements HoidUnitProgressStore {
   value: HoidUnitProgressSnapshot = snapshot(4, 1);
   async read(): Promise<unknown> { return this.value; }
@@ -282,7 +299,8 @@ describe("Hoid trusted conversation screen port", () => {
   });
 
   it("exposes only a redacted exact-unit reading projection for the cited answer scope", async () => {
-    const { composition } = setup();
+    const { composition, progressStore } = setup();
+    progressStore.value = snapshotWithBooks();
     const port = createHoidTrustedConversationScreenPort(composition, "screen:reading-context");
     expect(port).not.toBeNull();
     if (!port) return;
@@ -324,6 +342,8 @@ describe("Hoid trusted conversation screen port", () => {
       "evidence.exact-alpha",
     ]) expect(serialized).not.toContain(forbidden);
 
+    // Warbreaker is also tracked, but it was not cited by the presented answer.
+    // The screen port cannot use a valid context to read an unrelated work.
     expect(port.getReadingContextSnapshot({
       mode: "cross-work",
       bookIds: ["twok", "warbreaker"],

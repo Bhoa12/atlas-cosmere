@@ -17,6 +17,8 @@ export type { HoidInvestigationDomain, HoidInvestigationTopic } from "./investig
 
 export type HoidInvestigationTurnTicket = Readonly<{
   epoch: number;
+  /** Session-local cancellation; never persisted or sent to a provider. */
+  signal: AbortSignal;
 }>;
 
 export type HoidInvestigationHistoryEntry = Readonly<{
@@ -45,8 +47,10 @@ export type HoidInvestigationSuggestionLike =
 export type HoidInvestigationSession = Readonly<{
   /** Starts a new request owner while retaining completed entries for this screen session. */
   begin(): HoidInvestigationTurnTicket;
-  /** Checks the exact in-memory ticket identity. */
+  /** Checks the exact in-memory ticket identity and its non-aborted lifetime. */
   isCurrent(ticket: unknown): ticket is HoidInvestigationTurnTicket;
+  /** Aborts and invalidates the active investigation without clearing completed history. */
+  cancelCurrent(): boolean;
   /** Records only a completed, progress-validated investigation. */
   recordCompleted(ticket: unknown, input: unknown): boolean;
   /** Checks whether one domain/topic pair has already been investigated in the exact same scope. */
@@ -234,12 +238,21 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
   let epoch = 0;
   let sequence = 0;
   let activeTicket: HoidInvestigationTurnTicket | null = null;
+  let activeController: AbortController | null = null;
   const entries: HoidInvestigationHistoryEntry[] = [];
+
+  const abortActive = (): void => {
+    const controller = activeController;
+    activeController = null;
+    activeTicket = null;
+    controller?.abort();
+  };
 
   const isCurrent = (ticket: unknown): ticket is HoidInvestigationTurnTicket =>
     ticket !== null &&
     typeof ticket === "object" &&
-    activeTicket === ticket;
+    activeTicket === ticket &&
+    activeTicket.signal.aborted === false;
 
   const hasCompletedContext = (
     context: CanonicalInvestigationContext,
@@ -248,12 +261,21 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
 
   return Object.freeze({
     begin(): HoidInvestigationTurnTicket {
+      abortActive();
       epoch = epoch >= Number.MAX_SAFE_INTEGER ? 0 : epoch + 1;
-      activeTicket = Object.freeze({ epoch });
+      const controller = new AbortController();
+      activeController = controller;
+      activeTicket = Object.freeze({ epoch, signal: controller.signal });
       return activeTicket;
     },
 
     isCurrent,
+
+    cancelCurrent(): boolean {
+      if (activeTicket === null) return false;
+      abortActive();
+      return true;
+    },
 
     recordCompleted(ticket: unknown, input: unknown): boolean {
       if (!isCurrent(ticket)) return false;
@@ -348,8 +370,8 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
     },
 
     reset(): void {
+      abortActive();
       epoch = epoch >= Number.MAX_SAFE_INTEGER ? 0 : epoch + 1;
-      activeTicket = null;
       sequence = 0;
       entries.length = 0;
     },

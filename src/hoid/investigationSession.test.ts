@@ -419,4 +419,64 @@ describe("Hoid session-scoped investigation history", () => {
     expect(visible.map(item => "topic" in item ? item.topic : null)).toEqual(["limitation"]);
   });
 
+
+  it("aborts the previous investigation ticket when a newer turn begins", () => {
+    const session = createHoidInvestigationSession();
+    const first = session.begin();
+    const second = session.begin();
+
+    expect(first.signal.aborted).toBe(true);
+    expect(second.signal.aborted).toBe(false);
+    expect(session.isCurrent(first)).toBe(false);
+    expect(session.isCurrent(second)).toBe(true);
+  });
+
+  it("cancels the active ticket without erasing completed investigation metadata", () => {
+    const session = createHoidInvestigationSession();
+    const ticket = session.begin();
+    expect(session.recordCompleted(ticket, context())).toBe(true);
+
+    expect(session.cancelCurrent()).toBe(true);
+
+    expect(ticket.signal.aborted).toBe(true);
+    expect(session.isCurrent(ticket)).toBe(false);
+    expect(session.cancelCurrent()).toBe(false);
+    expect(session.hasCompleted(context())).toBe(true);
+    expect(session.filterSuggestions(ticket, {
+      subjectLabel: "Personaje Alfa",
+      progressRevision: 7,
+      progressFingerprint: FINGERPRINT_A,
+      bookScope: SINGLE_SCOPE,
+      suggestions: suggestions(),
+    })).toEqual([]);
+  });
+
+  it("reset aborts the active ticket and clears its screen-local history", () => {
+    const session = createHoidInvestigationSession();
+    const ticket = session.begin();
+    expect(session.recordCompleted(ticket, context())).toBe(true);
+
+    session.reset();
+
+    expect(ticket.signal.aborted).toBe(true);
+    expect(session.isCurrent(ticket)).toBe(false);
+    expect(session.getHistory()).toEqual([]);
+    expect(session.cancelCurrent()).toBe(false);
+  });
+
+  it("rejects forged investigation tickets without evaluating accessors", () => {
+    const session = createHoidInvestigationSession();
+    const ticket = session.begin();
+    let getterCalls = 0;
+    const forged = Object.defineProperty({}, "signal", {
+      get: () => {
+        getterCalls += 1;
+        throw new Error("must not inspect a forged ticket");
+      },
+    });
+
+    expect(session.isCurrent(forged)).toBe(false);
+    expect(session.isCurrent(ticket)).toBe(true);
+    expect(getterCalls).toBe(0);
+  });
 });

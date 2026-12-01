@@ -115,6 +115,7 @@ import type { HoidConversationScopeBinding } from '../hoid/conversationScopeBind
 import { createHoidConversationTurnSession } from '../hoid/conversationTurnSession';
 import { awaitHoidConversationTurnOperation } from '../hoid/conversationTurnOperation';
 import { createHoidRecommendationRequestSession } from '../hoid/recommendationRequestSession';
+import { awaitHoidSessionOperation } from '../hoid/sessionOperation';
 import { awaitHoidOperationWithSignal } from '../hoid/abortableOperation';
 import {
   createHoidEditionBoundRecommendationPresentation,
@@ -2203,10 +2204,11 @@ export const HoidScreen: React.FC<{
     setRecommendationSelectedBookId(activeBookId ?? null);
 
     try {
-      const currentProgress = await awaitHoidOperationWithSignal(
-        () => progressRefreshRef.current(),
-        ticket.signal,
-      );
+      const currentProgress = await awaitHoidSessionOperation(
+      const currentProgress =   recommendationRequestSession,
+      const currentProgress =   ticket,
+      const currentProgress =   () => progressRefreshRef.current(),
+      const currentProgress = );
       if (!recommendationRequestSession.isCurrent(ticket)) return;
       const projection = currentProgress
         ? projectHoidCursorProgressSnapshot(currentProgress)
@@ -2232,10 +2234,11 @@ export const HoidScreen: React.FC<{
 
       // The synchronous adapter is still followed by a fresh authoritative read.
       // This closes the interval between calculation and committing React state.
-      const latestProgress = await awaitHoidOperationWithSignal(
-        () => progressRefreshRef.current(),
-        ticket.signal,
-      );
+      const latestProgress = await awaitHoidSessionOperation(
+      const latestProgress =   recommendationRequestSession,
+      const latestProgress =   ticket,
+      const latestProgress =   () => progressRefreshRef.current(),
+      const latestProgress = );
       if (!recommendationRequestSession.isCurrent(ticket)) return;
       const latestProjection = latestProgress
         ? projectHoidCursorProgressSnapshot(latestProgress)
@@ -2315,10 +2318,11 @@ export const HoidScreen: React.FC<{
         return;
       }
 
-      const currentProgress = await awaitHoidOperationWithSignal(
-        () => progressRefreshRef.current(),
-        ticket.signal,
-      );
+      const currentProgress = await awaitHoidSessionOperation(
+      const currentProgress =   recommendationRequestSession,
+      const currentProgress =   ticket,
+      const currentProgress =   () => progressRefreshRef.current(),
+      const currentProgress = );
       if (!recommendationRequestSession.isCurrent(ticket)) return;
       const projection = currentProgress ? projectHoidCursorProgressSnapshot(currentProgress) : null;
       if (!currentProgress || projection?.status !== 'ready') {
@@ -2335,19 +2339,27 @@ export const HoidScreen: React.FC<{
         return;
       }
 
-      const result = await topicInterestGateway.recommend({
-        progress: currentProgress,
-        context,
-        limit: 5,
-      }, ticket.signal);
+      const result = await awaitHoidSessionOperation(
+        recommendationRequestSession,
+        ticket,
+        () => topicInterestGateway.recommend({
+          progress: currentProgress,
+          context,
+          limit: 5,
+        }, ticket.signal),
+      );
       if (!recommendationRequestSession.isCurrent(ticket)) return;
       if (result.status === 'ready') {
-        const verified = await trustedTopicRecommendationPresenter.present({
-          items: result.items,
-          progress: currentProgress,
-          progressRevision: result.progressRevision,
-          progressFingerprint: result.progressFingerprint,
-        }, ticket.signal);
+        const verified = await awaitHoidSessionOperation(
+          recommendationRequestSession,
+          ticket,
+          () => trustedTopicRecommendationPresenter.present({
+            items: result.items,
+            progress: currentProgress,
+            progressRevision: result.progressRevision,
+            progressFingerprint: result.progressFingerprint,
+          }, ticket.signal),
+        );
         if (!recommendationRequestSession.isCurrent(ticket)) return;
         if (verified.status !== 'ready') {
           setTopicRecommendations(null);
@@ -2360,10 +2372,11 @@ export const HoidScreen: React.FC<{
           return;
         }
 
-        const latestProgress = await awaitHoidOperationWithSignal(
-          () => progressRefreshRef.current(),
-          ticket.signal,
-        );
+        const latestProgress = await awaitHoidSessionOperation(
+        const latestProgress =   recommendationRequestSession,
+        const latestProgress =   ticket,
+        const latestProgress =   () => progressRefreshRef.current(),
+        const latestProgress = );
         if (!recommendationRequestSession.isCurrent(ticket)) return;
         const latestProjection = latestProgress
           ? projectHoidCursorProgressSnapshot(latestProgress)

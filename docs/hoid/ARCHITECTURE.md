@@ -122,3 +122,12 @@ Run 453 añade `exactUnitReadingFocus.ts` para proyectar el ledger v3 en metadat
 La validación vuelve a comprobar el ledger, la obra activa, la edición, el manifiesto y la identidad del progreso. La proyección no incluye cursores, localizadores EPUB, hashes de navegación, IDs de evidencia ni texto narrativo; `authorizationEffect` permanece en `none`. El host exact-unit sigue siendo la única autoridad para claims, citas y desbloqueos.
 
 La implementación v3 no sustituye todavía el foco v2 de la pantalla actual. Es una frontera de dominio preparada para cuando el adaptador de progreso duradero de la aplicación exponga el ledger v3. Los capítulos repetidos o los volúmenes sin segmentación verificada se retienen si falta cualquier ordinal anterior. Véase [EXACT_UNIT_READING_FOCUS.md](./EXACT_UNIT_READING_FOCUS.md).
+
+
+## Coordinación del foco exact-unit — Run 454
+
+Run 454 añade `exactUnitReadingFocusCoordinator.ts`, que conecta el resolvedor puro de Run 453 con `HoidUnitProgressCoordinator`. Cada actualización vuelve a leer el ledger v3 durable; si hay varias obras activas exige selección explícita. Los eventos de progreso invalidan inmediatamente el foco visible y el consumidor debe refrescar antes de reutilizarlo.
+
+La proyección de aplicación omite fingerprints de progreso, IDs de manifiesto/edición, cursores, localizadores EPUB y evidencias. Mantiene obra, capítulo visible, ordinal exacto, ambigüedad y prefijo completado. `authorizationEffect` permanece en `none`; la composición no puede desbloquear conocimiento ni sustituir al host exact-unit.
+
+`expoUnitProgressCoordinator.ts` crea un runtime nativo único reutilizando `getExpoHoidDatabase()`. La mera construcción no lee ni migra progreso. El primer `refresh()` explícito puede ejecutar la migración atómica v2→v3 ya implementada. El runtime todavía no está conectado a la pantalla de producción. Véase [EXACT_UNIT_READING_FOCUS_RUNTIME.md](./EXACT_UNIT_READING_FOCUS_RUNTIME.md).

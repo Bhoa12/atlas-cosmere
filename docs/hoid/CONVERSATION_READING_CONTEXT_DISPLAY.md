@@ -67,5 +67,5 @@ No production trust root, private EPUB content, or narrative authorization is in
 
 The Run 456 display workflow is also configured to validate pull requests targeting
 `feat/hoid-ia-core-run457`, and its whitespace comparison now uses that same base.
-This makes the strict display/Ho​​idScreen type-check reachable from the Run 458 PR
+This makes the strict display/HoidScreen type-check reachable from the Run 458 PR
 instead of relying on the older Run 455 target filter.

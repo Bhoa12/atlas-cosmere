@@ -63,12 +63,30 @@ const TOPICS_BY_DOMAIN: Readonly<
   ] as const),
 });
 
+
+
+/** Stable domain order shared by investigation coverage and recommendation planning. */
+export const HOID_INVESTIGATION_DOMAINS: readonly HoidInvestigationDomain[] = Object.freeze([
+  "character-evolution",
+  "magic-system",
+  "entity-dossier",
+  "entity-relationship",
+  "entity-timeline",
+]);
+
 /** One canonical domain guard shared by all investigation boundaries. */
 export function isHoidInvestigationDomain(
   value: unknown,
 ): value is HoidInvestigationDomain {
   return typeof value === "string" &&
     Object.prototype.hasOwnProperty.call(TOPICS_BY_DOMAIN, value);
+}
+
+/** Returns the canonical, ordered topic set for one investigation domain. */
+export function getHoidInvestigationTopics(
+  domain: unknown,
+): readonly HoidInvestigationTopic[] {
+  return isHoidInvestigationDomain(domain) ? TOPICS_BY_DOMAIN[domain] : Object.freeze([]);
 }
 
 /** One canonical taxonomy shared by the conversation envelope and session history. */

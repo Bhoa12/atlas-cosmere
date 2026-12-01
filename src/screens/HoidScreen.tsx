@@ -1461,7 +1461,7 @@ export const HoidScreen: React.FC<{
                   signal: ticket.signal,
                   isCurrent: relationshipDispatch.isCurrent,
                 },
-  
+
               ),
             );
           } finally {
@@ -1536,7 +1536,7 @@ export const HoidScreen: React.FC<{
                   signal: ticket.signal,
                   isCurrent: timelineDispatch.isCurrent,
                 },
-  
+
               ),
             );
           } finally {
@@ -1624,7 +1624,7 @@ export const HoidScreen: React.FC<{
                   signal: ticket.signal,
                   isCurrent: evolutionDispatch.isCurrent,
                 },
-  
+
               ),
             );
           } finally {
@@ -1715,7 +1715,7 @@ export const HoidScreen: React.FC<{
                   signal: ticket.signal,
                   isCurrent: magicDispatch.isCurrent,
                 },
-  
+
               ),
             );
           } finally {
@@ -1800,7 +1800,7 @@ export const HoidScreen: React.FC<{
                   signal: ticket.signal,
                   isCurrent: dispatch.isCurrent,
                 },
-  
+
               ),
             );
           } finally {
@@ -1891,7 +1891,7 @@ export const HoidScreen: React.FC<{
                   signal: ticket.signal,
                   isCurrent: dispatch.isCurrent,
                 },
-  
+
               ),
             );
           } finally {

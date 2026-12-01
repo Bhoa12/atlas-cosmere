@@ -5,7 +5,8 @@
 Add a deterministic, provider-neutral prioritization layer above the metadata-only investigation coverage projection introduced in Run 471.
 
 The planner accepts:
-- a structurally validated HoidInvestigationCoverageResult;
+- a structurally validated HoidInvestigationCoverageResult carrying a one-way subject fingerprint;
+- the current subject label, which is fingerprinted again and must match the coverage subject exactly;
 - explicit, request-local reader interest weights for canonical domain/topic pairs;
 - a bounded result limit.
 
@@ -15,7 +16,7 @@ It emits only ranked topic gaps. It does not generate narrative, infer Cosmere f
 
 Each explicit interest receives a base score of weight multiplied by 100, where weight is an integer from 1 to 5.
 
-A domain with no recorded topics receives a deterministic 20-point exploration bonus. Partially explored domains receive no bonus. Already recorded topics are excluded. Ties are resolved by the canonical domain and topic order.
+A domain with no recorded topics receives a deterministic 20-point exploration bonus. Partially explored domains receive no bonus. Already recorded topics are excluded. A coverage projection for another subject is rejected. Ties are resolved by the canonical domain and topic order.
 
 The score is an ordering heuristic, not a probability, confidence estimate, truth score, or evidence-quality measure.
 

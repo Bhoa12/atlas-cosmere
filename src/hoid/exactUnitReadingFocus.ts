@@ -163,7 +163,8 @@ function focusForPosition(
 
   const identity = progressIdentity(snapshot);
   const manifest = manifestResult.manifest;
-  if ("completed" in position && position.completed === true) {
+  if ("completed" in position) {
+    if (position.completed !== true) return null;
     return Object.freeze({
       schemaVersion: 1,
       kind: "exact-unit-reader-focus",
@@ -409,7 +410,8 @@ export function validateHoidExactUnitReadingFocus(
   if (resolved.status !== "ready") {
     return Object.freeze({
       status: "stale",
-      reason: resolved.status === "unavailable" && resolved.reason === "selected-work-not-active"
+      reason: resolved.status === "unavailable" &&
+        (resolved.reason === "selected-work-not-active" || resolved.reason === "no-active-work")
         ? "work-no-longer-active"
         : "edition-changed",
     });

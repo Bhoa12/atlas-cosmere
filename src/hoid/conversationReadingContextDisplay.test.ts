@@ -69,6 +69,27 @@ describe("Hoid conversation reading context display projection", () => {
     expect(result?.positions.map(position => position.bookId)).toEqual(["twok", "warbreaker"]);
   });
 
+  it("projects an explicitly completed work without inventing a current chapter", () => {
+    const snapshot: HoidUnitProgressSnapshot = Object.freeze({
+      schemaVersion: 3,
+      revision: 8,
+      positions: Object.freeze([Object.freeze({ bookId: "twok", completed: true as const })]),
+      updatedAt: "2026-12-01T04:05:00.000Z",
+    });
+    const context = buildHoidUnitProgressReadingContext(snapshot);
+    if (context.status !== "ready") throw new Error("Synthetic completed context unavailable");
+    const result = projectHoidConversationReadingContextForDisplay(
+      context.context,
+      { mode: "single-work", bookIds: ["twok"] },
+    );
+    expect(result?.positions).toEqual([{
+      bookId: "twok",
+      title: "El Camino de los Reyes",
+      status: "completed",
+      completedThrough: "entire-work",
+    }]);
+  });
+
   it("withholds invalid scopes and scopes that are not fully represented in progress", () => {
     const context = contextFor(["twok"]);
     expect(projectHoidConversationReadingContextForDisplay(context, null)).toBeNull();

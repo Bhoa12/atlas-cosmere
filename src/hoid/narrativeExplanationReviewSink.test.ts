@@ -138,10 +138,10 @@ describe("Hoid narrative explanation review sink adapter", () => {
     const target = port();
     const created = createHoidNarrativeExplanationReviewSink(target);
     if (created.status !== "ready") throw new Error("Sink unavailable");
-    created.sink.presentReviewOnly(answer(), {
+    expect(() => created.sink.presentReviewOnly(answer(), {
       ...permit(),
       progressFingerprint: "not-a-digest",
-    } as HoidTrustedPresentationPermit);
+    } as HoidTrustedPresentationPermit)).toThrow("Trusted presentation permit is malformed");
 
     expect(target.present).not.toHaveBeenCalled();
     expect(target.clear).toHaveBeenCalledWith("invalid-prepared-answer");
@@ -151,10 +151,10 @@ describe("Hoid narrative explanation review sink adapter", () => {
     const target = port();
     const created = createHoidNarrativeExplanationReviewSink(target);
     if (created.status !== "ready") throw new Error("Sink unavailable");
-    created.sink.presentReviewOnly(answer(), {
+    expect(() => created.sink.presentReviewOnly(answer(), {
       ...permit(),
       hiddenEvidenceIds: ["spoiler.evidence"],
-    } as HoidTrustedPresentationPermit);
+    } as HoidTrustedPresentationPermit)).toThrow("Trusted presentation permit is malformed");
 
     expect(target.present).not.toHaveBeenCalled();
     expect(target.clear).toHaveBeenCalledWith("invalid-prepared-answer");
@@ -165,7 +165,8 @@ describe("Hoid narrative explanation review sink adapter", () => {
     const created = createHoidNarrativeExplanationReviewSink(target);
     if (created.status !== "ready") throw new Error("Sink unavailable");
     const altered = { ...answer(), text: "Invented provider prose." };
-    created.sink.presentReviewOnly(altered as HoidExactEvidenceAnswer, permit());
+    expect(() => created.sink.presentReviewOnly(altered as HoidExactEvidenceAnswer, permit()))
+      .toThrow("Exact-unit answer cannot be formatted as a verified explanation");
 
     expect(target.present).not.toHaveBeenCalled();
     expect(target.clear).toHaveBeenCalledWith("answer-unavailable");

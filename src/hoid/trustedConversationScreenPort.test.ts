@@ -169,6 +169,23 @@ function snapshot(chapterNumber: number, revision: number): HoidUnitProgressSnap
   });
 }
 
+function snapshotWithBooks(): HoidUnitProgressSnapshot {
+  const twok = createHoidUnitProgressCursor("twok", { chapterNumber: 4 });
+  const warbreaker = createHoidUnitProgressCursor("warbreaker", { chapterNumber: 3 });
+  if (twok.status !== "ready" || warbreaker.status !== "ready") {
+    throw new Error("Synthetic multi-work progress cursor unavailable");
+  }
+  return Object.freeze({
+    schemaVersion: 3,
+    revision: 1,
+    positions: Object.freeze([
+      Object.freeze({ bookId: "twok", cursor: twok.cursor, order: 0 }),
+      Object.freeze({ bookId: "warbreaker", cursor: warbreaker.cursor, order: 1 }),
+    ]),
+    updatedAt: now,
+  });
+}
+
 class MemoryProgressStore implements HoidUnitProgressStore {
   value: HoidUnitProgressSnapshot = snapshot(4, 1);
   async read(): Promise<unknown> { return this.value; }
@@ -281,6 +298,73 @@ describe("Hoid trusted conversation screen port", () => {
     composition.dispose();
   });
 
+  it("exposes only a redacted exact-unit reading projection for the cited answer scope", async () => {
+    const { composition, progressStore } = setup();
+    progressStore.value = snapshotWithBooks();
+    const port = createHoidTrustedConversationScreenPort(composition, "screen:reading-context");
+    expect(port).not.toBeNull();
+    if (!port) return;
+
+    const scope = Object.freeze({ mode: "single-work" as const, bookIds: Object.freeze(["twok"]) });
+    expect(port.getReadingContextSnapshot(scope)).toBeNull();
+    const result = await port.send({
+      question: "Explica Entidad Alfa.",
+      intent: "explain",
+      depth: "brief",
+    });
+    expect(result.status).toBe("ready");
+
+    const display = port.getReadingContextSnapshot(scope);
+    expect(display).toMatchObject({
+      kind: "hoid-conversation-reading-context-display",
+      scope,
+      positions: [{
+        bookId: "twok",
+        title: "El Camino de los Reyes",
+        status: "in-progress",
+        currentUnit: {
+          chapterNumber: 4,
+          ordinal: 4,
+          labelAmbiguous: false,
+        },
+        completedThroughOrdinal: 3,
+        nextLockedUnitOrdinal: 4,
+      }],
+      authorizationEffect: "none",
+    });
+    const serialized = JSON.stringify(display);
+    for (const forbidden of [
+      "progressFingerprint",
+      "identityFingerprint",
+      "unitId",
+      "revision",
+      "updatedAt",
+      "evidence.exact-alpha",
+    ]) expect(serialized).not.toContain(forbidden);
+
+    // Warbreaker is also tracked, but it was not cited by the presented answer.
+    // The screen port cannot use a valid context to read an unrelated work.
+    expect(port.getReadingContextSnapshot({
+      mode: "cross-work",
+      bookIds: ["twok", "warbreaker"],
+    })).toBeNull();
+    let scopeGetterEvaluated = false;
+    const hostileScope = Object.defineProperty({}, "mode", {
+      enumerable: true,
+      get() {
+        scopeGetterEvaluated = true;
+        return "single-work";
+      },
+    });
+    expect(port.getReadingContextSnapshot(hostileScope as never)).toBeNull();
+    expect(scopeGetterEvaluated).toBe(false);
+    port.resetContext();
+    expect(port.getReadingContextSnapshot(scope)).toBeNull();
+    port.dispose();
+    expect(port.getReadingContextSnapshot(scope)).toBeNull();
+    composition.dispose();
+  });
+
   it("keeps v3 follow-up context local and clears it after progress changes", async () => {
     const { composition, coordinator, progressStore } = setup();
     const port = createHoidTrustedConversationScreenPort(composition, "screen:follow-up");
@@ -319,6 +403,10 @@ describe("Hoid trusted conversation screen port", () => {
     })).status).toBe("ready");
     progressStore.value = snapshot(2, 2);
     await coordinator.refresh();
+    expect(port.getReadingContextSnapshot({
+      mode: "single-work",
+      bookIds: ["twok"],
+    })).toBeNull();
     const staleFollowUp = await port.send({
       question: "¿Y ella?",
       intent: "explain",
@@ -333,11 +421,21 @@ describe("Hoid trusted conversation screen port", () => {
     composition.dispose();
   });
 
-  it("rejects malformed scope metadata before creating provider work", async () => {
+  it("rejects malformed scope metadata and clears the previous display capability", async () => {
     const { composition } = setup();
     const port = createHoidTrustedConversationScreenPort(composition, "screen:invalid-scope");
     expect(port).not.toBeNull();
     if (!port) return;
+    expect((await port.send({
+      question: "Explica Entidad Alfa.",
+      intent: "explain",
+      depth: "brief",
+    })).status).toBe("ready");
+    expect(port.getReadingContextSnapshot({
+      mode: "single-work",
+      bookIds: ["twok"],
+    })).not.toBeNull();
+
     const result = await port.send({
       question: "Explica Entidad Alfa.",
       intent: "explain",
@@ -348,6 +446,10 @@ describe("Hoid trusted conversation screen port", () => {
       }) as never,
     });
     expect(result).toEqual({ status: "blocked", reason: "invalid-request" });
+    expect(port.getReadingContextSnapshot({
+      mode: "single-work",
+      bookIds: ["twok"],
+    })).toBeNull();
     port.dispose();
     composition.dispose();
   });

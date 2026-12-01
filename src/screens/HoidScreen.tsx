@@ -129,6 +129,7 @@ import {
 } from '../hoid/answerScopeSelection';
 import { resolveHoidReadingFocus } from '../hoid/readingFocus';
 import { resolveHoidReadingFocusConversationScope } from '../hoid/readingFocusConversationScope';
+import type { HoidConversationReadingContextDisplayV3 } from '../hoid/conversationReadingContextDisplay';
 
 import { createHoidTopicInterestContext } from '../hoid/topicInterestContext';
 import {
@@ -525,6 +526,7 @@ export const HoidScreen: React.FC<{
   const [cargando, setCargando] = useState(false);
   const [canCancelAnswer, setCanCancelAnswer] = useState(false);
   const [cargandoRecomendaciones, setCargandoRecomendaciones] = useState(false);
+  const [trustedReadingContext, setTrustedReadingContext] = useState<HoidConversationReadingContextDisplayV3 | null>(null);
   const [mensajes, setMensajes] = useState<Mensaje[]>([
     {
       id: HOID_STATIC_GREETING_ID,
@@ -883,6 +885,7 @@ export const HoidScreen: React.FC<{
     conversationContextRef.current = null;
     typedConversationContextRef.current = null;
     conversationScopeBindingRef.current = null;
+    setTrustedReadingContext(null);
     clearRecommendationPresentation();
     setRecommendationMessage('');
     setRecommendationSelectedBookId(null);
@@ -942,6 +945,7 @@ export const HoidScreen: React.FC<{
     conversationContextRef.current = null;
     typedConversationContextRef.current = null;
     conversationScopeBindingRef.current = null;
+    setTrustedReadingContext(null);
     conversationTurnSession.invalidate();
     trustedConversationApplicationAdapter.invalidate();
     activeTrustedConversationDispatchRef.current = null;
@@ -1131,6 +1135,7 @@ export const HoidScreen: React.FC<{
     const textoUsuario = input.trim();
     const nuevoMsgUsuario: Mensaje = { id: Date.now().toString(), emisor: 'usuario', texto: textoUsuario };
     setMensajes(prev => [...prev, nuevoMsgUsuario]);
+    setTrustedReadingContext(null);
     setInput('');
     setCargando(true);
     setCanCancelAnswer(true);
@@ -1147,6 +1152,7 @@ export const HoidScreen: React.FC<{
       conversationContextRef.current = null;
       typedConversationContextRef.current = null;
       conversationScopeBindingRef.current = null;
+      setTrustedReadingContext(null);
       setMensajes(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         emisor: 'hoid',
@@ -1206,6 +1212,7 @@ export const HoidScreen: React.FC<{
       };
       const routeExecution = resolveHoidConversationRouteExecution(routeInput);
       let respuesta: string;
+      let trustedConversationTurnPresented = false;
       let citas: readonly HoidDisplayCitation[] | undefined;
       let segmentos: readonly HoidDisplaySegment[] | undefined;
       let formato: HoidNarrativeLayout | undefined;
@@ -1851,6 +1858,7 @@ export const HoidScreen: React.FC<{
           if (applicationResult.status === 'completed') {
             const result = applicationResult.value;
             if (result.status === 'ready') {
+              trustedConversationTurnPresented = true;
               responseScope = {
                 revision: result.progressRevision,
                 fingerprint: result.progressFingerprint,
@@ -2086,6 +2094,18 @@ export const HoidScreen: React.FC<{
         }
       }
 
+      let nextTrustedReadingContext: HoidConversationReadingContextDisplayV3 | null = null;
+      if (trustedConversationTurnPresented && answerEnvelope && turnEnvelope &&
+        trustedConversationPort && citas && citas.length > 0) {
+        const bookIds = [...new Set(citas.map(citation => citation.sourceBookId))].sort();
+        if (bookIds.length > 0) {
+          const bookScope = bookIds.length === 1
+            ? { mode: 'single-work' as const, bookIds }
+            : { mode: 'cross-work' as const, bookIds };
+          nextTrustedReadingContext = trustedConversationPort.getReadingContextSnapshot(bookScope);
+        }
+      }
+      setTrustedReadingContext(nextTrustedReadingContext);
       setMensajes(prev => [...prev, {
         id: (Date.now() + 1).toString(),
         emisor: 'hoid',
@@ -3184,6 +3204,37 @@ export const HoidScreen: React.FC<{
           Este ámbito solo afecta a explicaciones narrativas; el progreso y las recomendaciones de catálogo mantienen sus propios contratos.
         </Text>
       </View>
+
+      {trustedReadingContext && (
+        <View style={styles.answerScopePanel}>
+          <Text style={styles.recommendationTitle}>CONTEXTO EXACT-UNIT DE LA ÚLTIMA RESPUESTA</Text>
+          {trustedReadingContext.positions.map(position => (
+            <View key={position.bookId} style={{ marginTop: 8 }}>
+              <Text style={styles.recommendationItemText}>{position.title}</Text>
+              {position.status === 'in-progress' ? (
+                <>
+                  <Text style={styles.recommendationItemMeta}>
+                    {position.currentUnit.labelAmbiguous
+                      ? `Capítulo ${position.currentUnit.chapterNumber} · entrada ${position.currentUnit.ordinal} del índice`
+                      : `Capítulo ${position.currentUnit.chapterNumber}`}
+                  </Text>
+                  <Text style={styles.recommendationNote}>
+                    {position.completedThroughOrdinal === null
+                      ? 'No hay unidades anteriores registradas como completadas.'
+                      : `Progreso confirmado hasta la unidad ordinal ${position.completedThroughOrdinal}.`}
+                    {' '}La unidad actual (ordinal {position.currentUnit.ordinal}) sigue siendo el siguiente límite de lectura.
+                  </Text>
+                </>
+              ) : (
+                <Text style={styles.recommendationNote}>La obra está marcada como completada en el progreso guardado.</Text>
+              )}
+            </View>
+          ))}
+          <Text style={styles.recommendationNote}>
+            Proyección local de metadatos de lectura. No concede permisos ni desbloquea afirmaciones narrativas.
+          </Text>
+        </View>
+      )}
 
       <View style={styles.topicInterestPanel}>
         <Text style={styles.recommendationTitle}>TEMAS QUE TE INTERESAN</Text>

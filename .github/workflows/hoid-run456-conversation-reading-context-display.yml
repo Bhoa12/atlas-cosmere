@@ -1,0 +1,69 @@
+name: Hoid Run 456 — conversation reading context display
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run456
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run455
+    paths:
+      - "src/hoid/conversationReadingContextDisplay.ts"
+      - "src/hoid/conversationReadingContextDisplay.test.ts"
+      - "src/hoid/trustedConversationScreenPort.ts"
+      - "src/hoid/trustedConversationScreenPort.test.ts"
+      - "src/hoid/trustedConversationGatewayV3.ts"
+      - "src/hoid/unitProgressReadingContext.ts"
+      - "src/screens/HoidScreen.tsx"
+      - "docs/hoid/CONVERSATION_READING_CONTEXT_DISPLAY.md"
+      - "docs/hoid/ARCHITECTURE.md"
+      - ".github/workflows/hoid-run456-conversation-reading-context-display.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run456-conversation-reading-context-display
+  cancel-in-progress: true
+
+jobs:
+  conversation-reading-context-display:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Reading context projection and trusted screen regression tests
+        run: >-
+          npx vitest run
+          src/hoid/conversationReadingContextDisplay.test.ts
+          src/hoid/trustedConversationScreenPort.test.ts
+          src/hoid/trustedConversationGatewayV3.test.ts
+
+      - name: Strict TypeScript check including the screen integration
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react-native
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/screens/HoidScreen.tsx
+          src/hoid/conversationReadingContextDisplay.ts
+          src/hoid/conversationReadingContextDisplay.test.ts
+          src/hoid/trustedConversationScreenPort.ts
+          src/hoid/trustedConversationScreenPort.test.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run455...HEAD

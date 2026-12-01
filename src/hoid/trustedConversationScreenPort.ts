@@ -9,6 +9,10 @@ import {
 } from "./answerDisplayProjection";
 import { isHoidTrustedConversationComposition } from "./trustedConversationComposition";
 import { canonicalizeHoidAnswerBookScope, type HoidAnswerBookScope } from "./answerScope";
+import {
+  projectHoidConversationReadingContextForDisplay,
+  type HoidConversationReadingContextDisplayV3,
+} from "./conversationReadingContextDisplay";
 
 type DataRecord = Record<string, unknown>;
 
@@ -54,6 +58,8 @@ export type HoidTrustedConversationScreenPort = Readonly<{
     input: HoidConversationTurnInputV3,
     options?: HoidExactRuntimeCallOptions,
   ): Promise<HoidTrustedConversationScreenResult>;
+  /** Returns only the redacted local reading projection for the cited answer scope. */
+  getReadingContextSnapshot(bookScope: HoidAnswerBookScope): HoidConversationReadingContextDisplayV3 | null;
   resetContext(): void;
   dispose(): void;
 }>;
@@ -237,6 +243,7 @@ export function createHoidTrustedConversationScreenPort(
 
   const deliveries = new Map<string, CapturedDelivery>();
   const invalidDeliveries = new Set<string>();
+  let lastPresentedScope: HoidAnswerBookScope | null = null;
   const sink = Object.freeze({
     present(turnId: string, answer: HoidExactEvidenceAnswer, permitInput: HoidTrustedPresentationPermit): void {
       if (
@@ -267,6 +274,7 @@ export function createHoidTrustedConversationScreenPort(
     },
     clear(turnId: string, _reason: HoidTrustedAnswerBlockReason): void {
       deliveries.delete(turnId);
+      lastPresentedScope = null;
     },
   });
 
@@ -280,7 +288,8 @@ export function createHoidTrustedConversationScreenPort(
   if (!created || created.status !== "created") return null;
   const sendSession = resolveMethod(created.session, "send");
   const resetSessionContext = resolveMethod(created.session, "resetContext");
-  if (!sendSession || !resetSessionContext) {
+  const readSessionReadingContext = resolveMethod(created.session, "getReadingContextSnapshot");
+  if (!sendSession || !resetSessionContext || !readSessionReadingContext) {
     try { closeSession(sessionIdInput); } catch { /* best-effort cleanup */ }
     return null;
   }
@@ -293,13 +302,14 @@ export function createHoidTrustedConversationScreenPort(
       options: HoidExactRuntimeCallOptions = {},
     ): Promise<HoidTrustedConversationScreenResult> {
       if (disposed) return Object.freeze({ status: "blocked", reason: "disposed" });
+      const currentGeneration = ++generation;
+      deliveries.clear();
+      invalidDeliveries.clear();
+      lastPresentedScope = null;
       const scopeSnapshot = snapshotBookScope(input);
       if (scopeSnapshot.status !== "valid") {
         return Object.freeze({ status: "blocked", reason: "invalid-request" });
       }
-      const currentGeneration = ++generation;
-      deliveries.clear();
-      invalidDeliveries.clear();
 
       let rawResult: unknown;
       try {
@@ -353,6 +363,14 @@ export function createHoidTrustedConversationScreenPort(
       if (!presentation || !presentationMatchesScope(presentation, scopeSnapshot.scope)) {
         return Object.freeze({ status: "blocked", reason: "invalid-answer" });
       }
+      const citedBookIds = [...new Set(presentation.citations.map(citation => citation.sourceBookId))].sort();
+      const presentedScope = citedBookIds.length === 1
+        ? canonicalizeHoidAnswerBookScope({ mode: "single-work", bookIds: citedBookIds })
+        : citedBookIds.length >= 2
+          ? canonicalizeHoidAnswerBookScope({ mode: "cross-work", bookIds: citedBookIds })
+          : null;
+      if (!presentedScope) return Object.freeze({ status: "blocked", reason: "invalid-answer" });
+      lastPresentedScope = presentedScope;
 
       return Object.freeze({
         status: "ready",
@@ -365,11 +383,26 @@ export function createHoidTrustedConversationScreenPort(
         context,
       });
     },
+    getReadingContextSnapshot(bookScope: HoidAnswerBookScope): HoidConversationReadingContextDisplayV3 | null {
+      if (disposed || !lastPresentedScope) return null;
+      try {
+        const requestedScope = canonicalizeHoidAnswerBookScope(bookScope);
+        if (!requestedScope ||
+          requestedScope.mode !== lastPresentedScope.mode ||
+          requestedScope.bookIds.length !== lastPresentedScope.bookIds.length ||
+          requestedScope.bookIds.some((bookId, index) => bookId !== lastPresentedScope?.bookIds[index])) return null;
+        const localContext = readSessionReadingContext();
+        return projectHoidConversationReadingContextForDisplay(localContext, lastPresentedScope);
+      } catch {
+        return null;
+      }
+    },
     resetContext(): void {
       if (disposed) return;
       generation += 1;
       deliveries.clear();
       invalidDeliveries.clear();
+      lastPresentedScope = null;
       try { resetSessionContext(); } catch { /* session remains fail-closed */ }
     },
     dispose(): void {
@@ -378,6 +411,7 @@ export function createHoidTrustedConversationScreenPort(
       generation += 1;
       deliveries.clear();
       invalidDeliveries.clear();
+      lastPresentedScope = null;
       try { closeSession(sessionIdInput); } catch { /* best-effort cleanup */ }
     },
   });

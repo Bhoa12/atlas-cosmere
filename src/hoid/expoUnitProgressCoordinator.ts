@@ -1,8 +1,6 @@
 import { getExpoHoidDatabase } from "./expoHoidDatabase";
-import {
-  createExpoSqliteHoidUnitProgressStore,
-  type HoidUnitProgressStore,
-} from "./unitSqliteProgressStore";
+import { createExpoSqliteHoidUnitProgressStore } from "./unitSqliteProgressStore";
+import type { HoidUnitProgressStore } from "./unitProgressLedger";
 import { HoidUnitProgressCoordinator } from "./unitProgressCoordinator";
 import {
   createHoidExactUnitReadingFocusCoordinator,

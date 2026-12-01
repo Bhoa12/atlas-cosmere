@@ -39,6 +39,21 @@ describe("screen-owned conversation turn operations", () => {
     await Promise.resolve();
   });
 
+  it("does not dispatch when the current ticket was cancelled before the operation", async () => {
+    const session = createHoidConversationTurnSession();
+    const ticket = session.begin();
+    session.cancelCurrent();
+    const operation = vi.fn(async () => "must not run");
+
+    await expect(
+      awaitHoidConversationTurnOperation(session, ticket, operation),
+    ).rejects.toBeInstanceOf(HoidOperationCancelledError);
+
+    expect(session.isCurrent(ticket)).toBe(true);
+    expect(ticket.signal.aborted).toBe(true);
+    expect(operation).not.toHaveBeenCalled();
+  });
+
   it("does not dispatch when the ticket was invalidated before the operation", async () => {
     const session = createHoidConversationTurnSession();
     const ticket = session.begin();

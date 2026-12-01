@@ -1,0 +1,87 @@
+name: Hoid Run 462 — caller cancellation for compatibility APIs
+
+on:
+  push:
+    branches:
+      - "feat/hoid-ia-core-run462"
+    paths:
+      - "src/hoid/HoidService.ts"
+      - "src/hoid/pipeline.ts"
+      - "src/hoid/types.ts"
+      - "src/hoid/abortableOperation.ts"
+      - "src/hoid/providerTimeout.ts"
+      - "src/hoid/providerCallerCancellation.test.ts"
+      - "src/hoid/providerDeadlineIntegration.test.ts"
+      - "src/hoid/providerTimeout.test.ts"
+      - "src/hoid/HoidServiceBoundary.test.ts"
+      - "src/hoid/HoidServiceCatalogBoundary.test.ts"
+      - "src/hoid/PROVIDER_BOUNDARY.md"
+      - "docs/hoid/RUN462_CALLER_CANCELLATION.md"
+      - ".github/workflows/hoid-run462-caller-cancellation.yml"
+  pull_request:
+    branches:
+      - "feat/hoid-ia-core-run461"
+    paths:
+      - "src/hoid/HoidService.ts"
+      - "src/hoid/pipeline.ts"
+      - "src/hoid/types.ts"
+      - "src/hoid/abortableOperation.ts"
+      - "src/hoid/providerTimeout.ts"
+      - "src/hoid/providerCallerCancellation.test.ts"
+      - "src/hoid/providerDeadlineIntegration.test.ts"
+      - "src/hoid/providerTimeout.test.ts"
+      - "src/hoid/HoidServiceBoundary.test.ts"
+      - "src/hoid/HoidServiceCatalogBoundary.test.ts"
+      - "src/hoid/PROVIDER_BOUNDARY.md"
+      - "docs/hoid/RUN462_CALLER_CANCELLATION.md"
+      - ".github/workflows/hoid-run462-caller-cancellation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run462-caller-cancellation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  caller-cancellation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test caller cancellation and provider deadlines
+        run: >-
+          npx vitest run
+          src/hoid/providerCallerCancellation.test.ts
+          src/hoid/providerDeadlineIntegration.test.ts
+          src/hoid/providerTimeout.test.ts
+          src/hoid/HoidServiceBoundary.test.ts
+          src/hoid/HoidServiceCatalogBoundary.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module commonjs
+          --moduleResolution node
+          --skipLibCheck
+          src/hoid/types.ts
+          src/hoid/abortableOperation.ts
+          src/hoid/providerTimeout.ts
+          src/hoid/HoidService.ts
+          src/hoid/pipeline.ts
+          src/hoid/providerCallerCancellation.test.ts
+          src/hoid/providerDeadlineIntegration.test.ts
+          src/hoid/providerTimeout.test.ts
+          src/hoid/HoidServiceBoundary.test.ts
+          src/hoid/HoidServiceCatalogBoundary.test.ts
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run461...HEAD

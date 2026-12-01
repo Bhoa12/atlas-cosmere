@@ -137,28 +137,31 @@ function scenario(
   if (!assignment) throw new Error("Synthetic assignment unavailable");
 
   const answerText = "Resumen original editorial aprobado.";
-  const answer: HoidEvidenceAnswer = Object.freeze(abstain
-    ? {
-        status: "abstain",
-        reason: "no-authorized-evidence",
-        text: "No autorizado.",
-        claimIds: Object.freeze([]),
-        evidenceIds: Object.freeze([]),
-        sources: Object.freeze([]),
-      }
-    : {
-        status: "authorized",
+  let answer: HoidEvidenceAnswer;
+  if (abstain) {
+    answer = Object.freeze({
+      status: "abstain",
+      reason: "no-authorized-evidence",
+      text: "No autorizado.",
+      claimIds: Object.freeze([]),
+      evidenceIds: Object.freeze([]),
+      sources: Object.freeze([]),
+    });
+  } else {
+    answer = Object.freeze({
+      status: "authorized",
+      text: answerText,
+      claimIds: Object.freeze(["claim-alpha"]),
+      evidenceIds: Object.freeze(["evidence-alpha"]),
+      sources: Object.freeze([sources.evidenceCitation]),
+      segments: Object.freeze([Object.freeze({
+        claimId: "claim-alpha",
         text: answerText,
-        claimIds: Object.freeze(["claim-alpha"]),
         evidenceIds: Object.freeze(["evidence-alpha"]),
-        sources: Object.freeze([sources.evidenceCitation]),
-        segments: Object.freeze([Object.freeze({
-          claimId: "claim-alpha",
-          text: answerText,
-          evidenceIds: Object.freeze(["evidence-alpha"]),
-        })]),
-        layout: "plain",
-      });
+      })]),
+      layout: "plain",
+    });
+  }
 
   const renderer: HoidApprovedRecommendationRenderer = Object.freeze({
     renderApprovedClaimById: () => answer,

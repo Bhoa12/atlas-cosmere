@@ -450,6 +450,10 @@ export const HoidScreen: React.FC<{
     }),
   );
   const [recommendationRequestSession] = useState(() => createHoidRecommendationRequestSession());
+  // Curated-path loading and reader navigation are separate single-owner sessions.
+  // They share the exact-ticket cancellation boundary without sharing capabilities.
+  const [curatedPathRequestSession] = useState(() => createHoidRecommendationRequestSession());
+  const [readerNavigationSession] = useState(() => createHoidRecommendationRequestSession());
   const [investigationSession] = useState(() => createHoidInvestigationSession());
   const conversationGateway = hoidRuntime
     ? createHoidConversationGateway({
@@ -584,7 +588,7 @@ export const HoidScreen: React.FC<{
   }> | null>(null);
   const [readerOpening, setReaderOpening] = useState(false);
   const [readerMessage, setReaderMessage] = useState('');
-  const readerAbortControllerRef = useRef<AbortController | null>(null);
+
   const [curatedPathProjection, setCuratedPathProjection] = useState<
     HoidCuratedPathRecommendationEnvelope | HoidRecommendationAbstentionEnvelope | null
   >(null);
@@ -595,7 +599,6 @@ export const HoidScreen: React.FC<{
   );
   const [curatedPathLoading, setCuratedPathLoading] = useState(false);
   const [curatedPathMessage, setCuratedPathMessage] = useState('');
-  const curatedPathAbortControllerRef = useRef<AbortController | null>(null);
   const curatedPathRequestGenerationRef = useRef(0);
   const commitCuratedPathProjection = (
     projection: HoidCuratedPathRecommendationEnvelope | HoidRecommendationAbstentionEnvelope | null,
@@ -626,14 +629,18 @@ export const HoidScreen: React.FC<{
     port: HoidRecommendationReaderPort | null,
     workId: string | null,
   ) => {
+    // A reader capability change invalidates any open request, even when a
+    // replacement reader is immediately available for another work.
+    const hadActiveOpen = readerNavigationSession.isActive();
+    readerNavigationSession.invalidate();
+    setReaderOpening(false);
     setReaderPortState(port && workId ? Object.freeze({ port, workId }) : null);
-    if (!port) {
-      readerAbortControllerRef.current?.abort();
-      readerAbortControllerRef.current = null;
-      setReaderOpening(false);
-      setReaderMessage('');
-    }
-  }, []);
+    setReaderMessage(
+      hadActiveOpen
+        ? 'El lector local ha cambiado. Se ha cancelado la apertura anterior.'
+        : '',
+    );
+  }, [readerNavigationSession]);
   const handleEditorialSourceAccessPortChange = useCallback((
     port: HoidEditorialSourceDocumentAccessPort | null,
     workId: string | null,
@@ -850,8 +857,7 @@ export const HoidScreen: React.FC<{
 
   useEffect(() => {
     curatedPathRequestGenerationRef.current += 1;
-    curatedPathAbortControllerRef.current?.abort();
-    curatedPathAbortControllerRef.current = null;
+    curatedPathRequestSession.invalidate();
     curatedPathProjectionBindingRef.current = null;
     setCuratedPathProjection(null);
     setCuratedPathLoading(false);
@@ -879,6 +885,11 @@ export const HoidScreen: React.FC<{
     activeMagicSystemDispatchRef.current = null;
     trustedConversationPort?.resetContext();
     recommendationRequestSession.invalidate();
+    const hadActiveReaderOpen = readerNavigationSession.isActive();
+    readerNavigationSession.invalidate();
+    if (hadActiveReaderOpen) {
+      setReaderMessage('El progreso ha cambiado. Se ha cancelado la apertura anterior; vuelve a solicitarla.');
+    }
     investigationSession.reset();
     setResearchIntent(null);
     setCargandoRecomendaciones(false);
@@ -891,8 +902,6 @@ export const HoidScreen: React.FC<{
     clearRecommendationPresentation();
     setRecommendationMessage('');
     setRecommendationSelectedBookId(null);
-    readerAbortControllerRef.current?.abort();
-    readerAbortControllerRef.current = null;
     setReaderOpening(false);
     setTopicRecommendations(null);
     clearTopicRecommendationBinding();
@@ -914,14 +923,12 @@ export const HoidScreen: React.FC<{
     magicSystemApplicationAdapter.invalidate();
     activeMagicSystemDispatchRef.current = null;
     recommendationRequestSession.invalidate();
+    curatedPathRequestSession.invalidate();
+    readerNavigationSession.invalidate();
     investigationSession.reset();
     recommendationPresentationRef.current = null;
     recommendationDisplayProjectionRef.current = null;
-    readerAbortControllerRef.current?.abort();
-    readerAbortControllerRef.current = null;
     curatedPathRequestGenerationRef.current += 1;
-    curatedPathAbortControllerRef.current?.abort();
-    curatedPathAbortControllerRef.current = null;
   }, []);
 
   useEffect(() => () => {
@@ -2527,25 +2534,29 @@ export const HoidScreen: React.FC<{
       setReaderMessage('Importa y verifica el EPUB de esta obra antes de abrir el capítulo.');
       return;
     }
-    readerAbortControllerRef.current?.abort();
-    const controller = new AbortController();
-    readerAbortControllerRef.current = controller;
+    const ticket = readerNavigationSession.begin();
+    if (!ticket) return;
     setReaderOpening(true);
     setReaderMessage('Revalidando el progreso y preparando el capítulo local…');
     try {
-      const result = await openHoidRecommendationChapter(
-        {
-          reader: activeReader.port,
-          refreshCurrentProgress: () => progressRefreshRef.current(),
-        },
-        {
-          target,
-          expectedProgressRevision: progressRevision,
-          expectedProgressFingerprint: progressFingerprint,
-          selectedActiveBookId: recommendationSelectedBookId ?? undefined,
-          signal: controller.signal,
-        },
+      const result = await awaitHoidSessionOperation(
+        readerNavigationSession,
+        ticket,
+        () => openHoidRecommendationChapter(
+          {
+            reader: activeReader.port,
+            refreshCurrentProgress: () => progressRefreshRef.current(),
+          },
+          {
+            target,
+            expectedProgressRevision: progressRevision,
+            expectedProgressFingerprint: progressFingerprint,
+            selectedActiveBookId: recommendationSelectedBookId ?? undefined,
+            signal: ticket.signal,
+          },
+        ),
       );
+      if (!readerNavigationSession.isCurrent(ticket)) return;
       if (result.status === 'opened') {
         setReaderMessage(
           `Capítulo ${result.target.cursor.chapterNumber} abierto localmente. El progreso no se ha modificado.`,
@@ -2560,12 +2571,10 @@ export const HoidScreen: React.FC<{
         setReaderMessage('No se ha podido abrir el capítulo con seguridad. Comprueba la edición local y vuelve a intentarlo.');
       }
     } catch {
+      if (!readerNavigationSession.isCurrent(ticket)) return;
       setReaderMessage('La apertura local ha fallado de forma segura.');
     } finally {
-      if (readerAbortControllerRef.current === controller) {
-        readerAbortControllerRef.current = null;
-        setReaderOpening(false);
-      }
+      if (readerNavigationSession.finish(ticket)) setReaderOpening(false);
     }
   };
 
@@ -2597,8 +2606,7 @@ export const HoidScreen: React.FC<{
   };
 
   const cancelReaderOpen = () => {
-    readerAbortControllerRef.current?.abort();
-    readerAbortControllerRef.current = null;
+    if (!readerNavigationSession.cancelCurrent()) return;
     setReaderOpening(false);
     setReaderMessage('Apertura cancelada. No se ha modificado el progreso.');
   };
@@ -2626,9 +2634,8 @@ export const HoidScreen: React.FC<{
       revision: liveProgressScope.revision,
       fingerprint: liveProgressScope.fingerprint,
     });
-    curatedPathAbortControllerRef.current?.abort();
-    const controller = new AbortController();
-    curatedPathAbortControllerRef.current = controller;
+    const ticket = curatedPathRequestSession.begin();
+    if (!ticket) return;
     const generation = ++curatedPathRequestGenerationRef.current;
     curatedPathProjectionBindingRef.current = null;
     setCuratedPathLoading(true);
@@ -2638,19 +2645,24 @@ export const HoidScreen: React.FC<{
     try {
       // The branded host port loads a fresh validation context itself. The UI
       // cannot supply a catalogue, progress cursor, signatures or evidence IDs.
-      const result = await trustedCuratedPathRecommendationPort.present(controller.signal);
+      const result = await awaitHoidSessionOperation(
+        curatedPathRequestSession,
+        ticket,
+        () => trustedCuratedPathRecommendationPort.present(ticket.signal),
+      );
       if (
-        controller.signal.aborted ||
+        !curatedPathRequestSession.isCurrent(ticket) ||
         generation !== curatedPathRequestGenerationRef.current
       ) return;
 
       // Bind the display envelope to a second authoritative progress read.
-      const latestProgress = await awaitHoidOperationWithSignal(
+      const latestProgress = await awaitHoidSessionOperation(
+        curatedPathRequestSession,
+        ticket,
         () => progressRefreshRef.current(),
-        controller.signal,
       );
       if (
-        controller.signal.aborted ||
+        !curatedPathRequestSession.isCurrent(ticket) ||
         generation !== curatedPathRequestGenerationRef.current
       ) return;
       const latestProjection = latestProgress
@@ -2710,7 +2722,8 @@ export const HoidScreen: React.FC<{
       }
     } catch {
       if (
-        controller.signal.aborted ||
+        !curatedPathRequestSession.isCurrent(ticket) ||
+        ticket.signal.aborted ||
         generation !== curatedPathRequestGenerationRef.current
       ) return;
       commitCuratedPathProjection(createHoidRecommendationAbstentionEnvelope({
@@ -2722,17 +2735,18 @@ export const HoidScreen: React.FC<{
         projectHoidCuratedPathRecommendationScreenOutcome(null, readerPreferences).message,
       );
     } finally {
-      if (generation === curatedPathRequestGenerationRef.current) {
-        curatedPathAbortControllerRef.current = null;
+      if (
+        curatedPathRequestSession.finish(ticket) &&
+        generation === curatedPathRequestGenerationRef.current
+      ) {
         setCuratedPathLoading(false);
       }
     }
   };
 
   const cancelarItinerariosCurados = () => {
+    curatedPathRequestSession.cancelCurrent();
     const generation = ++curatedPathRequestGenerationRef.current;
-    curatedPathAbortControllerRef.current?.abort();
-    curatedPathAbortControllerRef.current = null;
     setCuratedPathLoading(false);
     commitCuratedPathProjection(
       liveProgressScope

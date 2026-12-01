@@ -348,6 +348,16 @@ describe("Hoid trusted conversation screen port", () => {
       mode: "cross-work",
       bookIds: ["twok", "warbreaker"],
     })).toBeNull();
+    let scopeGetterEvaluated = false;
+    const hostileScope = Object.defineProperty({}, "mode", {
+      enumerable: true,
+      get() {
+        scopeGetterEvaluated = true;
+        return "single-work";
+      },
+    });
+    expect(port.getReadingContextSnapshot(hostileScope as never)).toBeNull();
+    expect(scopeGetterEvaluated).toBe(false);
     port.resetContext();
     expect(port.getReadingContextSnapshot(scope)).toBeNull();
     port.dispose();

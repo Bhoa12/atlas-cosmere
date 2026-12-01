@@ -1,0 +1,40 @@
+# Conversation reading context display — Run 456
+
+## Purpose
+
+Run 456 exposes the trusted gateway's already-local exact-unit reading context to the React Native screen through a separate, redacted display projection.
+
+The gateway already builds `HoidUnitProgressReadingContext` after a successful trusted turn. That object is local-only and contains progress revision/fingerprint, unit IDs and exact internal reading metadata. It must not be copied wholesale into React state or provider requests.
+
+## Screen-port contract
+
+`HoidTrustedConversationScreenPort.getReadingContextSnapshot(bookScope)` returns a display projection only when:
+
+- the trusted conversation session has a current, successfully presented reading context;
+- the requested book scope is canonical and contains one to four known works;
+- every requested work is represented in the validated reading context;
+- all positions and progress counts pass structural consistency checks.
+
+The projection contains the selected works, title, reading status, visible chapter, exact ordinal, repeated-label ambiguity, completed prefix and manifest coverage. It deliberately omits progress revision/fingerprint, timestamps, unit IDs, identity fingerprints, manifest IDs, evidence IDs, local cursors, locators and source text.
+
+The projection is ordered by the canonical answer scope, not by untrusted UI input order. Missing or stale context returns `null`; the screen never guesses a chapter.
+
+## UI behaviour
+
+After a trusted answer has been presented and the screen has completed its final durable-progress comparison, `HoidScreen` requests the display projection for the works cited by that answer. It shows a local context panel with the chapter/ordinal and the completed prefix. A repeated chapter label is rendered as an index entry to avoid ambiguity.
+
+The panel is cleared when a new turn starts, the conversation scope is reset, progress changes, the trusted context is reset, or the screen port is disposed. It is not created for non-trusted routes or for an answer whose provenance envelope was rejected.
+
+## Security boundary
+
+The display projection is descriptive metadata only and carries `authorizationEffect: "none"`. It does not unlock claims, recommendations, entities or cross-work routes. The exact-unit host remains the only authority for evidence, first-safe appearance, signed editorial trust and spoiler dependencies.
+
+No reading context is included in provider requests. The provider continues to receive only its minimal authorized request and selected evidence context. UI display metadata is not serialized into conversation history or recovery checkpoints.
+
+## Validation
+
+Tests cover single-work and cross-work scope filtering, canonical ordering, missing positions, malformed counts, duplicate works, accessor-backed objects, extra fields, reset/disposal invalidation and redaction of private identifiers.
+
+## Production status
+
+This is a screen-port integration, not production activation. The existing app still passes `createBootstrap={null}` to `HoidTrustedScreenHost`, so trusted narrative generation remains disabled until native trust roots, reviewer registry, signed editorial package, anti-rollback checkpoint and provider transport are provisioned through the trusted bootstrap.

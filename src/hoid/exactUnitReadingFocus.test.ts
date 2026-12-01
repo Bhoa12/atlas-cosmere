@@ -258,7 +258,7 @@ describe("validateHoidExactUnitReadingFocus", () => {
     if (resolved.status !== "ready") return;
     expect(validateHoidExactUnitReadingFocus(resolved.focus, snapshot([], 0))).toEqual({
       status: "stale",
-      reason: "progress-changed",
+      reason: "work-no-longer-active",
     });
   });
 

@@ -49,3 +49,12 @@ el HEAD de esta rama antes de considerar la integración validada.
 - Rama: `feat/hoid-ia-core-run461`.
 - No se modifica `main`, Run 460 ni pull requests anteriores.
 - Sin auto-merge y sin fusión.
+
+
+## Ajuste de fixture detectado por la suite de integración
+
+La suite incorporó `HoidServiceBoundary.test.ts` y detectó que su prueba de
+snapshot usaba el ID sintético `book`, que no pertenece a la bibliografía y
+por tanto se descarta correctamente en la validación edition-bound. El fixture
+se cambió a `tfe` (obra catalogada) para que la prueba mida el aislamiento del
+snapshot y no el comportamiento de descarte de obras desconocidas.

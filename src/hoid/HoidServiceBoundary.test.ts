@@ -12,7 +12,7 @@ describe('HoidService provider request boundary', () => {
       }),
     };
 
-    const reading = [{ bookId: 'book', chapter: 1 }];
+    const reading = [{ bookId: 'tfe', chapter: 1 }];
     const request = { question: 'Pregunta segura', reading };
     const result = await new HoidService(provider).answer(request);
 

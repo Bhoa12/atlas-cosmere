@@ -155,7 +155,7 @@ function request(
 }
 
 describe("Hoid evidence-authorized investigation recommendations", () => {
-  it("renders only the reviewed claim assigned to the exact subject and priority gap", () => {
+  it("renders the reviewed claim using completed chapters only, excluding the currently open chapter", () => {
     const plan = createPlan();
     const source = citation();
     const { renderer, render } = makeRenderer([source]);
@@ -174,7 +174,7 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     });
     expect(result.items[0].sources).toEqual([source]);
     expect(render).toHaveBeenCalledOnce();
-    expect(render).toHaveBeenCalledWith("claim-alpha", [{ bookId: "twok", chapter: 3 }]);
+    expect(render).toHaveBeenCalledWith("claim-alpha", [{ bookId: "twok", chapter: 2 }]);
   });
 
   it("rejects serialized priority plans even when their fields are unchanged", () => {

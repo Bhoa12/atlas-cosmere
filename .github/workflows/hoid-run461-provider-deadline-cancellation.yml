@@ -1,0 +1,69 @@
+name: Hoid Run 461 — cooperative provider deadline cancellation
+
+on:
+  push:
+    branches:
+      - "feat/hoid-ia-core-run*"
+    paths:
+      - "src/hoid/HoidService.ts"
+      - "src/hoid/pipeline.ts"
+      - "src/hoid/types.ts"
+      - "src/hoid/providerTimeout.ts"
+      - "src/hoid/providerDeadlineIntegration.test.ts"
+      - "docs/hoid/RUN461_PROVIDER_DEADLINE_CANCELLATION.md"
+      - ".github/workflows/hoid-run461-provider-deadline-cancellation.yml"
+  pull_request:
+    branches:
+      - "feat/hoid-ia-core-run460"
+    paths:
+      - "src/hoid/HoidService.ts"
+      - "src/hoid/pipeline.ts"
+      - "src/hoid/types.ts"
+      - "src/hoid/providerTimeout.ts"
+      - "src/hoid/providerDeadlineIntegration.test.ts"
+      - "docs/hoid/RUN461_PROVIDER_DEADLINE_CANCELLATION.md"
+      - ".github/workflows/hoid-run461-provider-deadline-cancellation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run461-provider-deadline-cancellation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  provider-deadline-cancellation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Test provider deadlines and cooperative cancellation
+        run: >-
+          npx vitest run
+          src/hoid/providerDeadlineIntegration.test.ts
+          src/hoid/providerTimeout.test.ts
+          src/hoid/HoidServiceBoundary.test.ts
+          src/hoid/HoidServiceCatalogBoundary.test.ts
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module commonjs
+          --moduleResolution node
+          --skipLibCheck
+          src/hoid/types.ts
+          src/hoid/providerTimeout.ts
+          src/hoid/HoidService.ts
+          src/hoid/pipeline.ts
+          src/hoid/providerDeadlineIntegration.test.ts
+          src/hoid/HoidServiceBoundary.test.ts
+          src/hoid/HoidServiceCatalogBoundary.test.ts
+      - name: Diff whitespace check
+        run: git diff --check

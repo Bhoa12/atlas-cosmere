@@ -10,11 +10,9 @@ import {
   fingerprintHoidInvestigationScope,
   fingerprintHoidInvestigationSubject,
 } from "./investigationIdentity";
-import {
-  isHoidInvestigationDomain,
-  isHoidInvestigationTopic,
-  type HoidInvestigationDomain,
-  type HoidInvestigationTopic,
+import type {
+  HoidInvestigationDomain,
+  HoidInvestigationTopic,
 } from "./investigationDomainTopics";
 import {
   isHoidInvestigationPriorityPlan,
@@ -78,7 +76,6 @@ type AuthorizedClaim = Readonly<{
   sources: readonly HoidEvidenceCitation[];
 }>;
 
-const SHA256 = /^[a-f0-9]{64}$/u;
 const MAX_STARTED_BOOKS = 32;
 const MAX_ASSIGNMENTS = 512;
 const MAX_RECOMMENDATIONS = 5;
@@ -237,6 +234,19 @@ function authorizedClaim(
   reading: readonly ReadingPosition[],
   bookScope: HoidAnswerBookScope,
 ): AuthorizedClaim | null | "abstain" {
+  const statusRecord = exactRecord(value, ["status"], [
+    "reason",
+    "text",
+    "claimIds",
+    "evidenceIds",
+    "sources",
+    "segments",
+    "layout",
+    "progressBinding",
+  ]);
+  if (!statusRecord) return null;
+  if (statusRecord.status === "abstain") return "abstain";
+  if (statusRecord.status !== "authorized") return null;
   const answer = exactRecord(value, [
     "status",
     "text",
@@ -246,8 +256,6 @@ function authorizedClaim(
     "segments",
   ], ["reason", "layout", "progressBinding"]);
   if (!answer) return null;
-  if (answer.status === "abstain") return "abstain";
-  if (answer.status !== "authorized") return null;
   if (
     typeof answer.text !== "string" ||
     answer.text.length < 1 ||

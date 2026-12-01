@@ -1,6 +1,11 @@
 import { canonicalizeHoidAnswerBookScope, claimEvidenceMatchesHoidBookScope } from "./answerScope";
 import { isHoidAuthorizedKnowledgeGraphResult, type HoidKnowledgeGraphPredicate } from "./knowledgeGraph";
-import type { HoidInvestigationDomain, HoidInvestigationHistoryEntry, HoidInvestigationTopic } from "./investigationSession";
+import {
+  isHoidInvestigationHistoryEntry,
+  type HoidInvestigationDomain,
+  type HoidInvestigationHistoryEntry,
+  type HoidInvestigationTopic,
+} from "./investigationSession";
 import { fingerprintHoidInvestigationScope } from "./investigationIdentity";
 import { sha256Hex } from "./sha256";
 
@@ -88,6 +93,7 @@ function canonicalHistory(value: unknown, revision: number, fingerprint: string,
   const result: HoidInvestigationHistoryEntry[] = [];
   const sequences = new Set<number>();
   for (const item of raw) {
+    if (!isHoidInvestigationHistoryEntry(item)) return null;
     const entry = exactRecord(item, ["subjectFingerprint", "domain", "topic", "progressRevision", "progressFingerprint", "scopeFingerprint", "citationFingerprint", "citationCount", "sequence"]);
     if (
       !entry ||

@@ -17,6 +17,7 @@ on:
       - "src/hoid/investigationSession.ts"
       - "src/hoid/investigationIdentity.ts"
       - "src/hoid/evidenceRuntime.ts"
+      - "src/hoid/cursorEvidenceRuntime.ts"
       - "src/hoid/approvedClaimIntegrity.ts"
       - "docs/hoid/RUN473_EVIDENCE_AUTHORIZED_INVESTIGATION_RECOMMENDATIONS.md"
       - ".github/workflows/hoid-run473-evidence-authorized-recommendations.yml"
@@ -91,6 +92,7 @@ jobs:
           src/hoid/investigationSession.ts
           src/hoid/investigationIdentity.ts
           src/hoid/evidenceRuntime.ts
+          src/hoid/cursorEvidenceRuntime.ts
           src/hoid/approvedClaimIntegrity.ts
           src/hoid/investigationCoverage.test.ts
           src/hoid/investigationPrioritization.test.ts

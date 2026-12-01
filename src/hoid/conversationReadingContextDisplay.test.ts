@@ -44,6 +44,7 @@ describe("Hoid conversation reading context display projection", () => {
         },
         completedThroughOrdinal: 3,
         nextLockedUnitOrdinal: 4,
+        manifestCoverage: "verified-numeric-chapters",
       }],
       authorizationEffect: "none",
     });

@@ -256,7 +256,7 @@ describe("validateHoidExactUnitReadingFocus", () => {
     const resolved = resolveHoidExactUnitReadingFocus({ progress: original });
     expect(resolved.status).toBe("ready");
     if (resolved.status !== "ready") return;
-    expect(validateHoidExactUnitReadingFocus(resolved.focus, snapshot([], 0))).toEqual({
+    expect(validateHoidExactUnitReadingFocus(resolved.focus, snapshot([cursorPosition("tfe", { chapterNumber: 3 })], 2))).toEqual({
       status: "stale",
       reason: "work-no-longer-active",
     });

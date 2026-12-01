@@ -114,6 +114,7 @@ describe("Hoid investigation gap prioritization", () => {
       { domain: "character-evolution", topic: "knowledge" },
     ]);
     const result = planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
       coverage,
       interests: [{ domain: "character-evolution", topic: "relationship", weight: 2 }],
     });

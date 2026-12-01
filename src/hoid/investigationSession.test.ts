@@ -215,6 +215,26 @@ describe("Hoid session-scoped investigation history", () => {
     expect(history[0].subjectFingerprint).toMatch(/^[a-f0-9]{64}$/u);
   });
 
+  it("stores only the declared metadata fields and never leaks raw book scope IDs", () => {
+    const session = createHoidInvestigationSession();
+    const ticket = session.begin();
+    expect(session.recordCompleted(ticket, context())).toBe(true);
+
+    const [entry] = session.getHistory();
+    expect(Object.keys(entry).sort()).toEqual([
+      "subjectFingerprint",
+      "domain",
+      "topic",
+      "progressRevision",
+      "progressFingerprint",
+      "scopeFingerprint",
+      "sequence",
+    ].sort());
+    expect(entry).not.toHaveProperty("bookScope");
+    expect(JSON.stringify(entry)).not.toContain("tfe");
+    expect(JSON.stringify(entry)).not.toContain("twok");
+  });
+
   it("deduplicates repeated completions without growing the history", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();

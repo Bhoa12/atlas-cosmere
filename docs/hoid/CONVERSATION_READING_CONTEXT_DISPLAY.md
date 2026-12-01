@@ -64,3 +64,8 @@ fixture migration defect, not a reason to weaken registry validation.
 
 All signing keys and editorial statements in these tests remain synthetic test data.
 No production trust root, private EPUB content, or narrative authorization is introduced.
+
+The Run 456 display workflow is also configured to validate pull requests targeting
+`feat/hoid-ia-core-run457`, and its whitespace comparison now uses that same base.
+This makes the strict display/Ho​​idScreen type-check reachable from the Run 458 PR
+instead of relying on the older Run 455 target filter.

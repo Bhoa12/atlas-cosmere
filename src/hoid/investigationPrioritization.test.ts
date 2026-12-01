@@ -73,6 +73,7 @@ const emptyCoverage = createCoverage();
 describe("Hoid investigation gap prioritization", () => {
   it("ranks only explicitly requested gaps with stable deterministic ordering", () => {
     const result = planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
       coverage: emptyCoverage,
       interests: [
         { domain: "magic-system", topic: "cost", weight: 4 },
@@ -126,19 +127,31 @@ describe("Hoid investigation gap prioritization", () => {
 
   it("returns no priorities when no explicit interests were supplied", () => {
     const result = planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
       coverage: emptyCoverage,
       interests: [],
     });
     expect(result).toMatchObject({ status: "ready", stage: "priority-only", items: [] });
   });
 
+
+  it("rejects a coverage projection produced for a different subject", () => {
+    expect(planHoidInvestigationGapPriorities({
+      subjectLabel: "Otra entidad",
+      coverage: emptyCoverage,
+      interests: [{ domain: "character-evolution", topic: "relationship", weight: 4 }],
+    })).toEqual({ status: "unavailable", reason: "subject-mismatch" });
+  });
+
   it("rejects malformed or unavailable coverage", () => {
     expect(planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
       coverage: { status: "unavailable", reason: "invalid-history" },
       interests: [],
     })).toEqual({ status: "unavailable", reason: "invalid-coverage" });
 
     expect(planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
       coverage: { ...emptyCoverage, progressRevision: -1 },
       interests: [],
     })).toEqual({ status: "unavailable", reason: "invalid-coverage" });
@@ -152,6 +165,7 @@ describe("Hoid investigation gap prioritization", () => {
         : item),
     };
     expect(planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
       coverage: forged,
       interests: [{ domain: "character-evolution", topic: "relationship", weight: 3 }],
     })).toEqual({ status: "unavailable", reason: "invalid-coverage" });
@@ -173,6 +187,7 @@ describe("Hoid investigation gap prioritization", () => {
 
   it("rejects duplicate interest signals instead of silently choosing one weight", () => {
     expect(planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
       coverage: emptyCoverage,
       interests: [
         { domain: "character-evolution", topic: "relationship", weight: 2 },
@@ -183,6 +198,7 @@ describe("Hoid investigation gap prioritization", () => {
 
   it("enforces the bounded output limit", () => {
     expect(planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
       coverage: emptyCoverage,
       interests: [],
       limit: 6,
@@ -191,6 +207,7 @@ describe("Hoid investigation gap prioritization", () => {
 
   it("returns only metadata and never projects source or narrative fields", () => {
     const result = planHoidInvestigationGapPriorities({
+      subjectLabel: "Entidad sintética",
       coverage: emptyCoverage,
       interests: [{ domain: "magic-system", topic: "cost", weight: 3 }],
     });

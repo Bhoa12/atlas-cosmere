@@ -44,7 +44,7 @@ promesa original terminara.
 
 conversationTurnOperation.test.ts cubre éxito bajo ticket vigente, cancelación
 del lector durante una promesa no cooperativa, rechazo de tickets ya
-invalidados, supersesión por un turno nuevo y observación de rechazos tardíos.
+cancelados antes del despacho, invalidados, supersesión por un turno nuevo y observación de rechazos tardíos.
 
 La validación de CI debe incluir esta suite, las pruebas de sesión/cancelación
 de proveedor y TypeScript estricto incluyendo HoidScreen.tsx.

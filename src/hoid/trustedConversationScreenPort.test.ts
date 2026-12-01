@@ -306,15 +306,17 @@ describe("Hoid trusted conversation screen port", () => {
     if (!port) return;
 
     const scope = Object.freeze({ mode: "single-work" as const, bookIds: Object.freeze(["twok"]) });
-    expect(port.getReadingContextSnapshot(scope)).toBeNull();
+    expect(port.getReadingContextSnapshot(scope, "not-presented-turn")).toBeNull();
     const result = await port.send({
       question: "Explica Entidad Alfa.",
       intent: "explain",
       depth: "brief",
     });
+    if (result.status !== "ready") throw new Error("Screen turn blocked: " + JSON.stringify(result));
     expect(result.status).toBe("ready");
+    expect(port.getReadingContextSnapshot(scope, "stale-turn-id")).toBeNull();
 
-    const display = port.getReadingContextSnapshot(scope);
+    const display = port.getReadingContextSnapshot(scope, result.turnId);
     expect(display).toMatchObject({
       kind: "hoid-conversation-reading-context-display",
       scope,
@@ -347,7 +349,7 @@ describe("Hoid trusted conversation screen port", () => {
     expect(port.getReadingContextSnapshot({
       mode: "cross-work",
       bookIds: ["twok", "warbreaker"],
-    })).toBeNull();
+    }, result.turnId)).toBeNull();
     let scopeGetterEvaluated = false;
     const hostileScope = Object.defineProperty({}, "mode", {
       enumerable: true,
@@ -356,12 +358,12 @@ describe("Hoid trusted conversation screen port", () => {
         return "single-work";
       },
     });
-    expect(port.getReadingContextSnapshot(hostileScope as never)).toBeNull();
+    expect(port.getReadingContextSnapshot(hostileScope as never, result.turnId)).toBeNull();
     expect(scopeGetterEvaluated).toBe(false);
     port.resetContext();
-    expect(port.getReadingContextSnapshot(scope)).toBeNull();
+    expect(port.getReadingContextSnapshot(scope, result.turnId)).toBeNull();
     port.dispose();
-    expect(port.getReadingContextSnapshot(scope)).toBeNull();
+    expect(port.getReadingContextSnapshot(scope, result.turnId)).toBeNull();
     composition.dispose();
   });
 
@@ -371,11 +373,12 @@ describe("Hoid trusted conversation screen port", () => {
     expect(port).not.toBeNull();
     if (!port) return;
 
-    expect((await port.send({
+    const firstTurn = await port.send({
       question: "¿Quién es Entidad Alfa?",
       intent: "explain",
       depth: "brief",
-    })).status).toBe("ready");
+    });
+    if (firstTurn.status !== "ready") throw new Error("First turn blocked: " + JSON.stringify(firstTurn));
 
     const followUp = await port.send({
       question: "¿Y qué relación tiene con ella?",
@@ -384,6 +387,9 @@ describe("Hoid trusted conversation screen port", () => {
     });
     if (followUp.status !== "ready") throw new Error("Follow-up turn blocked: " + JSON.stringify(followUp));
     expect(followUp.status).toBe("ready");
+    const followUpScope = { mode: "single-work" as const, bookIds: ["twok"] };
+    expect(port.getReadingContextSnapshot(followUpScope, firstTurn.turnId)).toBeNull();
+    expect(port.getReadingContextSnapshot(followUpScope, followUp.turnId)).not.toBeNull();
 
     port.resetContext();
     const resetFollowUp = await port.send({
@@ -396,17 +402,18 @@ describe("Hoid trusted conversation screen port", () => {
       reason: "missing-follow-up-context",
     });
 
-    expect((await port.send({
+    const currentTurn = await port.send({
       question: "¿Quién es Entidad Alfa?",
       intent: "explain",
       depth: "brief",
-    })).status).toBe("ready");
+    });
+    if (currentTurn.status !== "ready") throw new Error("Current turn blocked: " + JSON.stringify(currentTurn));
     progressStore.value = snapshot(2, 2);
     await coordinator.refresh();
     expect(port.getReadingContextSnapshot({
       mode: "single-work",
       bookIds: ["twok"],
-    })).toBeNull();
+    }, currentTurn.turnId)).toBeNull();
     const staleFollowUp = await port.send({
       question: "¿Y ella?",
       intent: "explain",
@@ -426,15 +433,14 @@ describe("Hoid trusted conversation screen port", () => {
     const port = createHoidTrustedConversationScreenPort(composition, "screen:invalid-scope");
     expect(port).not.toBeNull();
     if (!port) return;
-    expect((await port.send({
+    const firstTurn = await port.send({
       question: "Explica Entidad Alfa.",
       intent: "explain",
       depth: "brief",
-    })).status).toBe("ready");
-    expect(port.getReadingContextSnapshot({
-      mode: "single-work",
-      bookIds: ["twok"],
-    })).not.toBeNull();
+    });
+    if (firstTurn.status !== "ready") throw new Error("First turn blocked: " + JSON.stringify(firstTurn));
+    const validScope = { mode: "single-work" as const, bookIds: ["twok"] };
+    expect(port.getReadingContextSnapshot(validScope, firstTurn.turnId)).not.toBeNull();
 
     const result = await port.send({
       question: "Explica Entidad Alfa.",
@@ -446,10 +452,7 @@ describe("Hoid trusted conversation screen port", () => {
       }) as never,
     });
     expect(result).toEqual({ status: "blocked", reason: "invalid-request" });
-    expect(port.getReadingContextSnapshot({
-      mode: "single-work",
-      bookIds: ["twok"],
-    })).toBeNull();
+    expect(port.getReadingContextSnapshot(validScope, firstTurn.turnId)).toBeNull();
     port.dispose();
     composition.dispose();
   });

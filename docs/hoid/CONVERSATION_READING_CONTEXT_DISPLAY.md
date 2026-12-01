@@ -1,4 +1,4 @@
-# Conversation reading context display — Run 456
+# Conversation reading context display — Run 457
 
 ## Purpose
 
@@ -8,9 +8,10 @@ The gateway already builds `HoidUnitProgressReadingContext` after a successful t
 
 ## Screen-port contract
 
-`HoidTrustedConversationScreenPort.getReadingContextSnapshot(bookScope)` returns a display projection only when:
+`HoidTrustedConversationScreenPort.getReadingContextSnapshot(bookScope, turnId)` returns a display projection only when:
 
 - the trusted conversation session has a current, successfully presented reading context;
+- `turnId` exactly matches the turn that produced the latest trusted presentation; a stale caller from an earlier turn cannot read a later turn's context, even when both turns cite the same work;
 - the requested book scope is canonical and contains one to four known works;
 - every requested work is represented in the validated reading context;
 - all positions and progress counts pass structural consistency checks.
@@ -40,3 +41,8 @@ Tests cover single-work and cross-work scope filtering, canonical ordering, miss
 ## Production status
 
 This is a screen-port integration, not production activation. The existing app still passes `createBootstrap={null}` to `HoidTrustedScreenHost`, so trusted narrative generation remains disabled until native trust roots, reviewer registry, signed editorial package, anti-rollback checkpoint and provider transport are provisioned through the trusted bootstrap.
+
+
+## Run 457 — turn-bound context capability
+
+The screen port now requires the exact `turnId` returned by `send()` when requesting the reading-context projection. The port revokes the previous turn binding at the start of every send, on sink invalidation, reset and disposal. This closes a same-work interleaving case: a delayed UI continuation from turn A cannot read the context belonging to a later turn B merely because both answers cite the same book scope. The React Native screen carries the trusted `turnId` alongside the answer and supplies it to the projection call. The identifier is a capability check only; it is not included in the display projection or sent to the provider.

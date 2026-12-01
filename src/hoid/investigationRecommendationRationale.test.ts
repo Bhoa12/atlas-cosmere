@@ -92,6 +92,7 @@ function scenario(
   targetDomain: HoidInvestigationDomain = "character-evolution",
   priorDomain: HoidInvestigationDomain = targetDomain,
   priorTopic: HoidInvestigationTopic = "knowledge",
+  subjectLabel = SUBJECT,
 ) {
   const projection = progress(revision);
   const progressFingerprint = fingerprintHoidCursorProgressProjection(projection);
@@ -100,7 +101,7 @@ function scenario(
   const ticket = session.begin();
 
   const recorded = session.recordCompleted(ticket, {
-    subjectLabel: SUBJECT,
+    subjectLabel,
     domain: priorDomain,
     topic: priorTopic,
     progressRevision: revision,
@@ -111,7 +112,7 @@ function scenario(
   if (!recorded) throw new Error("Synthetic prior investigation rejected");
 
   const coverage = planHoidInvestigationCoverage({
-    subjectLabel: SUBJECT,
+    subjectLabel,
     history: session.getHistory(),
     progressRevision: revision,
     progressFingerprint,
@@ -120,7 +121,7 @@ function scenario(
   if (coverage.status !== "ready") throw new Error("Synthetic coverage unavailable");
 
   const plan = planHoidInvestigationGapPriorities({
-    subjectLabel: SUBJECT,
+    subjectLabel,
     coverage,
     interests: [{ domain: targetDomain, topic, weight: 5 }],
   });
@@ -168,7 +169,7 @@ function scenario(
   });
   const recommendations = renderHoidInvestigationRecommendations({
     plan,
-    subjectLabel: SUBJECT,
+    subjectLabel,
     progressProjection: projection,
     bookScope: SCOPE,
     assignments: [assignment],
@@ -261,13 +262,34 @@ describe("Hoid investigation recommendation rationales", () => {
     })).toEqual({ status: "unavailable", reason: "invalid-recommendations" });
   });
 
-  it("rejects a recommendation generated for a different priority plan", () => {
+  it("rejects a recommendation generated for a different subject even when topic and progress match", () => {
     const expected = scenario("relationship");
-    const other = scenario("capability");
+    const otherSubject = scenario(
+      "relationship",
+      7,
+      false,
+      "character-evolution",
+      "character-evolution",
+      "knowledge",
+      "Personaje Beta",
+    );
     expect(buildHoidInvestigationRecommendationRationales({
       coverage: expected.coverage,
       plan: expected.plan,
-      recommendations: other.recommendations,
+      recommendations: otherSubject.recommendations,
+    })).toEqual({
+      status: "unavailable",
+      reason: "subject-mismatch",
+    });
+  });
+
+  it("rejects a recommendation generated for a different priority topic", () => {
+    const expected = scenario("relationship");
+    const otherTopic = scenario("capability");
+    expect(buildHoidInvestigationRecommendationRationales({
+      coverage: expected.coverage,
+      plan: expected.plan,
+      recommendations: otherTopic.recommendations,
     })).toEqual({
       status: "unavailable",
       reason: "recommendation-plan-mismatch",

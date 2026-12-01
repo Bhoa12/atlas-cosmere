@@ -124,11 +124,11 @@ El ámbito se incorpora al fingerprint de la solicitud de selección para impedi
 
 ## Deadline y cancelación de adaptadores de respuesta
 
-Las rutas de compatibilidad de texto libre (\`HoidService\` y \`HoidPipeline\`) usan
+Las rutas de compatibilidad de texto libre (`HoidService` y `HoidPipeline`) usan
 el mismo límite de invocación que los adaptadores de selección estructurada.
-Cada llamada a \`HoidProvider.answer\`, \`answerWithContext\` o
-\`answerWithEvidence\` recibe un segundo/tercer argumento opcional
-\`HoidProviderInvocationContext\` con un \`AbortSignal\` exclusivo de esa
+Cada llamada a `HoidProvider.answer`, `answerWithContext` o
+`answerWithEvidence` recibe un segundo/tercer argumento opcional
+`HoidProviderInvocationContext` con un `AbortSignal` exclusivo de esa
 invocación.
 
 El runtime instala el deadline y el listener antes de despachar el adaptador.

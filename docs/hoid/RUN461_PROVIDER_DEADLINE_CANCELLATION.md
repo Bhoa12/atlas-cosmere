@@ -2,19 +2,19 @@
 
 ## Hallazgo
 
-El runtime ya disponía de \`invokeWithProviderDeadline()\`, que instala el
+El runtime ya disponía de `invokeWithProviderDeadline()`, que instala el
 deadline antes del despacho, aborta la señal del adaptador al vencer el plazo
 y descarta resultados tardíos. Sin embargo, las rutas de compatibilidad de
-\`HoidService\` y \`HoidPipeline\` seguían usando \`answerWithinTimeout()\`.
+`HoidService` y `HoidPipeline` seguían usando `answerWithinTimeout()`.
 Ese helper limitaba el tiempo de espera del llamante, pero no notificaba al
 adaptador que debía detener su operación.
 
 ## Cambios
 
-- Se añade \`HoidProviderInvocationContext\`, un contrato opcional y neutral
-  que contiene únicamente un \`AbortSignal\` por invocación.
-- \`HoidService\` pasa a usar \`invokeWithProviderDeadline()\`.
-- \`HoidPipeline\` aplica el mismo límite a las rutas de texto libre,
+- Se añade `HoidProviderInvocationContext`, un contrato opcional y neutral
+  que contiene únicamente un `AbortSignal` por invocación.
+- `HoidService` pasa a usar `invokeWithProviderDeadline()`.
+- `HoidPipeline` aplica el mismo límite a las rutas de texto libre,
   contexto enriquecido y claims con evidencia.
 - Los adaptadores antiguos con un único argumento siguen siendo compatibles;
   los adaptadores conscientes de cancelación pueden propagar la señal a su
@@ -34,8 +34,8 @@ reintentos automáticos, credenciales ni egress adicional.
 
 ## Pruebas añadidas
 
-- Timeout de \`HoidService\`: aborta la señal y descarta texto tardío.
-- Timeout de \`HoidPipeline\` legacy: mismo comportamiento.
+- Timeout de `HoidService`: aborta la señal y descarta texto tardío.
+- Timeout de `HoidPipeline` legacy: mismo comportamiento.
 - Propagación a proveedores contextuales.
 - Propagación a proveedores evidence-bound.
 - Deadline inválido: no se despacha el proveedor en ambas rutas.
@@ -45,7 +45,7 @@ el HEAD de esta rama antes de considerar la integración validada.
 
 ## Aislamiento
 
-- Base: \`feat/hoid-ia-core-run460\`.
-- Rama: \`feat/hoid-ia-core-run461\`.
-- No se modifica \`main\`, Run 460 ni pull requests anteriores.
+- Base: `feat/hoid-ia-core-run460`.
+- Rama: `feat/hoid-ia-core-run461`.
+- No se modifica `main`, Run 460 ni pull requests anteriores.
 - Sin auto-merge y sin fusión.

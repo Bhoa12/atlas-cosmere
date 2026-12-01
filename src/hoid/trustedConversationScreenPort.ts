@@ -302,14 +302,14 @@ export function createHoidTrustedConversationScreenPort(
       options: HoidExactRuntimeCallOptions = {},
     ): Promise<HoidTrustedConversationScreenResult> {
       if (disposed) return Object.freeze({ status: "blocked", reason: "disposed" });
-      const scopeSnapshot = snapshotBookScope(input);
-      if (scopeSnapshot.status !== "valid") {
-        return Object.freeze({ status: "blocked", reason: "invalid-request" });
-      }
       const currentGeneration = ++generation;
       deliveries.clear();
       invalidDeliveries.clear();
       lastPresentedScope = null;
+      const scopeSnapshot = snapshotBookScope(input);
+      if (scopeSnapshot.status !== "valid") {
+        return Object.freeze({ status: "blocked", reason: "invalid-request" });
+      }
 
       let rawResult: unknown;
       try {

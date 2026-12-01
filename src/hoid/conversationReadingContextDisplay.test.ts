@@ -102,6 +102,28 @@ describe("Hoid conversation reading context display projection", () => {
     }, { mode: "single-work", bookIds: ["twok"] })).toBeNull();
   });
 
+  it("rejects fields belonging to the other progress-position variant", () => {
+    const context = contextFor();
+    const position = context.positions[0];
+    expect(projectHoidConversationReadingContextForDisplay({
+      ...context,
+      positions: [{ ...position, completedThrough: "entire-work" }],
+    }, { mode: "single-work", bookIds: ["twok"] })).toBeNull();
+  });
+
+  it("fails closed when a proxy throws during structural inspection", () => {
+    const context = contextFor();
+    const hostile = new Proxy(context, {
+      getOwnPropertyDescriptor() {
+        throw new Error("untrusted proxy trap");
+      },
+    });
+    expect(projectHoidConversationReadingContextForDisplay(
+      hostile,
+      { mode: "single-work", bookIds: ["twok"] },
+    )).toBeNull();
+  });
+
   it("rejects accessor-backed context without evaluating getters", () => {
     const context = contextFor();
     let evaluated = false;

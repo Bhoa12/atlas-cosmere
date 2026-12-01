@@ -27,6 +27,8 @@ The bridge now brands ready recommendation results in a process-local WeakSet. T
 
 A serialized rationale is descriptive UI data only. It cannot be fed back as authority to the evidence runtime. Any subsequent narrative answer must independently pass the current progress, edition-bound evidence and spoiler-dependency checks.
 
+The recommendation bridge currently receives its renderer through an interface. The production composition root must supply the actual local `HoidEvidenceRuntime.renderApprovedClaimById` method; the interface itself does not yet prove runtime-instance identity. Synthetic test renderers are test fixtures only. Before the production editorial registry is populated or recommendation UI is activated, a follow-up hardening step must bind the bridge to a locally created runtime capability rather than trusting an arbitrary injected object.
+
 ## Epistemic limits
 
 - A recorded topic means a completed investigation was registered with canonical answer citations; it does not mean the topic is exhaustively understood.

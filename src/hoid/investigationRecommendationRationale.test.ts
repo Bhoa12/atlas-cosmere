@@ -219,7 +219,7 @@ describe("Hoid investigation recommendation rationales", () => {
   });
 
   it("marks a recommendation in an untouched domain as unexplored, without inventing prior exploration", () => {
-    const input = scenario("cost", 7, false, "magic-system");
+    const input = scenario("cost", 7, false, "magic-system", "character-evolution", "knowledge");
     const result = buildHoidInvestigationRecommendationRationales(input);
     expect(result.status).toBe("ready");
     if (result.status !== "ready") return;

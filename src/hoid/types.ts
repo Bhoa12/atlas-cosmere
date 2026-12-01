@@ -26,6 +26,11 @@ export type HoidAnswerSelectionBudget = Readonly<{
   requireCrossWorkSegment: boolean;
 }>;
 
+/** Caller-owned cancellation only; it never carries reading progress or permissions. */
+export type HoidAnswerCallOptions = Readonly<{
+  signal?: AbortSignal;
+}>;
+
 export type HoidAnswerRequest = {
   question: string;
   reading: readonly ReadingPosition[];
@@ -62,7 +67,7 @@ export type HoidAnswerClaim = Readonly<{
 export type HoidAnswer = {
   text: string;
   blocked: boolean;
-  reason?: 'reading-position' | 'input-invalid' | 'provider-unavailable' | 'provider-output';
+  reason?: 'reading-position' | 'input-invalid' | 'provider-unavailable' | 'provider-output' | 'request-cancelled';
   /** Present only when the evidence-bound provider path produced verified citations. */
   claims?: readonly HoidAnswerClaim[];
 };

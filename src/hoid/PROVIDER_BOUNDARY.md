@@ -141,3 +141,33 @@ posible. Si el proveedor ignora la señal, Hoid garantiza que el resultado tard�
 no se presenta, pero no puede garantizar que el trabajo remoto se detenga
 físicamente. No hay reintentos automáticos. La autorización de progreso,
 claims, citas y filtros anti-spoiler permanece local y no se delega al proveedor.
+
+## Cancelación iniciada por el llamante en las APIs de compatibilidad
+
+Las APIs públicas de compatibilidad aceptan ahora un segundo argumento opcional:
+
+`answer(request, { signal })`
+
+El contrato neutral `HoidAnswerCallOptions` se comparte entre `HoidService` y
+`HoidPipeline`. El signal pertenece al llamante y no se añade a la solicitud
+narrativa, al snapshot de progreso ni al payload enviado al proveedor.
+
+Comportamiento:
+
+- Si la señal ya está abortada, no se despacha el proveedor.
+- Durante la autorización local y la comprobación de alias, el llamante deja
+  de esperar inmediatamente al cancelar; cualquier finalización tardía queda
+  observada y descartada.
+- Durante la llamada externa, el runtime combina el signal del llamante con
+  el deadline y crea un `AbortSignal` exclusivo para esa invocación.
+- El adaptador recibe únicamente el signal exclusivo de la invocación, nunca
+  el objeto de opciones del llamante.
+- Una cancelación confirmada devuelve `reason: "request-cancelled"`. No se
+  presenta texto parcial ni se transforma la cancelación en una respuesta
+  editorial.
+- Omitir las opciones conserva la compatibilidad con los llamantes existentes.
+
+La cancelación no cambia el progreso, el ámbito de obras, las evidencias
+autorizadas, los checkpoints ni el historial persistido. Si el adaptador ignora
+su signal, Hoid descarta el resultado tardío pero no puede detener físicamente
+el trabajo remoto.

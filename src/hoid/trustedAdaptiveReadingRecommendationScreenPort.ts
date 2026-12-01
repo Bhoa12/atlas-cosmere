@@ -91,6 +91,8 @@ export type HoidTrustedAdaptiveReadingRecommendationScreenPortConfig = Readonly<
 const PORTS = new WeakSet<object>();
 const DISPLAY_PROJECTIONS = new WeakSet<object>();
 const DISPLAY_PROGRESS = new WeakMap<object, string>();
+const DISPLAY_REVISION = new WeakMap<object, number>();
+const SHA256_PATTERN = /^[a-f0-9]{64}$/u;
 const CONFIG_REQUIRED = Object.freeze(["readProgress"]);
 const CONFIG_OPTIONAL = Object.freeze(["curatedPathPort", "readPreferences"]);
 const ROUTE_WITHHELD_REASONS = new Set([
@@ -200,9 +202,11 @@ function crossWorkStatus(
 function registerDisplay(
   projection: HoidAdaptiveReadingRecommendationDisplayProjection,
   fingerprint: string,
+  revision: number,
 ): HoidAdaptiveReadingRecommendationDisplayProjection {
   DISPLAY_PROJECTIONS.add(projection as object);
   DISPLAY_PROGRESS.set(projection as object, fingerprint);
+  DISPLAY_REVISION.set(projection as object, revision);
   return projection;
 }
 
@@ -222,7 +226,25 @@ export function isHoidAdaptiveReadingRecommendationDisplayProjectionForProgress(
   if (!isHoidAdaptiveReadingRecommendationDisplayProjection(value)) return false;
   const snapshot = progressSnapshot(progressInput);
   return snapshot !== null &&
-    DISPLAY_PROGRESS.get(value as object) === progressFingerprint(snapshot);
+    DISPLAY_PROGRESS.get(value as object) === progressFingerprint(snapshot) &&
+    DISPLAY_REVISION.get(value as object) === snapshot.revision;
+}
+
+/**
+ * Internal composition guard: bind a branded recommendation projection to the
+ * exact revision and fingerprint later minted by the trusted answer host.
+ * Neither value is copied into the display document or provider context.
+ */
+export function isHoidAdaptiveReadingRecommendationDisplayProjectionForProgressBinding(
+  value: unknown,
+  revision: number,
+  fingerprint: string,
+): value is HoidAdaptiveReadingRecommendationDisplayProjection {
+  if (!isHoidAdaptiveReadingRecommendationDisplayProjection(value) ||
+    !Number.isSafeInteger(revision) || revision < 0 ||
+    typeof fingerprint !== "string" || !SHA256_PATTERN.test(fingerprint)) return false;
+  return DISPLAY_REVISION.get(value as object) === revision &&
+    DISPLAY_PROGRESS.get(value as object) === fingerprint;
 }
 
 /**
@@ -369,7 +391,7 @@ export function createHoidTrustedAdaptiveReadingRecommendationScreenPort(
         ...(composed.status === "empty"
           ? { reason: "no-active-work-and-no-approved-path" as const }
           : {}),
-      }), firstFingerprint);
+      }), firstFingerprint, firstSnapshot.revision);
 
       return Object.freeze({ status: composed.status, display });
     },

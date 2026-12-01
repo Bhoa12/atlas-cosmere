@@ -54,6 +54,10 @@ function context(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function completedContext(overrides: Record<string, unknown> = {}) {
+  return { ...context(overrides), answerCitations: ANSWER_CITATIONS };
+}
+
 function suggestions() {
   return Object.freeze([
     Object.freeze({
@@ -79,7 +83,7 @@ describe("Hoid session-scoped investigation history", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
 
-    expect(session.recordCompleted(ticket, context())).toBe(true);
+    expect(session.recordCompleted(ticket, completedContext())).toBe(true);
     expect(session.hasCompleted(context())).toBe(true);
     expect(session.hasCompleted(context({ topic: "relationship" }))).toBe(false);
     expect(session.hasCompleted(context({ progressRevision: 8 }))).toBe(false);
@@ -87,10 +91,37 @@ describe("Hoid session-scoped investigation history", () => {
     expect(session.hasCompleted(context({ bookScope: CROSS_SCOPE }))).toBe(false);
   });
 
+  it("refuses to remember a completed investigation without canonical answer citations", () => {
+    const session = createHoidInvestigationSession();
+    const ticket = session.begin();
+    expect(session.recordCompleted(ticket, context())).toBe(false);
+    expect(session.recordCompleted(ticket, { ...completedContext(), answerCitations: [] })).toBe(false);
+    expect(session.recordCompleted(ticket, {
+      ...completedContext(),
+      answerCitations: [{ ...citationFor(1), title: "Título no canónico" }],
+    })).toBe(false);
+    expect(session.getHistory()).toEqual([]);
+  });
+
+  it("binds metadata memory to a digest of its canonical citation set", () => {
+    const first = createHoidInvestigationSession();
+    const firstTicket = first.begin();
+    expect(first.recordCompleted(firstTicket, completedContext())).toBe(true);
+    const second = createHoidInvestigationSession();
+    const secondTicket = second.begin();
+    expect(second.recordCompleted(secondTicket, {
+      ...completedContext(),
+      answerCitations: [citationFor(2)],
+    })).toBe(true);
+    expect(first.getHistory()[0].citationFingerprint).not.toBe(second.getHistory()[0].citationFingerprint);
+    expect(first.getHistory()[0].citationCount).toBe(1);
+    expect(JSON.stringify(first.getHistory()[0])).not.toContain(JSON.stringify(ANSWER_CITATIONS[0]));
+  });
+
   it("suppresses only the completed dimension and keeps other safe suggestions", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    expect(session.recordCompleted(ticket, context())).toBe(true);
+    expect(session.recordCompleted(ticket, completedContext())).toBe(true);
 
     const visible = session.filterSuggestions(ticket, {
       subjectLabel: "PERSONAJE ÁLFA",
@@ -107,7 +138,7 @@ describe("Hoid session-scoped investigation history", () => {
   it("does not suppress suggestions after the progress or selected book scope changes", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    expect(session.recordCompleted(ticket, context())).toBe(true);
+    expect(session.recordCompleted(ticket, completedContext())).toBe(true);
 
     const forNewProgress = session.filterSuggestions(ticket, {
       subjectLabel: "Personaje Alfa",
@@ -133,7 +164,7 @@ describe("Hoid session-scoped investigation history", () => {
   it("does not treat a broad dossier overview as completion of individual dimensions", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    const dossierContext = context({
+    const dossierContext = completedContext({
       subjectLabel: "Entidad Alfa",
       domain: "entity-dossier",
       topic: "overview",
@@ -167,7 +198,7 @@ describe("Hoid session-scoped investigation history", () => {
   it("does not treat the timeline root as completion of event or evidence dimensions", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    const timelineContext = context({
+    const timelineContext = completedContext({
       subjectLabel: "Entidad Alfa",
       domain: "entity-timeline",
       topic: "timeline",
@@ -206,7 +237,7 @@ describe("Hoid session-scoped investigation history", () => {
   it("normalizes the canonical label without retaining the label or question text", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    expect(session.recordCompleted(ticket, context())).toBe(true);
+    expect(session.recordCompleted(ticket, completedContext())).toBe(true);
 
     const history = session.getHistory();
     expect(history).toHaveLength(1);
@@ -218,7 +249,7 @@ describe("Hoid session-scoped investigation history", () => {
   it("stores only the declared metadata fields and never leaks raw book scope IDs", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    expect(session.recordCompleted(ticket, context())).toBe(true);
+    expect(session.recordCompleted(ticket, completedContext())).toBe(true);
 
     const [entry] = session.getHistory();
     expect(Object.keys(entry).sort()).toEqual([
@@ -228,9 +259,13 @@ describe("Hoid session-scoped investigation history", () => {
       "progressRevision",
       "progressFingerprint",
       "scopeFingerprint",
+      "citationFingerprint",
+      "citationCount",
       "sequence",
     ].sort());
     expect(entry).not.toHaveProperty("bookScope");
+    expect(entry.citationFingerprint).toMatch(/^[a-f0-9]{64}$/u);
+    expect(entry.citationCount).toBe(1);
     expect(JSON.stringify(entry)).not.toContain("tfe");
     expect(JSON.stringify(entry)).not.toContain("twok");
   });
@@ -238,8 +273,8 @@ describe("Hoid session-scoped investigation history", () => {
   it("deduplicates repeated completions without growing the history", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    expect(session.recordCompleted(ticket, context())).toBe(true);
-    expect(session.recordCompleted(ticket, context())).toBe(true);
+    expect(session.recordCompleted(ticket, completedContext())).toBe(true);
+    expect(session.recordCompleted(ticket, completedContext())).toBe(true);
     expect(session.getHistory()).toHaveLength(1);
     expect(session.getHistory()[0].sequence).toBe(1);
   });
@@ -247,35 +282,35 @@ describe("Hoid session-scoped investigation history", () => {
   it("rejects a superseded request ticket while retaining prior completed history", () => {
     const session = createHoidInvestigationSession();
     const oldTicket = session.begin();
-    expect(session.recordCompleted(oldTicket, context())).toBe(true);
+    expect(session.recordCompleted(oldTicket, completedContext())).toBe(true);
 
     const currentTicket = session.begin();
     expect(session.isCurrent(oldTicket)).toBe(false);
-    expect(session.recordCompleted(oldTicket, context({ topic: "relationship" }))).toBe(false);
-    expect(session.recordCompleted(currentTicket, context({ topic: "relationship" }))).toBe(true);
+    expect(session.recordCompleted(oldTicket, completedContext({ topic: "relationship" }))).toBe(false);
+    expect(session.recordCompleted(currentTicket, completedContext({ topic: "relationship" }))).toBe(true);
     expect(session.getHistory()).toHaveLength(2);
   });
 
   it("reset clears the history and invalidates outstanding tickets", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    expect(session.recordCompleted(ticket, context())).toBe(true);
+    expect(session.recordCompleted(ticket, completedContext())).toBe(true);
 
     session.reset();
 
     expect(session.isCurrent(ticket)).toBe(false);
     expect(session.getHistory()).toEqual([]);
-    expect(session.recordCompleted(ticket, context({ topic: "relationship" }))).toBe(false);
+    expect(session.recordCompleted(ticket, completedContext({ topic: "relationship" }))).toBe(false);
   });
 
   it("rejects malformed identities, unknown topics and non-canonical records", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
 
-    expect(session.recordCompleted(ticket, context({ topic: "future-dimension" }))).toBe(false);
-    expect(session.recordCompleted(ticket, context({ progressFingerprint: "not-a-sha" }))).toBe(false);
-    expect(session.recordCompleted(ticket, context({ subjectLabel: " " }))).toBe(false);
-    expect(session.recordCompleted(ticket, { ...context(), extra: true })).toBe(false);
+    expect(session.recordCompleted(ticket, completedContext({ topic: "future-dimension" }))).toBe(false);
+    expect(session.recordCompleted(ticket, completedContext({ progressFingerprint: "not-a-sha" }))).toBe(false);
+    expect(session.recordCompleted(ticket, completedContext({ subjectLabel: " " }))).toBe(false);
+    expect(session.recordCompleted(ticket, { ...completedContext(), extra: true })).toBe(false);
     expect(session.getHistory()).toHaveLength(0);
   });
 
@@ -310,7 +345,7 @@ describe("Hoid session-scoped investigation history", () => {
     const ticket = session.begin();
 
     for (let index = 0; index < HOID_INVESTIGATION_SESSION_LIMIT + 1; index += 1) {
-      expect(session.recordCompleted(ticket, context({
+      expect(session.recordCompleted(ticket, completedContext({
         subjectLabel: "Personaje " + index,
       }))).toBe(true);
     }
@@ -329,7 +364,7 @@ describe("Hoid session-scoped investigation history", () => {
       domain: "magic-system",
       topic: "rule",
     });
-    expect(session.recordCompleted(ticket, magicContext)).toBe(true);
+    expect(session.recordCompleted(ticket, { ...magicContext, answerCitations: ANSWER_CITATIONS })).toBe(true);
     expect(session.hasCompleted(magicContext)).toBe(true);
     expect(session.hasCompleted(context({
       subjectLabel: "Sistema Alfa",
@@ -352,7 +387,7 @@ describe("Hoid session-scoped investigation history", () => {
       { subjectLabel: "Entidad Alfa", domain: "entity-timeline", topic: "timeline" },
     ] as const;
     for (const item of cases) {
-      expect(session.recordCompleted(ticket, context(item))).toBe(true);
+      expect(session.recordCompleted(ticket, completedContext(item))).toBe(true);
       expect(session.hasCompleted(context(item))).toBe(true);
     }
     expect(session.getHistory().map(item => item.domain)).toEqual([
@@ -391,7 +426,7 @@ describe("Hoid session-scoped investigation history", () => {
     ] as const;
 
     for (const item of cases) {
-      const completed = context({
+      const completed = completedContext({
         subjectLabel: item.subjectLabel,
         domain: item.domain,
         topic: item.completedTopic,
@@ -426,7 +461,7 @@ describe("Hoid session-scoped investigation history", () => {
       progressFingerprint: FINGERPRINT_A,
       bookScope: SINGLE_SCOPE,
     };
-    expect(session.recordCompleted(ticket, { ...shared, topic: "rule" })).toBe(true);
+    expect(session.recordCompleted(ticket, { ...shared, topic: "rule", answerCitations: ANSWER_CITATIONS })).toBe(true);
     const visible = session.filterSuggestions(ticket, {
       ...shared,
       answerCitations: ANSWER_CITATIONS,
@@ -442,7 +477,7 @@ describe("Hoid session-scoped investigation history", () => {
   it("only exposes follow-ups whose edition-bound citations were already displayed in the same answer", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    expect(session.recordCompleted(ticket, context())).toBe(true);
+    expect(session.recordCompleted(ticket, completedContext())).toBe(true);
     const allowed = citationFor(1);
     const notInAnswer = citationFor(2);
     const outsideScope = citationFor(1, "twok");
@@ -493,9 +528,9 @@ describe("Hoid session-scoped investigation history", () => {
   it("rejects domains paired with topics outside their own taxonomy", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    expect(session.recordCompleted(ticket, context({ domain: "magic-system", topic: "relationship" }))).toBe(false);
-    expect(session.recordCompleted(ticket, context({ domain: "entity-timeline", topic: "knowledge" }))).toBe(false);
-    expect(session.recordCompleted(ticket, context({ domain: "unknown-domain", topic: "overview" }))).toBe(false);
+    expect(session.recordCompleted(ticket, completedContext({ domain: "magic-system", topic: "relationship" }))).toBe(false);
+    expect(session.recordCompleted(ticket, completedContext({ domain: "entity-timeline", topic: "knowledge" }))).toBe(false);
+    expect(session.recordCompleted(ticket, completedContext({ domain: "unknown-domain", topic: "overview" }))).toBe(false);
   });
 
 
@@ -544,7 +579,7 @@ describe("Hoid session-scoped investigation history", () => {
   it("cancels the active ticket without erasing completed investigation metadata", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    expect(session.recordCompleted(ticket, context())).toBe(true);
+    expect(session.recordCompleted(ticket, completedContext())).toBe(true);
 
     expect(session.cancelCurrent()).toBe(true);
 
@@ -565,7 +600,7 @@ describe("Hoid session-scoped investigation history", () => {
   it("reset aborts the active ticket and clears its screen-local history", () => {
     const session = createHoidInvestigationSession();
     const ticket = session.begin();
-    expect(session.recordCompleted(ticket, context())).toBe(true);
+    expect(session.recordCompleted(ticket, completedContext())).toBe(true);
 
     session.reset();
 

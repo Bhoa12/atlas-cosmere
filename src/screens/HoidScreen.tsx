@@ -1455,13 +1455,14 @@ export const HoidScreen: React.FC<{
               conversationTurnSession,
               ticket,
               () => entityRelationshipApplicationAdapter.execute(
-              routeInput,
-              requestScope,
-              {
-                signal: ticket.signal,
-                isCurrent: relationshipDispatch.isCurrent,
-              },
-            ),
+                routeInput,
+                requestScope,
+                {
+                  signal: ticket.signal,
+                  isCurrent: relationshipDispatch.isCurrent,
+                },
+  
+              ),
             );
           } finally {
             if (activeEntityRelationshipDispatchRef.current === relationshipDispatch) {
@@ -1529,13 +1530,14 @@ export const HoidScreen: React.FC<{
               conversationTurnSession,
               ticket,
               () => entityProgressTimelineApplicationAdapter.execute(
-              routeInput,
-              requestScope,
-              {
-                signal: ticket.signal,
-                isCurrent: timelineDispatch.isCurrent,
-              },
-            ),
+                routeInput,
+                requestScope,
+                {
+                  signal: ticket.signal,
+                  isCurrent: timelineDispatch.isCurrent,
+                },
+  
+              ),
             );
           } finally {
             if (activeEntityProgressTimelineDispatchRef.current === timelineDispatch) {
@@ -1616,13 +1618,14 @@ export const HoidScreen: React.FC<{
               conversationTurnSession,
               ticket,
               () => characterEvolutionApplicationAdapter.execute(
-              routeInput,
-              requestScope,
-              {
-                signal: ticket.signal,
-                isCurrent: evolutionDispatch.isCurrent,
-              },
-            ),
+                routeInput,
+                requestScope,
+                {
+                  signal: ticket.signal,
+                  isCurrent: evolutionDispatch.isCurrent,
+                },
+  
+              ),
             );
           } finally {
             if (activeCharacterEvolutionDispatchRef.current === evolutionDispatch) {
@@ -1706,13 +1709,14 @@ export const HoidScreen: React.FC<{
               conversationTurnSession,
               ticket,
               () => magicSystemApplicationAdapter.execute(
-              routeInput,
-              requestScope,
-              {
-                signal: ticket.signal,
-                isCurrent: magicDispatch.isCurrent,
-              },
-            ),
+                routeInput,
+                requestScope,
+                {
+                  signal: ticket.signal,
+                  isCurrent: magicDispatch.isCurrent,
+                },
+  
+              ),
             );
           } finally {
             if (activeMagicSystemDispatchRef.current === magicDispatch) {
@@ -1790,13 +1794,14 @@ export const HoidScreen: React.FC<{
               conversationTurnSession,
               ticket,
               () => entityDossierApplicationAdapter.execute(
-              routeInput,
-              requestScope,
-              {
-                signal: ticket.signal,
-                isCurrent: dispatch.isCurrent,
-              },
-            ),
+                routeInput,
+                requestScope,
+                {
+                  signal: ticket.signal,
+                  isCurrent: dispatch.isCurrent,
+                },
+  
+              ),
             );
           } finally {
             if (activeEntityDossierDispatchRef.current === dispatch) {
@@ -1880,13 +1885,14 @@ export const HoidScreen: React.FC<{
               conversationTurnSession,
               ticket,
               () => trustedConversationApplicationAdapter.execute(
-              routeInput,
-              requestScope,
-              {
-                signal: ticket.signal,
-                isCurrent: dispatch.isCurrent,
-              },
-            ),
+                routeInput,
+                requestScope,
+                {
+                  signal: ticket.signal,
+                  isCurrent: dispatch.isCurrent,
+                },
+  
+              ),
             );
           } finally {
             if (activeTrustedConversationDispatchRef.current === dispatch) {

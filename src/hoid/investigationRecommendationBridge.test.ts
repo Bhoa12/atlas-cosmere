@@ -353,6 +353,19 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     expect(render).not.toHaveBeenCalled();
   });
 
+
+  it("fails closed when the injected renderer exposes a throwing accessor", () => {
+    const plan = createPlan();
+    const renderer = Object.defineProperty({}, "renderApprovedClaimById", {
+      enumerable: true,
+      get() { throw new Error("untrusted renderer accessor"); },
+    });
+    expect(renderHoidInvestigationRecommendations(request(
+      plan,
+      renderer as HoidApprovedRecommendationRenderer,
+    ))).toEqual({ status: "unavailable", reason: "invalid-request" });
+  });
+
   it("keeps the production assignment registry empty until editorial mappings are reviewed", () => {
     expect(getHoidInvestigationRecommendationRegistryStatus()).toBe("empty");
   });

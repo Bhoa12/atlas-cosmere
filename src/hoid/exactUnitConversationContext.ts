@@ -128,12 +128,21 @@ export class HoidExactUnitConversationContextSession {
   private boundFocusSnapshot: Extract<HoidExactUnitReadingFocusCoordinatorSnapshot, { status: "ready" }> | null = null;
   private disposed = false;
 
-  private constructor(
-    private readonly coordinator: HoidExactUnitReadingFocusCoordinator,
-    private readonly selectedBookId: string,
-  ) {
+  private readonly coordinator: HoidExactUnitReadingFocusCoordinator;
+  private readonly selectedBookId: string;
+
+  constructor(coordinatorInput: unknown, selectedBookIdInput: unknown) {
+    if (!isHoidExactUnitReadingFocusCoordinator(coordinatorInput) ||
+      typeof selectedBookIdInput !== "string" ||
+      selectedBookIdInput.length === 0 ||
+      selectedBookIdInput !== selectedBookIdInput.trim() ||
+      !isKnownHoidSource(selectedBookIdInput)) {
+      throw new TypeError("Invalid exact-unit conversation context session configuration");
+    }
+    this.coordinator = coordinatorInput;
+    this.selectedBookId = selectedBookIdInput;
     SESSIONS.add(this);
-    this.unsubscribeFocus = coordinator.subscribe(() => this.onFocusChange());
+    this.unsubscribeFocus = this.coordinator.subscribe(() => this.onFocusChange());
   }
 
   getSnapshot(): HoidExactUnitConversationContextSessionSnapshot { return this.snapshot; }
@@ -316,10 +325,6 @@ export class HoidExactUnitConversationContextSession {
     }
   }
 
-  static create(coordinator: HoidExactUnitReadingFocusCoordinator, selectedBookId: string):
-    HoidExactUnitConversationContextSession {
-    return new HoidExactUnitConversationContextSession(coordinator, selectedBookId);
-  }
 }
 
 export function createHoidExactUnitConversationContextSession(
@@ -333,7 +338,7 @@ export function createHoidExactUnitConversationContextSession(
     selectedBookIdInput !== selectedBookIdInput.trim() || !isKnownHoidSource(selectedBookIdInput)) {
     return Object.freeze({ status: "unavailable", reason: "invalid-selection" });
   }
-  const session = HoidExactUnitConversationContextSession.create(coordinatorInput, selectedBookIdInput);
+  const session = new HoidExactUnitConversationContextSession(coordinatorInput, selectedBookIdInput);
   return Object.freeze({ status: "ready", session });
 }
 

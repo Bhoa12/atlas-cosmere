@@ -90,3 +90,15 @@ Run 450 añade `narrativeExplanationDocument.ts` como formateador de revisión p
 Las citas visibles se reducen a obra, capítulo, ordinal y marca de ambigüedad. Las referencias de origen, primera aparición segura y desbloqueo se revalidan contra el manifiesto; solo se muestra la referencia de origen. IDs de evidencia, IDs de unidad, fingerprints, localizadores y referencias internas de desbloqueo no aparecen en el documento.
 
 Este módulo es un formateador, no una autoridad de autorización. Solo debe invocarse desde un sink después de que el host exact-unit haya aceptado el answer y el permit. Su resultado permanece en review-only y no está conectado a producción. Véase [NARRATIVE_EXPLANATION_DOCUMENT.md](./NARRATIVE_EXPLANATION_DOCUMENT.md).
+
+## Sink de revisión de explicaciones — Run 451
+
+Run 451 añade `narrativeExplanationReviewSink.ts` para conectar el documento estructurado de Run 450 con el contrato de revisión de `trustedNarrativeGraphAnswerBridge.ts`. El adaptador entrega a la UI únicamente el documento inmutable con segmentos epistemológicos y citas reducidas; no entrega el answer interno completo.
+
+La ruta prevista es: preview editorial con quorum → consulta del grafo → selección de camino → `HoidTrustedExactUnitAnswerHost` → comprobación de coincidencia con el camino → formateador de explicación → puerto UI de revisión. El host conserva la autoridad sobre bundle, registro, checkpoint, progreso y dependencias exact-unit.
+
+El adaptador valida la forma exacta del permiso y el documento completo. Si el permiso o el documento son inválidos, limpia el destino y lanza un error para que el host no informe una presentación satisfactoria. Si el renderer falla, también limpia y propaga el error. Las invalidaciones del host se reenvían al puerto de UI.
+
+La marca privada WeakSet identifica únicamente adaptadores creados por este módulo; no es una capability de autorización. El adaptador no debe invocarse directamente desde la UI ni desde un proveedor. Solo debe entregarse a `session.answerReviewPath()`, que ejecuta la comprobación exact-unit antes de llamar al sink.
+
+El documento sigue en review-only y no está conectado a producción. Las recomendaciones adaptativas permanecen como proyección independiente del ledger exact-unit y de rutas curadas firmadas; no se adjuntan hasta que una composición futura pueda demostrar que explicación y recomendaciones corresponden al mismo fingerprint de progreso. Véase [NARRATIVE_EXPLANATION_REVIEW_SINK.md](./NARRATIVE_EXPLANATION_REVIEW_SINK.md).

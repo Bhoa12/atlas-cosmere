@@ -402,12 +402,6 @@ export function validateHoidExactUnitReadingFocus(
     return Object.freeze({ status: "invalid", reason: "invalid-progress" });
   }
   const snapshot = validation.snapshot;
-  const identity = progressIdentity(snapshot);
-  if (focus.progressRevision !== identity.revision ||
-      focus.progressFingerprint !== identity.fingerprint) {
-    return Object.freeze({ status: "stale", reason: "progress-changed" });
-  }
-
   const resolved = resolveHoidExactUnitReadingFocus({
     progress: snapshot,
     selectedBookId: focus.bookId,
@@ -419,6 +413,12 @@ export function validateHoidExactUnitReadingFocus(
         ? "work-no-longer-active"
         : "edition-changed",
     });
+  }
+
+  const identity = progressIdentity(snapshot);
+  if (focus.progressRevision !== identity.revision ||
+      focus.progressFingerprint !== identity.fingerprint) {
+    return Object.freeze({ status: "stale", reason: "progress-changed" });
   }
 
   if (focus.editionId !== resolved.focus.editionId ||

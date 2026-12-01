@@ -120,3 +120,10 @@ Las suites principales para mantener esta frontera son:
 - pruebas de integración de `HoidScreen` y `HoidTrustedScreenHost`
 
 Los fixtures sintéticos validan contratos y mecanismos. No son rutas canónicas del Cosmere ni aprobaciones editoriales reales.
+
+
+## Composición con explicaciones — Run 452
+
+trustedReaderTurnComposition.ts añade un sink de revisión por turno que combina la proyección adaptativa y el documento de explicación únicamente si el permiso final del host coincide con la misma revisión y fingerprint de progreso. La huella se conserva en un WeakMap privado; no se expone a la UI ni al proveedor.
+
+Si el progreso cambia entre la preparación de recomendaciones y la presentación exact-unit, la composición limpia el turno completo. El sink debe pasarse únicamente a session.answerReviewPath() de una sesión trusted graph real. El flujo sigue en review-only y no está conectado a la pantalla de producción. Véase TRUSTED_READER_TURN_COMPOSITION.md.

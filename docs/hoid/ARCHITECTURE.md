@@ -102,3 +102,14 @@ El adaptador valida la forma exacta del permiso y el documento completo. Si el p
 La marca privada WeakSet identifica únicamente adaptadores creados por este módulo; no es una capability de autorización. El adaptador no debe invocarse directamente desde la UI ni desde un proveedor. Solo debe entregarse a `session.answerReviewPath()`, que ejecuta la comprobación exact-unit antes de llamar al sink.
 
 El documento sigue en review-only y no está conectado a producción. Las recomendaciones adaptativas permanecen como proyección independiente del ledger exact-unit y de rutas curadas firmadas; no se adjuntan hasta que una composición futura pueda demostrar que explicación y recomendaciones corresponden al mismo fingerprint de progreso. Véase [NARRATIVE_EXPLANATION_REVIEW_SINK.md](./NARRATIVE_EXPLANATION_REVIEW_SINK.md).
+
+
+## Composición de turno con progreso compartido — Run 452
+
+Run 452 añade trustedReaderTurnComposition.ts para combinar el documento de explicación de Run 450/451 con la proyección adaptativa de lectura. La composición prepara primero las recomendaciones y crea un sink de revisión por turno. En el handoff final, compara la revisión y fingerprint del permiso exact-unit con el binding privado de la proyección de recomendaciones.
+
+Si el progreso cambia entre ambas operaciones, no se presenta ninguna combinación parcial: el sink limpia el turno y rechaza el documento. La UI recibe la explicación y las recomendaciones en un único documento inmutable, sin permisos, fingerprints, IDs de evidencia, IDs de unidad ni localizadores EPUB.
+
+El sink devuelto debe entregarse exclusivamente a HoidTrustedNarrativeGraphAnswerSession.answerReviewPath(). No constituye una autoridad de autorización y no debe invocarse directamente desde la UI ni desde un proveedor. Cada turno tiene un identificador efímero propio para que una invalidación antigua no borre otro turno. dispose() limpia los turnos activos y revoca preparaciones pendientes.
+
+La composición permanece en review-only. No se conecta a HoidScreen, no modifica el ledger, no genera afirmaciones y no activa producción. Véase TRUSTED_READER_TURN_COMPOSITION.md.

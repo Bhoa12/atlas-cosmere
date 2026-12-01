@@ -1,0 +1,72 @@
+name: Hoid Run 452 — trusted reader-turn composition
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run452
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run451
+    paths:
+      - "src/hoid/trustedReaderTurnComposition.ts"
+      - "src/hoid/trustedReaderTurnComposition.test.ts"
+      - "src/hoid/trustedAdaptiveReadingRecommendationScreenPort.ts"
+      - "src/hoid/trustedAdaptiveReadingRecommendationScreenPort.test.ts"
+      - "src/hoid/narrativeExplanationReviewSink.ts"
+      - "src/hoid/narrativeExplanationReviewSink.test.ts"
+      - "src/hoid/narrativeExplanationDocument.ts"
+      - "src/hoid/trustedNarrativeGraphAnswerBridge.ts"
+      - "src/hoid/trustedExactUnitAnswerHost.ts"
+      - "docs/hoid/TRUSTED_READER_TURN_COMPOSITION.md"
+      - "docs/hoid/ADAPTIVE_RECOMMENDATION_ARCHITECTURE.md"
+      - "docs/hoid/ARCHITECTURE.md"
+      - ".github/workflows/hoid-run452-trusted-reader-turn-composition.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run452-trusted-reader-turn-composition
+  cancel-in-progress: true
+
+jobs:
+  trusted-reader-turn-composition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Test progress-bound reader-turn composition and regressions
+        run: >-
+          npx vitest run
+          src/hoid/trustedReaderTurnComposition.test.ts
+          src/hoid/trustedAdaptiveReadingRecommendationScreenPort.test.ts
+          src/hoid/narrativeExplanationReviewSink.test.ts
+          src/hoid/narrativeExplanationDocument.test.ts
+          src/hoid/trustedNarrativeGraphAnswerBridge.test.ts
+          src/hoid/trustedExactUnitAnswerHost.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/trustedReaderTurnComposition.ts
+          src/hoid/trustedReaderTurnComposition.test.ts
+          src/hoid/trustedAdaptiveReadingRecommendationScreenPort.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run451...HEAD

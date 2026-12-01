@@ -16,7 +16,7 @@ export type HoidConversationReadingContextDisplayPosition =
       completedThroughOrdinal: number | null;
       completedThroughChapter: number | null;
       nextLockedUnitOrdinal: number;
-      manifestCoverage: "verified-numbered-chapters" | "partial-before-ambiguous-chapter";
+      manifestCoverage: "verified-numeric-chapters" | "partial-before-ambiguous-chapter";
     }>
   | Readonly<{
       bookId: string;

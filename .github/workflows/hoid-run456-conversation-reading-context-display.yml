@@ -6,7 +6,7 @@ on:
       - feat/hoid-ia-core-run456
   pull_request:
     branches:
-      - feat/hoid-ia-core-run455
+      - feat/hoid-ia-core-run457
     paths:
       - "src/hoid/conversationReadingContextDisplay.ts"
       - "src/hoid/conversationReadingContextDisplay.test.ts"
@@ -66,4 +66,4 @@ jobs:
           src/hoid/trustedConversationScreenPort.test.ts
 
       - name: Diff whitespace check
-        run: git diff --check origin/feat/hoid-ia-core-run455...HEAD
+        run: git diff --check origin/feat/hoid-ia-core-run457...HEAD

@@ -46,3 +46,26 @@ This is a screen-port integration, not production activation. The existing app s
 ## Run 457 — turn-bound context capability
 
 The screen port now requires the exact `turnId` returned by `send()` when requesting the reading-context projection. The port revokes the previous turn binding at the start of every send, on sink invalidation, reset and disposal. This closes a same-work interleaving case: a delayed UI continuation from turn A cannot read the context belonging to a later turn B merely because both answers cite the same book scope. The React Native screen carries the trusted `turnId` alongside the answer and supplies it to the projection call. The identifier is a capability check only; it is not included in the display projection or sent to the provider.
+
+## Run 458 — CI contract reconciliation
+
+The exact-unit display projection now uses the canonical coverage literal exported by
+`HoidReadingManifest`: `verified-numeric-chapters`. The previous display type used
+`verified-numbered-chapters`, while its runtime validator and the manifest already used
+the numeric form. That mismatch made strict TypeScript fail in both the trusted screen
+adapter and trusted application bootstrap workflows. The display test now asserts the
+canonical literal so the contract cannot silently drift again.
+
+The trusted screen answer fixture has also been migrated to reviewer trust registry v2:
+it supplies the required reviewer independence domain and signs a schema-version-2
+registry payload. The earlier fixture still declared schema version 1 even though the
+canonical signing-message builder deliberately accepts only version 2. This was a
+fixture migration defect, not a reason to weaken registry validation.
+
+All signing keys and editorial statements in these tests remain synthetic test data.
+No production trust root, private EPUB content, or narrative authorization is introduced.
+
+The Run 456 display workflow is also configured to validate pull requests targeting
+`feat/hoid-ia-core-run457`, and its whitespace comparison now uses that same base.
+This makes the strict display/HoidScreen type-check reachable from the Run 458 PR
+instead of relying on the older Run 455 target filter.

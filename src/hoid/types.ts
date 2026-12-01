@@ -67,6 +67,14 @@ export type HoidAnswer = {
   claims?: readonly HoidAnswerClaim[];
 };
 
+export type HoidProviderInvocationContext = Readonly<{
+  /** Per-invocation signal; adapters should forward it to their HTTP/SDK transport. */
+  signal: AbortSignal;
+}>;
+
 export interface HoidProvider {
-  answer(request: HoidAnswerRequest): Promise<string>;
+  answer(
+    request: HoidAnswerRequest,
+    invocation?: HoidProviderInvocationContext,
+  ): Promise<string>;
 }

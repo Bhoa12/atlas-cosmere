@@ -10,7 +10,7 @@ import {
 } from "./aliasDisclosureBoundary";
 import { buildAuthorizedKnowledgeContext } from './authorizedKnowledgeContext';
 import { snapshotProviderRequest } from './providerRequestSnapshot';
-import { answerWithinTimeout } from './providerTimeout';
+import { invokeWithProviderDeadline } from './providerTimeout';
 import { guardQuestion, redactProviderAnswer } from './spoilerGuard';
 import { HoidAnswer, HoidAnswerRequest, HoidProvider } from './types';
 import { validEditionBoundReadingPositions } from './editionProgressValidation';
@@ -75,7 +75,18 @@ export class HoidService {
         ...progressSnapshot,
         ...(this.catalog ? { knowledgeContext: buildAuthorizedKnowledgeContext(this.catalog, progressSnapshot.reading) } : {}),
       }, { includeAuthorizedKnowledgeContext: true });
-      const rawAnswer: unknown = await answerWithinTimeout(this.provider.answer(providerRequest), this.providerTimeoutMs);
+      const invocation = await invokeWithProviderDeadline(
+        signal => this.provider!.answer(providerRequest, Object.freeze({ signal })),
+        this.providerTimeoutMs,
+      );
+      if (invocation.status !== "completed") {
+        return {
+          blocked: false,
+          reason: 'provider-unavailable',
+          text: 'La fuente de conocimiento no está disponible en este momento. No inventaré una respuesta ni expondré tu pregunta a otro servicio.'
+        };
+      }
+      const rawAnswer: unknown = invocation.value;
       if (rawAnswer === null) {
         return {
           blocked: false,

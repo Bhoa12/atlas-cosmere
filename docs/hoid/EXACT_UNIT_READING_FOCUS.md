@@ -51,8 +51,8 @@ The module is not a production knowledge activation and does not create narrativ
 
 ## Runtime de aplicación — Run 454
 
-\`HoidExactUnitReadingFocusCoordinator\` conecta el resolvedor con el coordinador durable v3. \`refresh(selectedBookId?)\` vuelve a leer SQLite antes de resolver el foco; con varias obras activas no selecciona por orden de array. Si el ledger cambia, el foco anterior se elimina y pasa a \`stale\` hasta una nueva lectura durable.
+`HoidExactUnitReadingFocusCoordinator` conecta el resolvedor con el coordinador durable v3. `refresh(selectedBookId?)` vuelve a leer SQLite antes de resolver el foco; con varias obras activas no selecciona por orden de array. Si el ledger cambia, el foco anterior se elimina y pasa a `stale` hasta una nueva lectura durable.
 
-La vista pública conserva obra, capítulo, ordinal, ambigüedad y prefijo completado, pero omite fingerprints, IDs de manifiesto, cursores, localizadores EPUB y evidencias. Sigue siendo metadato descriptivo: \`authorizationEffect: "none"\`.
+La vista pública conserva obra, capítulo, ordinal, ambigüedad y prefijo completado, pero omite fingerprints, IDs de manifiesto, cursores, localizadores EPUB y evidencias. Sigue siendo metadato descriptivo: `authorizationEffect: "none"`.
 
-El runtime Expo comparte el handle de base de datos de Hoid. Construirlo no provoca migración; la primera llamada explícita a \`refresh()\` puede ejecutar la migración atómica v2→v3. No se conecta todavía a HoidScreen ni cambia el progreso. Véase [EXACT_UNIT_READING_FOCUS_RUNTIME.md](./EXACT_UNIT_READING_FOCUS_RUNTIME.md).
+El runtime Expo comparte el handle de base de datos de Hoid. Construirlo no provoca migración; la primera llamada explícita a `refresh()` puede ejecutar la migración atómica v2→v3. No se conecta todavía a HoidScreen ni cambia el progreso. Véase [EXACT_UNIT_READING_FOCUS_RUNTIME.md](./EXACT_UNIT_READING_FOCUS_RUNTIME.md).

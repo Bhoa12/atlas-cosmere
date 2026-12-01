@@ -2,6 +2,7 @@ import { canonicalizeHoidAnswerBookScope, type HoidAnswerBookScope } from "./ans
 import { canonicalEvidenceScope, type HoidEvidenceCitation } from "./evidenceScope";
 import { validEditionBoundReadingPositions } from "./editionProgressValidation";
 import { isKnownHoidSource } from "./bibliography";
+import { isHoidCursorProgressProjection } from "./cursorEvidenceRuntime";
 import {
   fingerprintHoidCursorProgressProjection,
   type HoidCursorProgressFingerprintProjection,
@@ -134,7 +135,9 @@ function denseArray(value: unknown, minimum: number, maximum: number): readonly 
 }
 
 function canonicalProgress(value: unknown): CanonicalProgress | null {
-  const record = exactRecord(value, ["revision", "reading", "startedBookIds"]);
+  if (!isHoidCursorProgressProjection(value)) return null;
+  const record = exactRecord(value, ["status", "revision", "reading", "startedBookIds"]);
+  if (!record || record.status !== "ready") return null;
   if (
     !record ||
     typeof record.revision !== "number" ||

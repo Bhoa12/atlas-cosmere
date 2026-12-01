@@ -131,3 +131,10 @@ Run 454 añade `exactUnitReadingFocusCoordinator.ts`, que conecta el resolvedor 
 La proyección de aplicación omite fingerprints de progreso, IDs de manifiesto/edición, cursores, localizadores EPUB y evidencias. Mantiene obra, capítulo visible, ordinal exacto, ambigüedad y prefijo completado. `authorizationEffect` permanece en `none`; la composición no puede desbloquear conocimiento ni sustituir al host exact-unit.
 
 `expoUnitProgressCoordinator.ts` crea un runtime nativo único reutilizando `getExpoHoidDatabase()`. La mera construcción no lee ni migra progreso. El primer `refresh()` explícito puede ejecutar la migración atómica v2→v3 ya implementada. El runtime todavía no está conectado a la pantalla de producción. Véase [EXACT_UNIT_READING_FOCUS_RUNTIME.md](./EXACT_UNIT_READING_FOCUS_RUNTIME.md).
+
+
+## Contexto conversacional exact-unit — Run 455
+
+Run 455 añade `exactUnitConversationContext.ts`, una sesión conversacional provider-neutral fijada a una obra elegida explícitamente y al foco exact-unit v3. La sesión refresca el ledger antes de preparar cada nuevo turno y proyecta solo libro, capítulo visible, ordinal, ambigüedad y prefijo completado. Un turno es una capability efímera en memoria, ligada al snapshot de foco que la creó; los cambios de progreso, otro refresh o el disposal la invalidan.
+
+El contexto no es un permiso narrativo. Solo su scope canónico de una obra puede pasar a la frontera de retrieval; el foco completo permanece en la aplicación y nunca debe incluirse en un prompt de proveedor. El host exact-unit vuelve a autorizar claims, citas y recomendaciones con progreso y evidencias firmadas. El módulo no adapta silenciosamente el binding legado v2 ni habilita comparaciones entre obras: el cross-work requiere una ruta curada explícita. Véase [EXACT_UNIT_CONVERSATION_CONTEXT.md](./EXACT_UNIT_CONVERSATION_CONTEXT.md).

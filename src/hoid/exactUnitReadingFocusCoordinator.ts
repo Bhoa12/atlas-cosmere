@@ -59,6 +59,8 @@ export type HoidExactUnitReadingFocusCoordinatorSnapshot =
 
 export type HoidExactUnitReadingFocusListener = () => void;
 
+const FOCUS_COORDINATORS = new WeakSet<object>();
+
 function projectFocus(focus: HoidExactUnitReadingFocus): HoidExactUnitReadingFocusView {
   return Object.freeze({
     bookId: focus.bookId,
@@ -112,6 +114,7 @@ export class HoidExactUnitReadingFocusCoordinator {
   private disposed = false;
 
   constructor(private readonly progress: HoidUnitProgressCoordinator) {
+    FOCUS_COORDINATORS.add(this);
     this.unsubscribeProgress = progress.subscribe(() => {
       if (this.disposed) return;
       if (
@@ -262,4 +265,11 @@ export function createHoidExactUnitReadingFocusCoordinator(
   progress: HoidUnitProgressCoordinator,
 ): HoidExactUnitReadingFocusCoordinator {
   return new HoidExactUnitReadingFocusCoordinator(progress);
+}
+
+
+/** Runtime brand used by conversation adapters; structural lookalikes are rejected. */
+export function isHoidExactUnitReadingFocusCoordinator(value: unknown): value is HoidExactUnitReadingFocusCoordinator {
+  try { return value !== null && typeof value === "object" && FOCUS_COORDINATORS.has(value as object); }
+  catch { return false; }
 }

@@ -371,5 +371,10 @@ describe("Hoid spoiler-safe investigation context presentation", () => {
       history: [{ ...fixture.history[0], extra: true }],
       bookScope: CROSS_SCOPE,
     })).toEqual({ status: "unavailable", reason: "invalid-history" });
+    expect(presenter!.present({
+      graph: fixture.graph,
+      history: JSON.parse(JSON.stringify(fixture.history)),
+      bookScope: CROSS_SCOPE,
+    })).toEqual({ status: "unavailable", reason: "invalid-history" });
   });
 });

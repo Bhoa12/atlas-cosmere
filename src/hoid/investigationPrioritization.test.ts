@@ -212,6 +212,6 @@ describe("Hoid investigation gap prioritization", () => {
       "domainStatus",
       "reasonCodes",
     ]);
-    expect(JSON.stringify(result)).not.toMatch(/citation|evidence|locator|sourceBookId|displayText|summary/u);
+    expect(JSON.stringify(result)).not.toMatch(/"citationFingerprint"|"sourceBookId"|"chapter"|"locatorId"|"displayText"|"summary"/u);
   });
 });

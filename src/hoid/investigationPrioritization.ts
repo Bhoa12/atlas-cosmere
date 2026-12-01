@@ -1,3 +1,4 @@
+import { fingerprintHoidInvestigationSubject } from "./investigationIdentity";
 import {
   getHoidInvestigationTopics,
   HOID_INVESTIGATION_DOMAINS,
@@ -39,7 +40,7 @@ export type HoidInvestigationPriorityPlanResult =
     }>
   | Readonly<{
       status: "unavailable";
-      reason: "invalid-request" | "invalid-coverage" | "invalid-interests" | "invalid-limit";
+      reason: "invalid-request" | "invalid-subject" | "subject-mismatch" | "invalid-coverage" | "invalid-interests" | "invalid-limit";
     }>;
 
 type CanonicalDomainCoverage = Readonly<{

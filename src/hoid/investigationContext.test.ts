@@ -206,8 +206,10 @@ describe("Hoid evidence-linked investigation context", () => {
       .toEqual({ status: "unavailable", reason: "invalid-history" });
   });
 
-  it("rejects malformed history without partially planning", () => {
+  it("rejects malformed, serialized or unbranded history without partially planning", () => {
     expect(plan(graph, [{ ...history[0], extra: true }], snapshot, CROSS_SCOPE))
+      .toEqual({ status: "unavailable", reason: "invalid-history" });
+    expect(plan(graph, JSON.parse(JSON.stringify(history)), snapshot, CROSS_SCOPE))
       .toEqual({ status: "unavailable", reason: "invalid-history" });
   });
 });

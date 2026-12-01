@@ -272,9 +272,13 @@ export function projectHoidConversationReadingContextForDisplay(
   const trackableUnstartedCount = context.trackableUnstartedCount;
   const untrackedWorkCount = context.untrackedWorkCount;
   const catalogSize = context.catalogSize;
-  const counts = [startedCount, inProgressCount, completedCount, trackableWorkCount,
-    trackableUnstartedCount, untrackedWorkCount, catalogSize];
-  if (!counts.every(nonNegativeInteger) ||
+  if (!nonNegativeInteger(startedCount) ||
+    !nonNegativeInteger(inProgressCount) ||
+    !nonNegativeInteger(completedCount) ||
+    !nonNegativeInteger(trackableWorkCount) ||
+    !nonNegativeInteger(trackableUnstartedCount) ||
+    !nonNegativeInteger(untrackedWorkCount) ||
+    !nonNegativeInteger(catalogSize) ||
     startedCount !== rawPositions.length ||
     inProgressCount + completedCount !== startedCount ||
     trackableUnstartedCount > trackableWorkCount ||

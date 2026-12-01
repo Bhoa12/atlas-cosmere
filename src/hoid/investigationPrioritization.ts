@@ -1,4 +1,3 @@
-import type { HoidInvestigationCoverageResult } from "./investigationCoverage";
 import {
   getHoidInvestigationTopics,
   HOID_INVESTIGATION_DOMAINS,
@@ -270,8 +269,12 @@ export function planHoidInvestigationGapPriorities(
     return Object.freeze({ status: "unavailable", reason: "invalid-limit" });
   }
 
-  const coverageByDomain = new Map(coverage.domains.map(item => [item.domain, item]));
-  const domainOrder = new Map(HOID_INVESTIGATION_DOMAINS.map((domain, index) => [domain, index]));
+  const coverageByDomain = new Map<HoidInvestigationDomain, CanonicalDomainCoverage>(
+    coverage.domains.map(item => [item.domain, item] as const),
+  );
+  const domainOrder = new Map<HoidInvestigationDomain, number>(
+    HOID_INVESTIGATION_DOMAINS.map((domain, index) => [domain, index] as const),
+  );
   const topicOrder = new Map<string, number>();
   for (const domain of HOID_INVESTIGATION_DOMAINS) {
     getHoidInvestigationTopics(domain).forEach((topic, index) => {

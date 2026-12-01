@@ -23,6 +23,7 @@ export type HoidInvestigationDomainCoverage = Readonly<{
 export type HoidInvestigationCoverageResult =
   | Readonly<{
       status: "ready";
+      subjectFingerprint: string;
       progressRevision: number;
       scopeFingerprint: string;
       coverage: readonly HoidInvestigationDomainCoverage[];
@@ -214,6 +215,7 @@ export function planHoidInvestigationCoverage(input: unknown): HoidInvestigation
 
   return Object.freeze({
     status: "ready",
+    subjectFingerprint,
     progressRevision: request.progressRevision,
     scopeFingerprint,
     coverage: Object.freeze(coverage),

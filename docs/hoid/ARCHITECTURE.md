@@ -138,3 +138,13 @@ La proyección de aplicación omite fingerprints de progreso, IDs de manifiesto/
 Run 455 añade `exactUnitConversationContext.ts`, una sesión conversacional provider-neutral fijada a una obra elegida explícitamente y al foco exact-unit v3. La sesión refresca el ledger antes de preparar cada nuevo turno y proyecta solo libro, capítulo visible, ordinal, ambigüedad y prefijo completado. Un turno es una capability efímera en memoria, ligada al snapshot de foco que la creó; los cambios de progreso, otro refresh o el disposal la invalidan.
 
 El contexto no es un permiso narrativo. Solo su scope canónico de una obra puede pasar a la frontera de retrieval; el foco completo permanece en la aplicación y nunca debe incluirse en un prompt de proveedor. El host exact-unit vuelve a autorizar claims, citas y recomendaciones con progreso y evidencias firmadas. El módulo no adapta silenciosamente el binding legado v2 ni habilita comparaciones entre obras: el cross-work requiere una ruta curada explícita. Véase [EXACT_UNIT_CONVERSATION_CONTEXT.md](./EXACT_UNIT_CONVERSATION_CONTEXT.md).
+
+## Proyección local del contexto de lectura en pantalla — Run 456
+
+Run 456 expone el contexto exact-unit que el gateway v3 ya conserva localmente mediante `HoidTrustedConversationScreenPort.getReadingContextSnapshot()`. El adaptador exige el ámbito exacto de las obras citadas por la respuesta y entrega una proyección reducida para la UI: título, estado, capítulo visible, ordinal, ambigüedad de etiqueta, prefijo completado y cobertura del manifiesto.
+
+La proyección descarta revisión y fingerprint de progreso, timestamps, unit IDs, fingerprints de identidad, IDs de manifiesto, evidencias, cursores, localizadores y texto fuente. Si el contexto está ausente, obsoleto, malformado o no cubre todas las obras del ámbito, devuelve `null`; no reconstruye capítulos ni completa posiciones.
+
+`HoidScreen` muestra esta información solo después de una respuesta trusted presentada y de la comparación final del progreso durable. El panel se limpia al iniciar otro turno, cambiar el ámbito, invalidar el progreso, reiniciar la sesión o descartar la procedencia. Es metadato descriptivo con `authorizationEffect: "none"`, nunca un permiso de conocimiento. Véase [CONVERSATION_READING_CONTEXT_DISPLAY.md](./CONVERSATION_READING_CONTEXT_DISPLAY.md).
+
+La integración no activa generación narrativa de producción: `App.tsx` sigue entregando `createBootstrap={null}` a `HoidTrustedScreenHost`. El bootstrap solo podrá habilitarse cuando la aplicación suministre raíces de confianza, registro editorial firmado, paquete de claims firmado, checkpoint anti-rollback y transporte de proveedor mediante los contratos existentes.

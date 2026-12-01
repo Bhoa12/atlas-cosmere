@@ -19,6 +19,8 @@ The projection contains the selected works, title, reading status, visible chapt
 
 The projection is ordered by the canonical answer scope, not by untrusted UI input order. Missing or stale context returns `null`; the screen never guesses a chapter.
 
+The screen port also binds the getter to the exact canonical set of works cited by its most recently presented answer. A caller cannot request another tracked work merely by supplying a different valid scope. A new send attempt, malformed scope, sink invalidation, reset or disposal clears that display capability.
+
 ## UI behaviour
 
 After a trusted answer has been presented and the screen has completed its final durable-progress comparison, `HoidScreen` requests the display projection for the works cited by that answer. It shows a local context panel with the chapter/ordinal and the completed prefix. A repeated chapter label is rendered as an index entry to avoid ambiguity.

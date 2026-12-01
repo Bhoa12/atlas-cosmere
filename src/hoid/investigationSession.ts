@@ -372,9 +372,16 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
       if (hasCompletedContext(context, raw.topic)) return true;
 
       sequence = sequence >= Number.MAX_SAFE_INTEGER ? 1 : sequence + 1;
+      // Keep the persisted entry aligned with HoidInvestigationHistoryEntry.
+      // CanonicalInvestigationContext also carries bookScope for request-time
+      // validation, but raw work IDs must not leak into the metadata-only history.
       const entry: HoidInvestigationHistoryEntry = Object.freeze({
-        ...context,
+        subjectFingerprint: context.subjectFingerprint,
+        domain: context.domain,
         topic: raw.topic,
+        progressRevision: context.progressRevision,
+        progressFingerprint: context.progressFingerprint,
+        scopeFingerprint: context.scopeFingerprint,
         sequence,
       });
       if (entries.length >= HOID_INVESTIGATION_SESSION_LIMIT) entries.shift();

@@ -1,0 +1,78 @@
+name: Hoid Run 455 — exact-unit conversation context
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run455
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run454
+    paths:
+      - "src/hoid/exactUnitConversationContext.ts"
+      - "src/hoid/exactUnitConversationContext.test.ts"
+      - "src/hoid/exactUnitReadingFocusCoordinator.ts"
+      - "src/hoid/exactUnitReadingFocusCoordinator.test.ts"
+      - "src/hoid/exactUnitReadingFocus.ts"
+      - "src/hoid/unitProgressCoordinator.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "src/hoid/unitProgressCursor.ts"
+      - "src/hoid/answerScope.ts"
+      - "src/hoid/bibliography.ts"
+      - "docs/hoid/EXACT_UNIT_CONVERSATION_CONTEXT.md"
+      - "docs/hoid/ARCHITECTURE.md"
+      - ".github/workflows/hoid-run455-exact-unit-conversation-context.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run455-exact-unit-conversation-context
+  cancel-in-progress: true
+
+jobs:
+  exact-unit-conversation-context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Conversation context and progress regression tests
+        run: >-
+          npx vitest run
+          src/hoid/exactUnitConversationContext.test.ts
+          src/hoid/exactUnitReadingFocusCoordinator.test.ts
+          src/hoid/exactUnitReadingFocus.test.ts
+          src/hoid/unitProgressCoordinator.test.ts
+          src/hoid/unitProgressLedger.test.ts
+          src/hoid/unitProgressCursor.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/exactUnitConversationContext.ts
+          src/hoid/exactUnitConversationContext.test.ts
+          src/hoid/exactUnitReadingFocusCoordinator.ts
+          src/hoid/exactUnitReadingFocus.ts
+          src/hoid/unitProgressCoordinator.ts
+          src/hoid/unitProgressLedger.ts
+          src/hoid/unitProgressCursor.ts
+          src/hoid/answerScope.ts
+          src/hoid/bibliography.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run454...HEAD

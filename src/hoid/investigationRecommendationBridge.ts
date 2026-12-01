@@ -47,6 +47,7 @@ export type HoidInvestigationRecommendationResult =
   | Readonly<{
       status: "ready";
       stage: "evidence-authorized";
+      subjectFingerprint: string;
       progressRevision: number;
       scopeFingerprint: string;
       items: readonly HoidInvestigationRecommendationItem[];
@@ -447,6 +448,7 @@ export function renderHoidInvestigationRecommendations(
   const result = Object.freeze({
     status: "ready" as const,
     stage: "evidence-authorized" as const,
+    subjectFingerprint,
     progressRevision: progress.revision,
     scopeFingerprint,
     items: Object.freeze(items),

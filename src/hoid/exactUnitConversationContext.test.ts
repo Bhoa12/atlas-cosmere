@@ -11,6 +11,7 @@ import { HoidUnitProgressCoordinator } from "./unitProgressCoordinator";
 import { createHoidExactUnitReadingFocusCoordinator } from "./exactUnitReadingFocusCoordinator";
 import {
   createHoidExactUnitConversationContextSession,
+  HoidExactUnitConversationContextSession,
   isHoidExactUnitConversationContextSession,
 } from "./exactUnitConversationContext";
 
@@ -73,6 +74,11 @@ describe("Hoid exact-unit conversation context",()=>{
     expect(createHoidExactUnitConversationContextSession(null,"tfe")).toEqual({
       status:"unavailable",reason:"invalid-coordinator",
     });
+    expect(() => new HoidExactUnitConversationContextSession({
+      getSnapshot: () => ({ status: "ready" }),
+      subscribe: () => () => {},
+      refresh: async () => ({ status: "ready" }),
+    }, "tfe")).toThrow();
     const {focus}=await setup();
     expect(createHoidExactUnitConversationContextSession(focus,"not-a-work")).toEqual({
       status:"unavailable",reason:"invalid-selection",

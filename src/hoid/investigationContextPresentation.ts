@@ -13,7 +13,10 @@ import {
   type HoidResolvedEntityAliasDisclosure,
 } from "./entityResolver";
 import type { HoidAnswerBookScope } from "./answerScope";
-import type { HoidInvestigationHistoryEntry } from "./investigationSession";
+import {
+  isHoidInvestigationHistoryEntry,
+  type HoidInvestigationHistoryEntry,
+} from "./investigationSession";
 import { fingerprintHoidCursorProgressSnapshot } from "./knowledgeGraph";
 import { sha256Hex } from "./sha256";
 import { HOID_SOURCE_BIBLIOGRAPHY } from "./bibliography";
@@ -143,6 +146,7 @@ function canonicalHistory(value: unknown): readonly HoidInvestigationHistoryEntr
   const result: HoidInvestigationHistoryEntry[] = [];
   const sequences = new Set<number>();
   for (const raw of entries) {
+    if (!isHoidInvestigationHistoryEntry(raw)) return null;
     const entry = exactRecord(raw, [
       "subjectFingerprint", "domain", "topic", "progressRevision",
       "progressFingerprint", "scopeFingerprint", "citationFingerprint", "citationCount", "sequence",

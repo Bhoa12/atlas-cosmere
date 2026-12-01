@@ -1,4 +1,4 @@
-import { HoidAnswer, HoidAnswerClaim, HoidAnswerEvidence, HoidAnswerRequest, HoidProvider } from "./types";
+import { HoidAnswer, HoidAnswerClaim, HoidAnswerEvidence, HoidAnswerRequest, HoidProvider, HoidProviderInvocationContext } from "./types";
 import { HoidKnowledgeCatalog, HoidKnowledgeEntry } from "./catalog";
 import { retrieveAuthorized } from "./retrieval";
 import { validatedKnowledge } from "./catalogValidation";
@@ -7,7 +7,7 @@ import { DEFAULT_MAX_PROVIDER_TEXT_LENGTH, validProviderText } from "./providerO
 import { filterClaimsByAuthorizedIds } from "./responseFilter";
 import { authorizeReading, catalogBookIds } from "./authorizationBoundary";
 import { boundAuthorizedContext } from "./contextBudget";
-import { answerWithinTimeout } from "./providerTimeout";
+import { invokeWithProviderDeadline } from "./providerTimeout";
 import { validHoidQuestion } from "./requestValidation";
 import { validReadingPositions } from "./readingValidation";
 import { evidenceCitationFor } from "./evidenceScope";
@@ -68,7 +68,11 @@ export type ProviderKnowledgeContextEntry = Readonly<{
 }>;
 
 export interface ContextualHoidProvider extends HoidProvider {
-  answerWithContext(request: HoidAnswerRequest, context: readonly ProviderKnowledgeContextEntry[]): Promise<string>;
+  answerWithContext(
+    request: HoidAnswerRequest,
+    context: readonly ProviderKnowledgeContextEntry[],
+    invocation?: HoidProviderInvocationContext,
+  ): Promise<string>;
 }
 
 export type EvidenceBoundClaim = { text: string; evidenceIds: readonly string[] };
@@ -77,6 +81,7 @@ export interface EvidenceBoundHoidProvider {
   answerWithEvidence(
     request: HoidAnswerRequest,
     context: readonly ProviderKnowledgeContextEntry[],
+    invocation?: HoidProviderInvocationContext,
   ): Promise<readonly EvidenceBoundClaim[]>;
 }
 
@@ -256,11 +261,18 @@ export class HoidPipeline {
     try {
       const provider = this.provider as Partial<EvidenceBoundHoidProvider & ContextualHoidProvider>;
       if (typeof provider.answerWithEvidence === "function") {
-        const claims = await answerWithinTimeout(provider.answerWithEvidence(snapshot.request, snapshot.context), this.providerTimeoutMs);
-        if (claims === null || !Array.isArray(claims)) {
+        const invocation = await invokeWithProviderDeadline(
+          signal => provider.answerWithEvidence!(
+            snapshot.request,
+            snapshot.context,
+            Object.freeze({ signal }),
+          ),
+          this.providerTimeoutMs,
+        );
+        if (invocation.status !== "completed" || !Array.isArray(invocation.value)) {
           return { blocked: false, reason: "provider-unavailable", text: "La fuente de conocimiento no está disponible a tiempo. Hoid no inventará una respuesta." };
         }
-        const output = evidenceOutput(claims, snapshot.context);
+        const output = evidenceOutput(invocation.value, snapshot.context);
         if (!output || catalog.lockedMatches(output.text, reading).length > 0) {
           return blocked("provider-output", "No puedo verificar que esa respuesta esté respaldada únicamente por conocimiento que ya hayas desbloqueado.");
         }
@@ -277,14 +289,19 @@ export class HoidPipeline {
       }
 
       const legacy = this.provider as HoidProvider;
-      const operation = typeof provider.answerWithContext === "function"
-        ? provider.answerWithContext(snapshot.request, snapshot.context)
-        : legacy.answer(snapshot.request);
-      const text = await answerWithinTimeout(operation, this.providerTimeoutMs);
-      if (text === null) {
+      const invocation = await invokeWithProviderDeadline(
+        signal => {
+          const context = Object.freeze({ signal });
+          return typeof provider.answerWithContext === "function"
+            ? provider.answerWithContext(snapshot.request, snapshot.context, context)
+            : legacy.answer(snapshot.request, context);
+        },
+        this.providerTimeoutMs,
+      );
+      if (invocation.status !== "completed") {
         return { blocked: false, reason: "provider-unavailable", text: "La fuente de conocimiento no está disponible a tiempo. Hoid no inventará una respuesta." };
       }
-      const safeText = validProviderText(text);
+      const safeText = validProviderText(invocation.value);
       if (safeText === null) {
         return { blocked: false, reason: "provider-unavailable", text: "La fuente de conocimiento devolvió una respuesta inválida. Hoid no inventará una respuesta." };
       }

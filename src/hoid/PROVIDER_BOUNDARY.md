@@ -120,3 +120,24 @@ La solicitud estricta puede incluir un ámbito local `bookScope` opcional con do
 El ámbito solo restringe. No desbloquea evidencia, no sustituye el progreso y no se envía como permiso al proveedor. Antes de construir candidatos, Hoid exige que toda la evidencia de cada afirmación pertenezca al ámbito y que cada fuente haya superado por separado su `evidenceUnlock`. En un ámbito `cross-work`, el conjunto final seleccionado debe aportar evidencia de todas las obras solicitadas; si falta una, la respuesta se retiene.
 
 El ámbito se incorpora al fingerprint de la solicitud de selección para impedir que una selección de otra pregunta, progreso o alcance se reutilice. El proveedor sigue recibiendo únicamente candidatos ya autorizados y puede devolver únicamente sus IDs. La reconciliación y la cobertura final se vuelven a comprobar localmente.
+
+
+## Deadline y cancelación de adaptadores de respuesta
+
+Las rutas de compatibilidad de texto libre (\`HoidService\` y \`HoidPipeline\`) usan
+el mismo límite de invocación que los adaptadores de selección estructurada.
+Cada llamada a \`HoidProvider.answer\`, \`answerWithContext\` o
+\`answerWithEvidence\` recibe un segundo/tercer argumento opcional
+\`HoidProviderInvocationContext\` con un \`AbortSignal\` exclusivo de esa
+invocación.
+
+El runtime instala el deadline y el listener antes de despachar el adaptador.
+Si vence el plazo, aborta la señal y devuelve indisponibilidad; una respuesta
+o rechazo tardío se observa y descarta, y nunca vuelve a entrar en la ruta de
+presentación. Un timeout inválido tampoco despacha el proveedor.
+
+Los adaptadores deben propagar la señal al transporte HTTP/SDK cuando sea
+posible. Si el proveedor ignora la señal, Hoid garantiza que el resultado tardío
+no se presenta, pero no puede garantizar que el trabajo remoto se detenga
+físicamente. No hay reintentos automáticos. La autorización de progreso,
+claims, citas y filtros anti-spoiler permanece local y no se delega al proveedor.

@@ -81,6 +81,15 @@ const MAX_SUGGESTIONS = 8;
 const MAX_CITATIONS = 64;
 export const HOID_INVESTIGATION_SESSION_LIMIT = 64;
 
+const INVESTIGATION_HISTORY_ENTRIES = new WeakSet<object>();
+
+/** Only entries emitted by the local investigation session are accepted as memory. */
+export function isHoidInvestigationHistoryEntry(
+  value: unknown,
+): value is HoidInvestigationHistoryEntry {
+  return value !== null && typeof value === "object" &&
+    INVESTIGATION_HISTORY_ENTRIES.has(value as object);
+}
 
 function exactRecord(
   value: unknown,
@@ -401,6 +410,7 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
         citationCount: answerCitations.length,
         sequence,
       });
+      INVESTIGATION_HISTORY_ENTRIES.add(entry);
       if (entries.length >= HOID_INVESTIGATION_SESSION_LIMIT) entries.shift();
       entries.push(entry);
       return true;
@@ -482,7 +492,11 @@ export function createHoidInvestigationSession(): HoidInvestigationSession {
     },
 
     getHistory(): readonly HoidInvestigationHistoryEntry[] {
-      return Object.freeze(entries.map(entry => Object.freeze({ ...entry })));
+      return Object.freeze(entries.map(entry => {
+        const copy = Object.freeze({ ...entry });
+        INVESTIGATION_HISTORY_ENTRIES.add(copy);
+        return copy;
+      }));
     },
 
     reset(): void {

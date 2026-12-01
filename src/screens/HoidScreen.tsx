@@ -2205,10 +2205,10 @@ export const HoidScreen: React.FC<{
 
     try {
       const currentProgress = await awaitHoidSessionOperation(
-      const currentProgress =   recommendationRequestSession,
-      const currentProgress =   ticket,
-      const currentProgress =   () => progressRefreshRef.current(),
-      const currentProgress = );
+        recommendationRequestSession,
+        ticket,
+        () => progressRefreshRef.current(),
+      );
       if (!recommendationRequestSession.isCurrent(ticket)) return;
       const projection = currentProgress
         ? projectHoidCursorProgressSnapshot(currentProgress)
@@ -2235,10 +2235,10 @@ export const HoidScreen: React.FC<{
       // The synchronous adapter is still followed by a fresh authoritative read.
       // This closes the interval between calculation and committing React state.
       const latestProgress = await awaitHoidSessionOperation(
-      const latestProgress =   recommendationRequestSession,
-      const latestProgress =   ticket,
-      const latestProgress =   () => progressRefreshRef.current(),
-      const latestProgress = );
+        recommendationRequestSession,
+        ticket,
+        () => progressRefreshRef.current(),
+      );
       if (!recommendationRequestSession.isCurrent(ticket)) return;
       const latestProjection = latestProgress
         ? projectHoidCursorProgressSnapshot(latestProgress)
@@ -2319,10 +2319,10 @@ export const HoidScreen: React.FC<{
       }
 
       const currentProgress = await awaitHoidSessionOperation(
-      const currentProgress =   recommendationRequestSession,
-      const currentProgress =   ticket,
-      const currentProgress =   () => progressRefreshRef.current(),
-      const currentProgress = );
+        recommendationRequestSession,
+        ticket,
+        () => progressRefreshRef.current(),
+      );
       if (!recommendationRequestSession.isCurrent(ticket)) return;
       const projection = currentProgress ? projectHoidCursorProgressSnapshot(currentProgress) : null;
       if (!currentProgress || projection?.status !== 'ready') {
@@ -2373,10 +2373,10 @@ export const HoidScreen: React.FC<{
         }
 
         const latestProgress = await awaitHoidSessionOperation(
-        const latestProgress =   recommendationRequestSession,
-        const latestProgress =   ticket,
-        const latestProgress =   () => progressRefreshRef.current(),
-        const latestProgress = );
+          recommendationRequestSession,
+          ticket,
+          () => progressRefreshRef.current(),
+        );
         if (!recommendationRequestSession.isCurrent(ticket)) return;
         const latestProjection = latestProgress
           ? projectHoidCursorProgressSnapshot(latestProgress)

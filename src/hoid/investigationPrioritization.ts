@@ -50,6 +50,7 @@ type CanonicalDomainCoverage = Readonly<{
 }>;
 
 type CanonicalCoverage = Readonly<{
+  subjectFingerprint: string;
   progressRevision: number;
   scopeFingerprint: string;
   domains: readonly CanonicalDomainCoverage[];
@@ -151,10 +152,12 @@ function canonicalTopicSubset(
 }
 
 function canonicalCoverage(value: unknown): CanonicalCoverage | null {
-  const raw = exactRecord(value, ["status", "progressRevision", "scopeFingerprint", "coverage"]);
+  const raw = exactRecord(value, ["status", "subjectFingerprint", "progressRevision", "scopeFingerprint", "coverage"]);
   if (
     !raw ||
     raw.status !== "ready" ||
+    typeof raw.subjectFingerprint !== "string" ||
+    !SHA256.test(raw.subjectFingerprint) ||
     typeof raw.progressRevision !== "number" ||
     !Number.isSafeInteger(raw.progressRevision) ||
     raw.progressRevision < 0 ||
@@ -212,6 +215,7 @@ function canonicalCoverage(value: unknown): CanonicalCoverage | null {
   }
 
   return Object.freeze({
+    subjectFingerprint: raw.subjectFingerprint,
     progressRevision: raw.progressRevision,
     scopeFingerprint: raw.scopeFingerprint,
     domains: Object.freeze(domains),
@@ -255,11 +259,17 @@ function canonicalInterests(value: unknown): readonly HoidInvestigationInterest[
 export function planHoidInvestigationGapPriorities(
   input: unknown,
 ): HoidInvestigationPriorityPlanResult {
-  const request = exactRecord(input, ["coverage", "interests"], ["limit"]);
+  const request = exactRecord(input, ["coverage", "subjectLabel", "interests"], ["limit"]);
   if (!request) return Object.freeze({ status: "unavailable", reason: "invalid-request" });
+
+  const subjectFingerprint = fingerprintHoidInvestigationSubject(request.subjectLabel);
+  if (!subjectFingerprint) return Object.freeze({ status: "unavailable", reason: "invalid-subject" });
 
   const coverage = canonicalCoverage(request.coverage);
   if (!coverage) return Object.freeze({ status: "unavailable", reason: "invalid-coverage" });
+  if (coverage.subjectFingerprint !== subjectFingerprint) {
+    return Object.freeze({ status: "unavailable", reason: "subject-mismatch" });
+  }
 
   const interests = canonicalInterests(request.interests);
   if (!interests) return Object.freeze({ status: "unavailable", reason: "invalid-interests" });

@@ -1,0 +1,90 @@
+name: Hoid Run 471 — evidence-bound investigation coverage
+
+on:
+  push:
+    branches:
+      - "feat/hoid-ia-core-run471"
+    paths:
+      - "src/hoid/investigationCoverage.ts"
+      - "src/hoid/investigationCoverage.test.ts"
+      - "src/hoid/investigationDomainTopics.ts"
+      - "src/hoid/investigationSession.test.ts"
+      - "src/hoid/investigationSession.ts"
+      - "src/hoid/investigationContext.ts"
+      - "src/hoid/investigationContext.test.ts"
+      - "src/hoid/investigationContextPresentation.ts"
+      - "src/hoid/investigationContextPresentation.test.ts"
+      - "src/hoid/investigationContextConversation.test.ts"
+      - "docs/hoid/RUN471_EVIDENCE_BOUND_INVESTIGATION_COVERAGE.md"
+      - ".github/workflows/hoid-run471-evidence-bound-investigation-coverage.yml"
+  pull_request:
+    branches:
+      - "feat/hoid-ia-core-run470"
+    paths:
+      - "src/hoid/investigationCoverage.ts"
+      - "src/hoid/investigationCoverage.test.ts"
+      - "src/hoid/investigationDomainTopics.ts"
+      - "src/hoid/investigationSession.test.ts"
+      - "src/hoid/investigationSession.ts"
+      - "src/hoid/investigationContext.ts"
+      - "src/hoid/investigationContext.test.ts"
+      - "src/hoid/investigationContextPresentation.ts"
+      - "src/hoid/investigationContextPresentation.test.ts"
+      - "src/hoid/investigationContextConversation.test.ts"
+      - "docs/hoid/RUN471_EVIDENCE_BOUND_INVESTIGATION_COVERAGE.md"
+      - ".github/workflows/hoid-run471-evidence-bound-investigation-coverage.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run471-investigation-coverage
+  cancel-in-progress: true
+
+jobs:
+  investigation-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Investigation history, coverage and context regressions
+        run: >-
+          npx vitest run
+          src/hoid/investigationSession.test.ts
+          src/hoid/investigationCoverage.test.ts
+          src/hoid/investigationContext.test.ts
+          src/hoid/investigationContextPresentation.test.ts
+          src/hoid/investigationContextConversation.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react-native
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/investigationCoverage.ts
+          src/hoid/investigationDomainTopics.ts
+          src/hoid/investigationSession.ts
+          src/hoid/investigationContext.ts
+          src/hoid/investigationContextPresentation.ts
+          src/hoid/investigationCoverage.test.ts
+          src/hoid/investigationSession.test.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run470...HEAD

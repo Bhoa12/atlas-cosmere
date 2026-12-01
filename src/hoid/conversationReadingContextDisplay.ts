@@ -1,5 +1,6 @@
 import { canonicalizeHoidAnswerBookScope, type HoidAnswerBookScope } from "./answerScope";
-import { isKnownHoidSource } from "./bibliography";
+import { HOID_SOURCE_BIBLIOGRAPHY, isKnownHoidSource } from "./bibliography";
+import { createHoidUnitProgressCursor } from "./unitProgressCursor";
 
 export type HoidConversationReadingContextDisplayPosition =
   | Readonly<{
@@ -68,6 +69,7 @@ const CURRENT_UNIT_KEYS = [
   "chapterLabelAmbiguous",
 ] as const;
 const SHA256_PATTERN = /^[a-f0-9]{64}$/u;
+const WORK_TITLES = new Map(HOID_SOURCE_BIBLIOGRAPHY.map(work => [work.id, work.title] as const));
 
 function exactRecord(
   value: unknown,
@@ -155,7 +157,7 @@ function canonicalPosition(value: unknown): HoidConversationReadingContextDispla
     typeof record.bookId !== "string" ||
     !isKnownHoidSource(record.bookId) ||
     typeof record.title !== "string" ||
-    record.title.trim().length === 0 ||
+    record.title !== WORK_TITLES.get(record.bookId) ||
     record.title.length > 256) return null;
 
   if (record.order !== undefined && !nonNegativeInteger(record.order)) return null;
@@ -187,6 +189,23 @@ function canonicalPosition(value: unknown): HoidConversationReadingContextDispla
     record.nextLockedUnitOrdinal !== current.ordinal ||
     (record.manifestCoverage !== "verified-numeric-chapters" &&
       record.manifestCoverage !== "partial-before-ambiguous-chapter")) return null;
+
+  const exactCursor = createHoidUnitProgressCursor(record.bookId, {
+    chapterNumber: current.chapterNumber,
+    unitId: current.unitId,
+  });
+  if (exactCursor.status !== "ready" ||
+    exactCursor.cursor.reference.ordinal !== current.ordinal ||
+    exactCursor.cursor.reference.labelAmbiguous !== current.chapterLabelAmbiguous ||
+    exactCursor.boundary.completedThroughOrdinal !== record.completedThroughOrdinal ||
+    (exactCursor.boundary.legacyReadingPosition?.chapter ?? null) !== record.completedThroughChapter ||
+    exactCursor.boundary.currentOrdinal !== record.nextLockedUnitOrdinal ||
+    exactCursor.boundary.currentChapterNumber !== current.chapterNumber) return null;
+
+  const manifestCoverage = exactCursor.cursor.reference.labelAmbiguous
+    ? "partial-before-ambiguous-chapter"
+    : "verified-numeric-chapters";
+  if (record.manifestCoverage !== manifestCoverage) return null;
 
   return Object.freeze({
     bookId: record.bookId,

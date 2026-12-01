@@ -2064,6 +2064,7 @@ export const HoidScreen: React.FC<{
             progressRevision: completedInvestigation.progressRevision,
             progressFingerprint: completedInvestigation.progressFingerprint,
             bookScope: investigationBookScope,
+            answerCitations: citas ?? [],
             suggestions: preguntasSugeridas ?? [],
           });
         } else if (recorded && completedInvestigation.domain === 'magic-system') {
@@ -2073,6 +2074,7 @@ export const HoidScreen: React.FC<{
             progressRevision: completedInvestigation.progressRevision,
             progressFingerprint: completedInvestigation.progressFingerprint,
             bookScope: investigationBookScope,
+            answerCitations: citas ?? [],
             suggestions: magicFollowUpSuggestions ?? [],
           });
           preguntasSugeridas = visibleMagicFollowUps.map(suggestion => Object.freeze({

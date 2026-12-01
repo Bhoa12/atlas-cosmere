@@ -945,6 +945,7 @@ export const HoidScreen: React.FC<{
     conversationContextRef.current = null;
     typedConversationContextRef.current = null;
     conversationScopeBindingRef.current = null;
+    setTrustedReadingContext(null);
     conversationTurnSession.invalidate();
     trustedConversationApplicationAdapter.invalidate();
     activeTrustedConversationDispatchRef.current = null;

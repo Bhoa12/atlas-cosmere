@@ -47,6 +47,7 @@ export type HoidInvestigationRecommendationResult =
   | Readonly<{
       status: "ready";
       stage: "evidence-authorized";
+      subjectFingerprint: string;
       progressRevision: number;
       scopeFingerprint: string;
       items: readonly HoidInvestigationRecommendationItem[];
@@ -63,6 +64,16 @@ export type HoidInvestigationRecommendationResult =
         | "invalid-assignments"
         | "invalid-renderer-result";
     }>;
+
+const TRUSTED_RECOMMENDATION_RESULTS = new WeakSet<object>();
+
+/** Only results emitted by the local evidence-authorized bridge may be used to explain recommendations. */
+export function isHoidInvestigationRecommendationResult(
+  value: unknown,
+): value is Extract<HoidInvestigationRecommendationResult, { status: "ready" }> {
+  return value !== null && typeof value === "object" &&
+    TRUSTED_RECOMMENDATION_RESULTS.has(value as object);
+}
 
 type CanonicalProgress = Readonly<{
   revision: number;
@@ -434,11 +445,14 @@ export function renderHoidInvestigationRecommendations(
     }));
   }
 
-  return Object.freeze({
-    status: "ready",
-    stage: "evidence-authorized",
+  const result = Object.freeze({
+    status: "ready" as const,
+    stage: "evidence-authorized" as const,
+    subjectFingerprint,
     progressRevision: progress.revision,
     scopeFingerprint,
     items: Object.freeze(items),
   });
+  TRUSTED_RECOMMENDATION_RESULTS.add(result);
+  return result;
 }

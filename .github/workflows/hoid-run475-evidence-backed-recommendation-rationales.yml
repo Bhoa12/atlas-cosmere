@@ -1,0 +1,111 @@
+name: Hoid Run 475 — evidence-backed recommendation rationales
+
+on:
+  push:
+    branches:
+      - "feat/hoid-ia-core-run475"
+    paths:
+      - "src/hoid/investigationCoverage.ts"
+      - "src/hoid/investigationPrioritization.ts"
+      - "src/hoid/investigationRecommendationAssignment.ts"
+      - "src/hoid/investigationRecommendationBridge.ts"
+      - "src/hoid/investigationRecommendationRationale.ts"
+      - "src/hoid/investigationCoverage.test.ts"
+      - "src/hoid/investigationPrioritization.test.ts"
+      - "src/hoid/investigationRecommendationBridge.test.ts"
+      - "src/hoid/investigationRecommendationRationale.test.ts"
+      - "src/hoid/investigationDomainTopics.ts"
+      - "src/hoid/investigationSession.ts"
+      - "src/hoid/investigationIdentity.ts"
+      - "src/hoid/evidenceRuntime.ts"
+      - "src/hoid/evidenceScope.ts"
+      - "src/hoid/cursorEvidenceRuntime.ts"
+      - "src/hoid/approvedClaimIntegrity.ts"
+      - "docs/hoid/RUN475_EVIDENCE_BACKED_RECOMMENDATION_RATIONALES.md"
+      - ".github/workflows/hoid-run475-evidence-backed-recommendation-rationales.yml"
+  pull_request:
+    branches:
+      - "feat/hoid-ia-core-run474"
+    paths:
+      - "src/hoid/investigationCoverage.ts"
+      - "src/hoid/investigationPrioritization.ts"
+      - "src/hoid/investigationRecommendationAssignment.ts"
+      - "src/hoid/investigationRecommendationBridge.ts"
+      - "src/hoid/investigationRecommendationRationale.ts"
+      - "src/hoid/investigationCoverage.test.ts"
+      - "src/hoid/investigationPrioritization.test.ts"
+      - "src/hoid/investigationRecommendationBridge.test.ts"
+      - "src/hoid/investigationRecommendationRationale.test.ts"
+      - "src/hoid/investigationDomainTopics.ts"
+      - "src/hoid/investigationSession.ts"
+      - "src/hoid/investigationIdentity.ts"
+      - "src/hoid/evidenceRuntime.ts"
+      - "src/hoid/evidenceScope.ts"
+      - "src/hoid/cursorEvidenceRuntime.ts"
+      - "src/hoid/approvedClaimIntegrity.ts"
+      - "docs/hoid/RUN475_EVIDENCE_BACKED_RECOMMENDATION_RATIONALES.md"
+      - ".github/workflows/hoid-run475-evidence-backed-recommendation-rationales.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run475-evidence-backed-recommendation-rationales
+  cancel-in-progress: true
+
+jobs:
+  recommendation-rationales:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Coverage, prioritization, bridge and rationale regressions
+        run: >-
+          npx vitest run
+          src/hoid/investigationCoverage.test.ts
+          src/hoid/investigationPrioritization.test.ts
+          src/hoid/investigationRecommendationBridge.test.ts
+          src/hoid/investigationRecommendationRationale.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --jsx react-native
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/investigationCoverage.ts
+          src/hoid/investigationPrioritization.ts
+          src/hoid/investigationRecommendationAssignment.ts
+          src/hoid/investigationRecommendationBridge.ts
+          src/hoid/investigationRecommendationRationale.ts
+          src/hoid/investigationDomainTopics.ts
+          src/hoid/investigationSession.ts
+          src/hoid/investigationIdentity.ts
+          src/hoid/evidenceRuntime.ts
+          src/hoid/evidenceScope.ts
+          src/hoid/cursorEvidenceRuntime.ts
+          src/hoid/cursorProgressFingerprint.ts
+          src/hoid/approvedClaimIntegrity.ts
+          src/hoid/investigationCoverage.test.ts
+          src/hoid/investigationPrioritization.test.ts
+          src/hoid/investigationRecommendationBridge.test.ts
+          src/hoid/investigationRecommendationRationale.test.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run474...HEAD

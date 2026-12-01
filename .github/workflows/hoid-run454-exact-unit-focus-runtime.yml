@@ -1,0 +1,83 @@
+name: Hoid Run 454 — exact-unit focus runtime
+
+on:
+  push:
+    branches:
+      - feat/hoid-ia-core-run454
+  pull_request:
+    branches:
+      - feat/hoid-ia-core-run453
+    paths:
+      - "src/hoid/exactUnitReadingFocusCoordinator.ts"
+      - "src/hoid/exactUnitReadingFocusCoordinator.test.ts"
+      - "src/hoid/exactUnitReadingFocus.ts"
+      - "src/hoid/unitProgressCoordinator.ts"
+      - "src/hoid/unitProgressCoordinator.test.ts"
+      - "src/hoid/unitProgressLedger.ts"
+      - "src/hoid/unitProgressLedger.test.ts"
+      - "src/hoid/unitProgressCursor.ts"
+      - "src/hoid/unitProgressCursor.test.ts"
+      - "src/hoid/unitSqliteProgressStore.ts"
+      - "src/hoid/unitSqliteProgressStore.test.ts"
+      - "src/hoid/expoUnitProgressCoordinator.ts"
+      - "src/hoid/expoHoidDatabase.ts"
+      - "src/hoid/sharedSqliteDatabase.ts"
+      - "docs/hoid/EXACT_UNIT_READING_FOCUS_RUNTIME.md"
+      - "docs/hoid/EXACT_UNIT_READING_FOCUS.md"
+      - "docs/hoid/ARCHITECTURE.md"
+      - ".github/workflows/hoid-run454-exact-unit-focus-runtime.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-run454-exact-unit-focus-runtime
+  cancel-in-progress: true
+
+jobs:
+  exact-unit-focus-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Exact-unit focus and progress regression tests
+        run: >-
+          npx vitest run
+          src/hoid/exactUnitReadingFocusCoordinator.test.ts
+          src/hoid/exactUnitReadingFocus.test.ts
+          src/hoid/unitProgressCoordinator.test.ts
+          src/hoid/unitProgressLedger.test.ts
+          src/hoid/unitProgressCursor.test.ts
+          src/hoid/unitSqliteProgressStore.test.ts
+
+      - name: Strict TypeScript check
+        run: >-
+          npx tsc --noEmit --strict
+          --target ES2020
+          --module es2020
+          --moduleResolution node
+          --allowSyntheticDefaultImports
+          --skipLibCheck
+          --lib ES2020,DOM
+          src/hoid/exactUnitReadingFocusCoordinator.ts
+          src/hoid/exactUnitReadingFocusCoordinator.test.ts
+          src/hoid/exactUnitReadingFocus.ts
+          src/hoid/unitProgressCoordinator.ts
+          src/hoid/unitProgressLedger.ts
+          src/hoid/unitProgressCursor.ts
+          src/hoid/unitSqliteProgressStore.ts
+          src/hoid/expoUnitProgressCoordinator.ts
+          src/hoid/expoHoidDatabase.ts
+
+      - name: Diff whitespace check
+        run: git diff --check origin/feat/hoid-ia-core-run453...HEAD

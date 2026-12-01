@@ -631,10 +631,15 @@ export const HoidScreen: React.FC<{
   ) => {
     // A reader capability change invalidates any open request, even when a
     // replacement reader is immediately available for another work.
+    const hadActiveOpen = readerNavigationSession.isActive();
     readerNavigationSession.invalidate();
     setReaderOpening(false);
     setReaderPortState(port && workId ? Object.freeze({ port, workId }) : null);
-    if (!port) setReaderMessage('');
+    setReaderMessage(
+      hadActiveOpen
+        ? 'El lector local ha cambiado. Se ha cancelado la apertura anterior.'
+        : '',
+    );
   }, [readerNavigationSession]);
   const handleEditorialSourceAccessPortChange = useCallback((
     port: HoidEditorialSourceDocumentAccessPort | null,
@@ -880,7 +885,11 @@ export const HoidScreen: React.FC<{
     activeMagicSystemDispatchRef.current = null;
     trustedConversationPort?.resetContext();
     recommendationRequestSession.invalidate();
+    const hadActiveReaderOpen = readerNavigationSession.isActive();
     readerNavigationSession.invalidate();
+    if (hadActiveReaderOpen) {
+      setReaderMessage('El progreso ha cambiado. Se ha cancelado la apertura anterior; vuelve a solicitarla.');
+    }
     investigationSession.reset();
     setResearchIntent(null);
     setCargandoRecomendaciones(false);

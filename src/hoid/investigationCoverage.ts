@@ -33,9 +33,16 @@ export type HoidInvestigationCoverageResult =
       reason: "invalid-request" | "invalid-subject" | "invalid-progress" | "invalid-scope" | "invalid-history";
     }>;
 
+const TRUSTED_COVERAGE_PROJECTIONS = new WeakSet<object>();
 const SHA256 = /^[a-f0-9]{64}$/u;
 const MAX_HISTORY = 64;
 const MAX_CITATIONS = 64;
+export function isHoidInvestigationCoverageProjection(
+  value: unknown,
+): value is Extract<HoidInvestigationCoverageResult, { status: "ready" }> {
+  return value !== null && typeof value === "object" && TRUSTED_COVERAGE_PROJECTIONS.has(value as object);
+}
+
 const HISTORY_KEYS = Object.freeze([
   "subjectFingerprint",
   "domain",
@@ -213,11 +220,13 @@ export function planHoidInvestigationCoverage(input: unknown): HoidInvestigation
     });
   });
 
-  return Object.freeze({
-    status: "ready",
+  const projection = Object.freeze({
+    status: "ready" as const,
     subjectFingerprint,
     progressRevision: request.progressRevision,
     scopeFingerprint,
     coverage: Object.freeze(coverage),
   });
+  TRUSTED_COVERAGE_PROJECTIONS.add(projection);
+  return projection;
 }

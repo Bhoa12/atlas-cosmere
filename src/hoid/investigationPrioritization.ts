@@ -1,4 +1,5 @@
 import { fingerprintHoidInvestigationSubject } from "./investigationIdentity";
+import { isHoidInvestigationCoverageProjection } from "./investigationCoverage";
 import {
   getHoidInvestigationTopics,
   HOID_INVESTIGATION_DOMAINS,
@@ -32,6 +33,7 @@ export type HoidInvestigationGapPriority = Readonly<{
 export type HoidInvestigationPriorityPlanResult =
   | Readonly<{
       status: "ready";
+      subjectFingerprint: string;
       stage: "priority-only";
       requiresEvidenceAuthorization: true;
       progressRevision: number;
@@ -57,10 +59,17 @@ type CanonicalCoverage = Readonly<{
   domains: readonly CanonicalDomainCoverage[];
 }>;
 
+const TRUSTED_PRIORITY_PLANS = new WeakSet<object>();
 const SHA256 = /^[a-f0-9]{64}$/u;
 const MAX_INTERESTS = 64;
 const DEFAULT_LIMIT = 3;
 const MAX_LIMIT = 5;
+
+export function isHoidInvestigationPriorityPlan(
+  value: unknown,
+): value is Extract<HoidInvestigationPriorityPlanResult, { status: "ready" }> {
+  return value !== null && typeof value === "object" && TRUSTED_PRIORITY_PLANS.has(value as object);
+}
 
 function exactRecord(
   value: unknown,
@@ -266,6 +275,9 @@ export function planHoidInvestigationGapPriorities(
   const subjectFingerprint = fingerprintHoidInvestigationSubject(request.subjectLabel);
   if (!subjectFingerprint) return Object.freeze({ status: "unavailable", reason: "invalid-subject" });
 
+  if (!isHoidInvestigationCoverageProjection(request.coverage)) {
+    return Object.freeze({ status: "unavailable", reason: "invalid-coverage" });
+  }
   const coverage = canonicalCoverage(request.coverage);
   if (!coverage) return Object.freeze({ status: "unavailable", reason: "invalid-coverage" });
   if (coverage.subjectFingerprint !== subjectFingerprint) {
@@ -322,12 +334,15 @@ export function planHoidInvestigationGapPriorities(
       (topicOrder.get(right.domain + ":" + right.topic) ?? 0)
   );
 
-  return Object.freeze({
-    status: "ready",
-    stage: "priority-only",
-    requiresEvidenceAuthorization: true,
+  const plan = Object.freeze({
+    status: "ready" as const,
+    subjectFingerprint,
+    stage: "priority-only" as const,
+    requiresEvidenceAuthorization: true as const,
     progressRevision: coverage.progressRevision,
     scopeFingerprint: coverage.scopeFingerprint,
     items: Object.freeze(items.slice(0, limit)),
   });
+  TRUSTED_PRIORITY_PLANS.add(plan);
+  return plan;
 }

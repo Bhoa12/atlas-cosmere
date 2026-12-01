@@ -206,20 +206,20 @@ describe("Hoid local EPUB editorial source access router", () => {
   it("does not treat a navigation locator as proof that the chapter body was inspected", async () => {
     const manifestResult = getHoidReadingManifest("tfe");
     if (manifestResult.status !== "ready") throw new Error("Fixture manifest unavailable");
-    const unit = manifestResult.manifest.units.find(item => item.chapterNumber === 12);
+    const unit = manifestResult.manifest.units.find(item => item.chapterNumber === 13);
     if (!unit?.locatorId) throw new Error("Fixture chapter locator unavailable");
     expect(getVerifiedChapterDocumentSha256(
       "tfe",
       manifestResult.manifest.editionId,
       manifestResult.manifest.navigationSha256,
-      12,
+      13,
     )).toBeNull();
 
     const value = fixture("tfe", "tfe-source");
     const router = readyRouter(value.session);
     const result = await router.port.inspectChapter(Object.freeze({
       ...value.request,
-      chapterNumber: 12,
+      chapterNumber: 13,
       locatorId: unit.locatorId,
       expectedDocumentSha256: SHA_A,
     }), { signal: new AbortController().signal });

@@ -37,6 +37,7 @@ The dedicated workflow runs:
 - investigation coverage and prioritization regressions
 - recommendation bridge and rationale regressions
 - strict TypeScript for the affected runtime, contracts, and tests
+- production composition regression (must abstain while registries are empty)
 - `git diff --check`
 
 The run is considered validated only when Actions completes successfully on the final branch HEAD.

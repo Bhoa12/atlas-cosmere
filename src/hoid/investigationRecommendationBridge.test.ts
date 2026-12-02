@@ -19,6 +19,7 @@ import {
 import {
   createHoidApprovedRecommendationRenderer,
   createHoidEvidenceRuntime,
+  isHoidApprovedRecommendationRenderer,
   type HoidApprovedRecommendationRenderer,
 } from "./evidenceRuntime";
 import { createHoidApprovedClaimAttestation } from "./approvedClaimIntegrity";
@@ -198,6 +199,15 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       evidenceIds: ["evidence-alpha"],
     });
     expect(result.items[0].sources).toEqual([source]);
+  });
+
+  it("mints a frozen renderer capability only from a factory-created, frozen runtime instance", () => {
+    const { runtime, renderer } = makeRenderer([citation()]);
+    expect(Object.isFrozen(runtime)).toBe(true);
+    expect(Object.isFrozen(renderer)).toBe(true);
+    expect(isHoidApprovedRecommendationRenderer(renderer)).toBe(true);
+    expect(isHoidApprovedRecommendationRenderer({ ...renderer })).toBe(false);
+    expect(createHoidApprovedRecommendationRenderer(Object.create(Object.getPrototypeOf(runtime)))).toBeNull();
   });
 
   it("does not authorize the currently open first chapter before it is completed", () => {

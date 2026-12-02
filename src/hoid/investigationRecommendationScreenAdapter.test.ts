@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  hoidRecommendationPairKey,
   isHoidScreenInvestigationRecommendationViewCurrent,
   projectHoidInvestigationRecommendationsForScreen,
 } from "./investigationRecommendationScreenAdapter";
 
 describe("investigation recommendation screen adapter", () => {
+  it("uses collision-free tuple keys even when labels contain delimiters", () => {
+    const first = hoidRecommendationPairKey("a\nb", "c");
+    const second = hoidRecommendationPairKey("a", "b\nc");
+    expect(first).not.toBe(second);
+    expect(hoidRecommendationPairKey("domain", "topic")).toBe('["domain","topic"]');
+  });
+
   it("rejects provider-shaped and serialized executions", () => {
     const providerValue = {
       status: "ready",

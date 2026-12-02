@@ -18,9 +18,14 @@ import {
 } from "./investigationRecommendationAssignment";
 import {
   renderHoidInvestigationRecommendations,
-  type HoidApprovedRecommendationRenderer,
 } from "./investigationRecommendationBridge";
-import type { HoidEvidenceAnswer } from "./evidenceRuntime";
+import {
+  createHoidApprovedRecommendationRenderer,
+  createHoidEvidenceRuntime,
+  type HoidApprovedRecommendationRenderer,
+} from "./evidenceRuntime";
+import { createHoidApprovedClaimAttestation } from "./approvedClaimIntegrity";
+import type { HoidKnowledgeEntry } from "./catalog";
 import type { HoidAnswerBookScope } from "./answerScope";
 import type { HoidEvidenceCitation } from "./evidenceScope";
 import type { HoidInvestigationDomain, HoidInvestigationTopic } from "./investigationDomainTopics";
@@ -137,36 +142,52 @@ function scenario(
   }, REVIEWER);
   if (!assignment) throw new Error("Synthetic assignment unavailable");
 
-  const answerText = "Resumen original editorial aprobado.";
-  let answer: HoidEvidenceAnswer;
-  if (abstain) {
-    answer = Object.freeze({
-      status: "abstain",
-      reason: "no-authorized-evidence",
-      text: "No autorizado.",
-      claimIds: Object.freeze([]),
-      evidenceIds: Object.freeze([]),
-      sources: Object.freeze([]),
-    });
-  } else {
-    answer = Object.freeze({
-      status: "authorized",
-      text: answerText,
-      claimIds: Object.freeze(["claim-alpha"]),
-      evidenceIds: Object.freeze(["evidence-alpha"]),
-      sources: Object.freeze([sources.evidenceCitation]),
-      segments: Object.freeze([Object.freeze({
-        claimId: "claim-alpha",
-        text: answerText,
-        evidenceIds: Object.freeze(["evidence-alpha"]),
-      })]),
-      layout: "plain",
-    });
-  }
-
-  const renderer: HoidApprovedRecommendationRenderer = Object.freeze({
-    renderApprovedClaimById: () => answer,
+  const evidenceCitation = Object.freeze({
+    ...sources.evidenceCitation,
+    ...(abstain ? { unlockChapter: 4 } : {}),
   });
+  const knowledge: HoidKnowledgeEntry[] = [{
+    id: evidenceCitation.evidenceId,
+    aliases: ["Personaje Alfa"],
+    kind: "character",
+    firstSafeAppearance: {
+      bookId: evidenceCitation.sourceBookId,
+      chapter: evidenceCitation.sourceChapter,
+    },
+    evidenceSource: {
+      bookId: evidenceCitation.sourceBookId,
+      chapter: evidenceCitation.sourceChapter,
+      locatorId: evidenceCitation.locatorId,
+    },
+    evidenceUnlock: {
+      bookId: evidenceCitation.unlockBookId,
+      chapter: evidenceCitation.unlockChapter,
+    },
+    provenance: "verified",
+    summary: "Resumen editorial sintético de prueba.",
+  }];
+  const core = Object.freeze({
+    id: "claim-alpha",
+    text: "Resumen original editorial aprobado.",
+    intent: "recommend" as const,
+    evidenceIds: Object.freeze([evidenceCitation.evidenceId]),
+  });
+  const attestation = createHoidApprovedClaimAttestation(core, knowledge, REVIEWER);
+  if (attestation.status !== "valid") {
+    throw new Error("Synthetic recommendation claim could not be attested: " + attestation.reason);
+  }
+  const runtime = createHoidEvidenceRuntime({
+    knowledge,
+    claims: [Object.freeze({
+      ...core,
+      integrity: attestation.integrity,
+      review: attestation.review,
+    })],
+    selector: null,
+  });
+  if (!runtime) throw new Error("Synthetic evidence runtime unavailable");
+  const renderer = createHoidApprovedRecommendationRenderer(runtime);
+  if (!renderer) throw new Error("Trusted recommendation renderer unavailable");
   const recommendations = renderHoidInvestigationRecommendations({
     plan,
     subjectLabel,

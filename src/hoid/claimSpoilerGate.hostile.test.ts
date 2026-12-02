@@ -7,6 +7,12 @@ describe("spoiler gate hostile inputs", () => {
     { evidenceId: "ev.one", unlockBookId: "book.one", unlockChapter: 3 },
   ] }];
 
+  it("rejects empty claim batches rather than returning an empty authorization", () => {
+    expect(authorizeHoidClaimsForProgress([], progress)).toEqual({
+      status: "blocked", reason: "invalid-input",
+    });
+  });
+
   it("rejects accessors without invoking them", () => {
     let invoked = false;
     const malicious = Object.defineProperty({ evidence: claims[0].evidence }, "claimId", {

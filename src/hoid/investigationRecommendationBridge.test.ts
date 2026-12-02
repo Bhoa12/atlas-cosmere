@@ -236,7 +236,7 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       progress(["twok"], 8),
     ));
     expect(result).toEqual({ status: "unavailable", reason: "stale-plan" });
-      });
+  });
 
   it("rejects a changed book scope before rendering any claim", () => {
     const projection = progress(["twok", "edgedancer"]);
@@ -250,7 +250,7 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       projection,
     ));
     expect(result).toEqual({ status: "unavailable", reason: "stale-plan" });
-      });
+  });
 
   it("does not render a mapping assigned to a different subject", () => {
     const plan = createPlan();
@@ -261,7 +261,7 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       [assignment("Personaje Beta")],
     ));
     expect(result).toMatchObject({ status: "ready", stage: "evidence-authorized", items: [] });
-      });
+  });
 
   it("rejects cloned or serialized assignment objects", () => {
     const valid = assignment();
@@ -273,7 +273,7 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     const { renderer } = makeRenderer([citation()]);
     const result = renderHoidInvestigationRecommendations(request(plan, renderer, [{ ...valid }]));
     expect(result).toEqual({ status: "unavailable", reason: "invalid-assignments" });
-      });
+  });
 
   it("rejects duplicate assignments for the same subject and topic", () => {
     const plan = createPlan();
@@ -371,7 +371,6 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     expect(invoked).toBe(false);
   });
 
-
   it("rejects serialized or cloned cursor progress projections", () => {
     const plan = createPlan();
     const { renderer } = makeRenderer([citation()]);
@@ -384,9 +383,9 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       SINGLE_SCOPE,
       serialized,
     ))).toEqual({ status: "unavailable", reason: "invalid-progress" });
-      });
+  });
 
-  it("rejects malformed progress before invoking the renderer", () => {
+  it("rejects malformed progress before requiring a renderer capability", () => {
     const plan = createPlan();
     const { renderer } = makeRenderer([citation()]);
     const result = renderHoidInvestigationRecommendations(request(
@@ -403,7 +402,6 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     ));
     expect(result).toEqual({ status: "unavailable", reason: "invalid-progress" });
       });
-
 
   it("fails closed when the injected renderer exposes a throwing accessor", () => {
     const plan = createPlan();

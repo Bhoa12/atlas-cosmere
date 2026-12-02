@@ -28,6 +28,6 @@ describe("investigation recommendation screen adapter", () => {
       progressRevision: 4,
       scopeFingerprint: "a".repeat(64),
       items: [],
-    }, 4, "a".repeat(64)).toBe(false);
+    }, 4, "a".repeat(64))).toBe(false);
   });
 });

@@ -25,6 +25,11 @@ export type HoidScreenRecommendationProjectionResult =
 
 const TRUSTED_VIEWS = new WeakSet<object>();
 
+/** Unambiguous tuple encoding: delimiter concatenation can collide when labels contain delimiters. */
+export function hoidRecommendationPairKey(domain: string, topic: string): string {
+  return JSON.stringify([domain, topic]);
+}
+
 /** Project only locally branded, evidence-authorized executions. */
 export function projectHoidInvestigationRecommendationsForScreen(
   executionInput: unknown,
@@ -48,16 +53,19 @@ export function projectHoidInvestigationRecommendationsForScreen(
   }
 
   const rationaleByTopic = new Map(
-    execution.rationales.items.map(item => [item.domain + "\n" + item.topic, item]),
+    execution.rationales.items.map(item => [hoidRecommendationPairKey(item.domain, item.topic), item]),
   );
   const items: HoidScreenInvestigationRecommendation[] = [];
+  const seen = new Set<string>();
   for (const recommendation of execution.recommendations.items) {
-    const rationale = rationaleByTopic.get(recommendation.domain + "\n" + recommendation.topic);
-    if (!rationale || rationale.evidence.claimId !== recommendation.claimId) {
+    const pairKey = hoidRecommendationPairKey(recommendation.domain, recommendation.topic);
+    const rationale = rationaleByTopic.get(pairKey);
+    if (!rationale || rationale.evidence.claimId !== recommendation.claimId || seen.has(pairKey)) {
       return Object.freeze({ status: "unavailable", reason: "invalid-result" });
     }
+    seen.add(pairKey);
     items.push(Object.freeze({
-      key: recommendation.domain + ":" + recommendation.topic,
+      key: pairKey,
       domain: recommendation.domain,
       topic: recommendation.topic,
       approvedText: recommendation.text,

@@ -77,4 +77,30 @@ describe("Hoid recommendation action registry", () => {
     const registry = createHoidRecommendationActionRegistry(() => { throw new Error("entropy unavailable"); });
     expect(registry.issue(snapshot, action)).toBeNull();
   });
+
+  it("fails closed when proxy reflection traps throw", () => {
+    const registry = createHoidRecommendationActionRegistry(() => "g".repeat(64));
+    const hostile = new Proxy({}, {
+      getPrototypeOf() { throw new Error("trap"); },
+    });
+    expect(registry.issue(hostile as never, action)).toBeNull();
+  });
+
+  it("fails closed when proxy property inspection throws", () => {
+    const registry = createHoidRecommendationActionRegistry(() => "h".repeat(64));
+    const hostile = new Proxy({ ...snapshot }, {
+      ownKeys() { throw new Error("trap"); },
+    });
+    expect(registry.issue(hostile, action)).toBeNull();
+  });
+
+  it("rejects a hostile live proxy and consumes its handle", () => {
+    const registry = createHoidRecommendationActionRegistry(() => "i".repeat(64));
+    const handle = registry.issue(snapshot, action);
+    const hostile = new Proxy({}, {
+      getPrototypeOf() { throw new Error("trap"); },
+    });
+    expect(registry.resolveAndConsume(handle, () => hostile)).toEqual({ status: "rejected", reason: "invalid-live-snapshot" });
+    expect(registry.resolveAndConsume(handle, () => snapshot)).toEqual({ status: "rejected", reason: "unknown-handle" });
+  });
 });

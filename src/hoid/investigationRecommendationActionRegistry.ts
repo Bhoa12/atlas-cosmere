@@ -45,15 +45,27 @@ function hasExactDataProperties(value: unknown, keys: readonly string[]): value 
   });
 }
 
+// Proxies can throw from reflection traps or change their reported shape between
+// checks. Treat every such failure as invalid input, never as an authorization.
+function safely<T>(check: () => T, fallback: T): T {
+  try {
+    return check();
+  } catch {
+    return fallback;
+  }
+}
+
 function isSnapshot(value: unknown): value is HoidRecommendationAuthorizationSnapshot {
-  const keys = ["subjectFingerprint", "progressRevision", "scopeFingerprint", "editorialRevision", "navigationManifestRevision"] as const;
-  if (!hasExactDataProperties(value, keys)) return false;
-  const s = value as Record<string, unknown>;
-  return typeof s.subjectFingerprint === "string" && s.subjectFingerprint.length > 0 &&
-    Number.isSafeInteger(s.progressRevision) && (s.progressRevision as number) >= 0 &&
-    typeof s.scopeFingerprint === "string" && s.scopeFingerprint.length > 0 &&
-    typeof s.editorialRevision === "string" && s.editorialRevision.length > 0 &&
-    typeof s.navigationManifestRevision === "string" && s.navigationManifestRevision.length > 0;
+  return safely(() => {
+    const keys = ["subjectFingerprint", "progressRevision", "scopeFingerprint", "editorialRevision", "navigationManifestRevision"] as const;
+    if (!hasExactDataProperties(value, keys)) return false;
+    const s = value as Record<string, unknown>;
+    return typeof s.subjectFingerprint === "string" && s.subjectFingerprint.length > 0 &&
+      Number.isSafeInteger(s.progressRevision) && (s.progressRevision as number) >= 0 &&
+      typeof s.scopeFingerprint === "string" && s.scopeFingerprint.length > 0 &&
+      typeof s.editorialRevision === "string" && s.editorialRevision.length > 0 &&
+      typeof s.navigationManifestRevision === "string" && s.navigationManifestRevision.length > 0;
+  }, false);
 }
 
 function sameSnapshot(a: HoidRecommendationAuthorizationSnapshot, b: HoidRecommendationAuthorizationSnapshot): boolean {
@@ -65,12 +77,14 @@ function sameSnapshot(a: HoidRecommendationAuthorizationSnapshot, b: HoidRecomme
 }
 
 function isAction(value: unknown): value is HoidAuthorizedReaderAction {
-  if (!hasExactDataProperties(value, ["kind", "editionId", "locatorId", "unitOrdinal"])) return false;
-  const a = value as Record<string, unknown>;
-  return a.kind === "open-verified-location" &&
-    typeof a.editionId === "string" && a.editionId.length > 0 &&
-    typeof a.locatorId === "string" && a.locatorId.length > 0 &&
-    Number.isSafeInteger(a.unitOrdinal) && (a.unitOrdinal as number) >= 0;
+  return safely(() => {
+    if (!hasExactDataProperties(value, ["kind", "editionId", "locatorId", "unitOrdinal"])) return false;
+    const a = value as Record<string, unknown>;
+    return a.kind === "open-verified-location" &&
+      typeof a.editionId === "string" && a.editionId.length > 0 &&
+      typeof a.locatorId === "string" && a.locatorId.length > 0 &&
+      Number.isSafeInteger(a.unitOrdinal) && (a.unitOrdinal as number) >= 0;
+  }, false);
 }
 
 /**

@@ -26,7 +26,6 @@ import type { HoidKnowledgeEntry } from "./catalog";
 import {
   getHoidInvestigationRecommendationRegistryStatus,
 } from "./investigationRecommendationRegistry";
-import type { HoidEvidenceAnswer } from "./evidenceRuntime";
 import type { HoidAnswerBookScope } from "./answerScope";
 import type { HoidEvidenceCitation } from "./evidenceScope";
 
@@ -204,17 +203,7 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
   it("does not authorize the currently open first chapter before it is completed", () => {
     const projection = progress(["twok"], 7, 1);
     const plan = createPlan(SUBJECT, SINGLE_SCOPE, projection);
-    const render = vi.fn((_claimId: unknown, _reading: unknown): HoidEvidenceAnswer => Object.freeze({
-      status: "abstain",
-      reason: "no-authorized-evidence",
-      text: "No autorizado.",
-      claimIds: Object.freeze([]),
-      evidenceIds: Object.freeze([]),
-      sources: Object.freeze([]),
-    }));
-    const renderer: HoidApprovedRecommendationRenderer = Object.freeze({
-      renderApprovedClaimById: render,
-    });
+    const { renderer } = makeRenderer([citation()]);
     const result = renderHoidInvestigationRecommendations(request(
       plan,
       renderer,

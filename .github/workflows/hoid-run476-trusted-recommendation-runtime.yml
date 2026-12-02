@@ -14,6 +14,8 @@ on:
       - "src/hoid/investigationPrioritization.ts"
       - "src/hoid/investigationRecommendationBridge.test.ts"
       - "src/hoid/investigationRecommendationRationale.test.ts"
+      - "src/hoid/investigationRecommendationComposition.ts"
+      - "src/hoid/investigationRecommendationComposition.test.ts"
       - "src/hoid/evidenceRuntime.test.ts"
       - "src/hoid/approvedClaimIntegrity.test.ts"
       - "docs/hoid/RUN476_TRUSTED_RECOMMENDATION_RUNTIME_CAPABILITY.md"
@@ -70,6 +72,7 @@ jobs:
           src/hoid/investigationPrioritization.test.ts
           src/hoid/investigationRecommendationBridge.test.ts
           src/hoid/investigationRecommendationRationale.test.ts
+          src/hoid/investigationRecommendationComposition.test.ts
 
       - name: Strict TypeScript check
         run: >-
@@ -86,6 +89,7 @@ jobs:
           src/hoid/investigationRecommendationAssignment.ts
           src/hoid/investigationRecommendationBridge.ts
           src/hoid/investigationRecommendationRationale.ts
+          src/hoid/investigationRecommendationComposition.ts
           src/hoid/investigationCoverage.ts
           src/hoid/investigationPrioritization.ts
           src/hoid/investigationDomainTopics.ts
@@ -101,6 +105,7 @@ jobs:
           src/hoid/approvedClaimIntegrity.test.ts
           src/hoid/investigationRecommendationBridge.test.ts
           src/hoid/investigationRecommendationRationale.test.ts
+          src/hoid/investigationRecommendationComposition.test.ts
 
       - name: Diff whitespace check
         run: git diff --check origin/feat/hoid-ia-core-run475...HEAD

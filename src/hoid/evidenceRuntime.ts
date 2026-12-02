@@ -108,7 +108,6 @@ const MAX_SELECTED_EVIDENCE_IDS = 16;
 const DEFAULT_SELECTION_TIMEOUT_MS = 10_000;
 const MAX_SELECTION_TIMEOUT_MS = 60_000;
 
-// These process-local capabilities cannot be reconstructed from serialized data.
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -753,42 +752,6 @@ export class HoidEvidenceRuntime {
   }
 }
 
-const LOCAL_RENDER_APPROVED_CLAIM_BY_ID = HoidEvidenceRuntime.prototype.renderApprovedClaimById;
-
 export function createHoidEvidenceRuntime(config: unknown): HoidEvidenceRuntime | null {
-  return HoidEvidenceRuntime.create(config);
-}
-
-/**
- * Mint the selector-free recommendation renderer only from a runtime instance
- * created by HoidEvidenceRuntime.create(). The returned capability captures
- * the frozen local instance method; providers and arbitrary structural objects
- * cannot become recommendation authorities by implementing the same shape.
- */
-export function createHoidApprovedRecommendationRenderer(
-  runtimeInput: unknown,
-): HoidApprovedRecommendationRenderer | null {
-  if (
-    runtimeInput === null ||
-    typeof runtimeInput !== "object" ||
-    !TRUSTED_EVIDENCE_RUNTIMES.has(runtimeInput as object)
-  ) return null;
-
-  const runtime = runtimeInput as HoidEvidenceRuntime;
-  const renderer: HoidApprovedRecommendationRenderer = Object.freeze({
-    renderApprovedClaimById: LOCAL_RENDER_APPROVED_CLAIM_BY_ID.bind(runtime),
-  });
-  TRUSTED_RECOMMENDATION_RENDERERS.add(renderer as object);
-  return renderer;
-}
-
-/** True only for an unmodified capability minted by the local runtime factory. */
-export function isHoidApprovedRecommendationRenderer(
-  value: unknown,
-): value is HoidApprovedRecommendationRenderer {
-  return value !== null &&
-    typeof value === "object" &&
-    TRUSTED_RECOMMENDATION_RENDERERS.has(value as object);
-}export function createHoidEvidenceRuntime(config: unknown): HoidEvidenceRuntime | null {
   return HoidEvidenceRuntime.create(config);
 }

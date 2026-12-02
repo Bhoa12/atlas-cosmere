@@ -24,11 +24,15 @@ import {
   isHoidInvestigationRecommendationAssignment,
   type HoidInvestigationRecommendationAssignment,
 } from "./investigationRecommendationAssignment";
+import type { HoidEvidenceAnswer } from "./evidenceRuntime";
 import {
-  isHoidApprovedRecommendationRenderer,
-  type HoidApprovedRecommendationRenderer,
-  type HoidEvidenceAnswer,
-} from "./evidenceRuntime";
+  createHoidEditorialRuntime,
+  getHoidEditorialRegistryStatus,
+} from "./editorialRegistry";
+import {
+  HOID_INVESTIGATION_RECOMMENDATION_ASSIGNMENTS,
+  getHoidInvestigationRecommendationRegistryStatus,
+} from "./investigationRecommendationRegistry";
 import type { ReadingPosition } from "./types";
 
 export type HoidInvestigationRecommendationItem = Readonly<{
@@ -61,7 +65,9 @@ export type HoidInvestigationRecommendationResult =
         | "invalid-scope"
         | "stale-plan"
         | "invalid-assignments"
-        | "invalid-renderer-result";
+        | "invalid-renderer-result"
+        | "production-registry-incomplete"
+        | "runtime-unavailable";
     }>;
 
 const TRUSTED_RECOMMENDATION_RESULTS = new WeakSet<object>();
@@ -344,8 +350,9 @@ function authorizedClaim(
  * recommendation claim and HoidEvidenceRuntime independently authorizes that
  * claim against the current edition-bound progress.
  *
- * The renderer is provider-neutral. In production it must be the local
- * HoidEvidenceRuntime; a model selector never authors recommendation text.
+ * This application boundary accepts no renderer or assignment injection. It
+ * reads the code-owned editorial registries and constructs the local runtime
+ * itself; model providers cannot supply prose or replace the evidence authority.
  */
 export function renderHoidInvestigationRecommendations(
   input: unknown,
@@ -355,8 +362,6 @@ export function renderHoidInvestigationRecommendations(
     "subjectLabel",
     "progressProjection",
     "bookScope",
-    "assignments",
-    "renderer",
   ], ["limit"]);
   if (!request) return Object.freeze({ status: "unavailable", reason: "invalid-request" });
 
@@ -390,13 +395,22 @@ export function renderHoidInvestigationRecommendations(
     return Object.freeze({ status: "unavailable", reason: "stale-plan" });
   }
 
-  const assignments = canonicalAssignments(request.assignments);
-  if (!assignments) return Object.freeze({ status: "unavailable", reason: "invalid-assignments" });
-  if (!isHoidApprovedRecommendationRenderer(request.renderer)) {
-    return Object.freeze({ status: "unavailable", reason: "invalid-request" });
+  if (
+    getHoidEditorialRegistryStatus() !== "ready" ||
+    getHoidInvestigationRecommendationRegistryStatus() !== "ready"
+  ) {
+    return Object.freeze({ status: "unavailable", reason: "production-registry-incomplete" });
   }
-  // The renderer is an immutable capability minted by the local evidence runtime.
-  const renderApprovedClaimById = request.renderer.renderApprovedClaimById;
+
+  const assignments = canonicalAssignments(HOID_INVESTIGATION_RECOMMENDATION_ASSIGNMENTS);
+  if (!assignments) return Object.freeze({ status: "unavailable", reason: "invalid-assignments" });
+
+  // Construct the only accepted runtime internally from the immutable,
+  // code-owned editorial registry. No caller-supplied renderer, selector,
+  // assignment list, or provider object crosses this boundary.
+  const runtime = createHoidEditorialRuntime(null);
+  if (!runtime) return Object.freeze({ status: "unavailable", reason: "runtime-unavailable" });
+  const renderApprovedClaimById = runtime.renderApprovedClaimById.bind(runtime);
 
   const limit = request.limit === undefined ? 3 : request.limit;
   if (typeof limit !== "number" || !Number.isSafeInteger(limit) || limit < 1 || limit > MAX_RECOMMENDATIONS) {

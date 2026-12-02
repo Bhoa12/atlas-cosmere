@@ -85,11 +85,6 @@ export type HoidEvidenceAnswer = Readonly<{
   progressBinding?: HoidCursorAnswerProgressBinding;
 }>;
 
-export interface HoidApprovedRecommendationRenderer {
-  /** Selector-free capability backed by a locally created HoidEvidenceRuntime instance. */
-  renderApprovedClaimById(claimId: unknown, readingInput: unknown): HoidEvidenceAnswer;
-}
-
 export type HoidEvidenceRecommendationResult =
   | Readonly<{ status: "ready"; items: readonly HoidRecommendation[] }>
   | Readonly<{ status: "abstain"; reason: "invalid-progress"; items: readonly [] }>;
@@ -113,9 +108,6 @@ const MAX_SELECTED_EVIDENCE_IDS = 16;
 const DEFAULT_SELECTION_TIMEOUT_MS = 10_000;
 const MAX_SELECTION_TIMEOUT_MS = 60_000;
 
-// These process-local capabilities cannot be reconstructed from serialized data.
-const TRUSTED_EVIDENCE_RUNTIMES = new WeakSet<object>();
-const TRUSTED_RECOMMENDATION_RENDERERS = new WeakSet<object>();
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -386,7 +378,7 @@ export class HoidEvidenceRuntime {
     private readonly providerTimeoutMs: number,
   ) {
     this.catalog = new HoidKnowledgeCatalog([...knowledge]);
-    // Prevent callers from shadowing the instance method after it is branded.
+    // Keep the validated runtime method surface immutable after construction.
     Object.freeze(this);
   }
 
@@ -412,7 +404,6 @@ export class HoidEvidenceRuntime {
     if (typeof timeout !== "number" || !Number.isFinite(timeout) || timeout <= 0 || timeout > MAX_SELECTION_TIMEOUT_MS) return null;
 
     const runtime = new HoidEvidenceRuntime(knowledge, claims, selector, Math.ceil(timeout));
-    TRUSTED_EVIDENCE_RUNTIMES.add(runtime);
     return runtime;
   }
 
@@ -761,42 +752,6 @@ export class HoidEvidenceRuntime {
   }
 }
 
-// Capture the class implementation at module initialization; later prototype
-// mutation cannot replace the method captured by a renderer capability.
-const LOCAL_RENDER_APPROVED_CLAIM_BY_ID = HoidEvidenceRuntime.prototype.renderApprovedClaimById;
-
 export function createHoidEvidenceRuntime(config: unknown): HoidEvidenceRuntime | null {
   return HoidEvidenceRuntime.create(config);
-}
-
-/**
- * Mint the selector-free recommendation renderer only from a runtime instance
- * created by HoidEvidenceRuntime.create(). The returned capability captures
- * the frozen local instance method; providers and arbitrary structural objects
- * cannot become recommendation authorities by implementing the same shape.
- */
-export function createHoidApprovedRecommendationRenderer(
-  runtimeInput: unknown,
-): HoidApprovedRecommendationRenderer | null {
-  if (
-    runtimeInput === null ||
-    typeof runtimeInput !== "object" ||
-    !TRUSTED_EVIDENCE_RUNTIMES.has(runtimeInput as object)
-  ) return null;
-
-  const runtime = runtimeInput as HoidEvidenceRuntime;
-  const renderer: HoidApprovedRecommendationRenderer = Object.freeze({
-    renderApprovedClaimById: LOCAL_RENDER_APPROVED_CLAIM_BY_ID.bind(runtime),
-  });
-  TRUSTED_RECOMMENDATION_RENDERERS.add(renderer as object);
-  return renderer;
-}
-
-/** True only for an unmodified capability minted by the local runtime factory. */
-export function isHoidApprovedRecommendationRenderer(
-  value: unknown,
-): value is HoidApprovedRecommendationRenderer {
-  return value !== null &&
-    typeof value === "object" &&
-    TRUSTED_RECOMMENDATION_RENDERERS.has(value as object);
 }

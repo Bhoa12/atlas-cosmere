@@ -35,37 +35,63 @@ export type HoidActionResolution =
   | Readonly<{ status: "authorized"; action: HoidAuthorizedReaderAction }>
   | Readonly<{ status: "rejected"; reason: "unknown-handle" | "stale-context" | "invalid-live-snapshot" }>;
 
-function hasExactDataProperties(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
-  if (value === null || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) return false;
-  const ownKeys = Reflect.ownKeys(value);
-  if (ownKeys.length !== keys.length || ownKeys.some(key => typeof key !== "string" || !keys.includes(key))) return false;
-  return keys.every(key => {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    return descriptor !== undefined && "value" in descriptor && descriptor.enumerable === true;
-  });
-}
-
-// Proxies can throw from reflection traps or change their reported shape between
-// checks. Treat every such failure as invalid input, never as an authorization.
-function safely<T>(check: () => T, fallback: T): T {
+/**
+ * Read own data-property values without invoking getters or proxy get traps.
+ * Any reflection trap, accessor, unexpected key, or custom prototype fails closed.
+ */
+function exactDataValues(value: unknown, keys: readonly string[]): Record<string, unknown> | null {
   try {
-    return check();
+    if (value === null || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) return null;
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.length !== keys.length || ownKeys.some(key => typeof key !== "string" || !keys.includes(key))) return null;
+
+    const values: Record<string, unknown> = Object.create(null);
+    for (const key of keys) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !("value" in descriptor) || descriptor.enumerable !== true) return null;
+      values[key] = descriptor.value;
+    }
+    return values;
   } catch {
-    return fallback;
+    return null;
   }
 }
 
-function isSnapshot(value: unknown): value is HoidRecommendationAuthorizationSnapshot {
-  return safely(() => {
-    const keys = ["subjectFingerprint", "progressRevision", "scopeFingerprint", "editorialRevision", "navigationManifestRevision"] as const;
-    if (!hasExactDataProperties(value, keys)) return false;
-    const s = value as Record<string, unknown>;
-    return typeof s.subjectFingerprint === "string" && s.subjectFingerprint.length > 0 &&
-      Number.isSafeInteger(s.progressRevision) && (s.progressRevision as number) >= 0 &&
-      typeof s.scopeFingerprint === "string" && s.scopeFingerprint.length > 0 &&
-      typeof s.editorialRevision === "string" && s.editorialRevision.length > 0 &&
-      typeof s.navigationManifestRevision === "string" && s.navigationManifestRevision.length > 0;
-  }, false);
+function copySnapshot(value: unknown): HoidRecommendationAuthorizationSnapshot | null {
+  const s = exactDataValues(value, [
+    "subjectFingerprint", "progressRevision", "scopeFingerprint",
+    "editorialRevision", "navigationManifestRevision",
+  ]);
+  if (!s ||
+      typeof s.subjectFingerprint !== "string" || s.subjectFingerprint.length === 0 ||
+      !Number.isSafeInteger(s.progressRevision) || (s.progressRevision as number) < 0 ||
+      typeof s.scopeFingerprint !== "string" || s.scopeFingerprint.length === 0 ||
+      typeof s.editorialRevision !== "string" || s.editorialRevision.length === 0 ||
+      typeof s.navigationManifestRevision !== "string" || s.navigationManifestRevision.length === 0) return null;
+
+  return Object.freeze({
+    subjectFingerprint: s.subjectFingerprint,
+    progressRevision: s.progressRevision as number,
+    scopeFingerprint: s.scopeFingerprint,
+    editorialRevision: s.editorialRevision,
+    navigationManifestRevision: s.navigationManifestRevision,
+  });
+}
+
+function copyAction(value: unknown): HoidAuthorizedReaderAction | null {
+  const a = exactDataValues(value, ["kind", "editionId", "locatorId", "unitOrdinal"]);
+  if (!a ||
+      a.kind !== "open-verified-location" ||
+      typeof a.editionId !== "string" || a.editionId.length === 0 ||
+      typeof a.locatorId !== "string" || a.locatorId.length === 0 ||
+      !Number.isSafeInteger(a.unitOrdinal) || (a.unitOrdinal as number) < 0) return null;
+
+  return Object.freeze({
+    kind: "open-verified-location",
+    editionId: a.editionId,
+    locatorId: a.locatorId,
+    unitOrdinal: a.unitOrdinal as number,
+  });
 }
 
 function sameSnapshot(a: HoidRecommendationAuthorizationSnapshot, b: HoidRecommendationAuthorizationSnapshot): boolean {
@@ -74,17 +100,6 @@ function sameSnapshot(a: HoidRecommendationAuthorizationSnapshot, b: HoidRecomme
     a.scopeFingerprint === b.scopeFingerprint &&
     a.editorialRevision === b.editorialRevision &&
     a.navigationManifestRevision === b.navigationManifestRevision;
-}
-
-function isAction(value: unknown): value is HoidAuthorizedReaderAction {
-  return safely(() => {
-    if (!hasExactDataProperties(value, ["kind", "editionId", "locatorId", "unitOrdinal"])) return false;
-    const a = value as Record<string, unknown>;
-    return a.kind === "open-verified-location" &&
-      typeof a.editionId === "string" && a.editionId.length > 0 &&
-      typeof a.locatorId === "string" && a.locatorId.length > 0 &&
-      Number.isSafeInteger(a.unitOrdinal) && (a.unitOrdinal as number) >= 0;
-  }, false);
 }
 
 /**
@@ -103,7 +118,10 @@ export function createHoidRecommendationActionRegistry(handleFactory: () => stri
     snapshot: HoidRecommendationAuthorizationSnapshot,
     action: HoidAuthorizedReaderAction,
   ): HoidRecommendationActionHandle | null {
-    if (!isSnapshot(snapshot) || !isAction(action)) return null;
+    const safeSnapshot = copySnapshot(snapshot);
+    const safeAction = copyAction(action);
+    if (!safeSnapshot || !safeAction) return null;
+
     let raw: unknown;
     try {
       raw = handleFactory();
@@ -112,10 +130,7 @@ export function createHoidRecommendationActionRegistry(handleFactory: () => stri
     }
     if (typeof raw !== "string" || raw.length < 32 || issued.has(raw)) return null;
     issued.add(raw);
-    entries.set(raw, Object.freeze({
-      snapshot: Object.freeze({ ...snapshot }),
-      action: Object.freeze({ ...action }),
-    }));
+    entries.set(raw, Object.freeze({ snapshot: safeSnapshot, action: safeAction }));
     return raw as HoidRecommendationActionHandle;
   }
 
@@ -136,8 +151,9 @@ export function createHoidRecommendationActionRegistry(handleFactory: () => stri
     } catch {
       return { status: "rejected", reason: "invalid-live-snapshot" };
     }
-    if (!isSnapshot(live)) return { status: "rejected", reason: "invalid-live-snapshot" };
-    if (!sameSnapshot(entry.snapshot, live)) return { status: "rejected", reason: "stale-context" };
+    const safeLive = copySnapshot(live);
+    if (!safeLive) return { status: "rejected", reason: "invalid-live-snapshot" };
+    if (!sameSnapshot(entry.snapshot, safeLive)) return { status: "rejected", reason: "stale-context" };
     return { status: "authorized", action: entry.action };
   }
 

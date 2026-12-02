@@ -103,4 +103,34 @@ describe("Hoid recommendation action registry", () => {
     expect(registry.resolveAndConsume(handle, () => hostile)).toEqual({ status: "rejected", reason: "invalid-live-snapshot" });
     expect(registry.resolveAndConsume(handle, () => snapshot)).toEqual({ status: "rejected", reason: "unknown-handle" });
   });
+
+  it("copies proxy descriptor values without invoking its get trap", () => {
+    const registry = createHoidRecommendationActionRegistry(() => "j".repeat(64));
+    let getInvoked = false;
+    const hostile = new Proxy({ ...snapshot }, {
+      get(target, property, receiver) {
+        getInvoked = true;
+        if (property === "subjectFingerprint") return "attacker-subject";
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    const handle = registry.issue(hostile, action);
+    expect(handle).not.toBeNull();
+    expect(getInvoked).toBe(false);
+    expect(registry.resolveAndConsume(handle, () => snapshot).status).toBe("authorized");
+  });
+
+  it("rejects a live proxy whose get trap would forge the subject without invoking it", () => {
+    const registry = createHoidRecommendationActionRegistry(() => "k".repeat(64));
+    const handle = registry.issue(snapshot, action);
+    let getInvoked = false;
+    const hostile = new Proxy({ ...snapshot }, {
+      get(_target, property) {
+        getInvoked = true;
+        return property === "subjectFingerprint" ? "attacker-subject" : undefined;
+      },
+    });
+    expect(registry.resolveAndConsume(handle, () => hostile).status).toBe("authorized");
+    expect(getInvoked).toBe(false);
+  });
 });

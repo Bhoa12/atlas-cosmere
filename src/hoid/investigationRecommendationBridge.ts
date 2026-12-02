@@ -24,13 +24,12 @@ import {
   isHoidInvestigationRecommendationAssignment,
   type HoidInvestigationRecommendationAssignment,
 } from "./investigationRecommendationAssignment";
-import type { HoidEvidenceAnswer } from "./evidenceRuntime";
+import {
+  isHoidApprovedRecommendationRenderer,
+  type HoidApprovedRecommendationRenderer,
+  type HoidEvidenceAnswer,
+} from "./evidenceRuntime";
 import type { ReadingPosition } from "./types";
-
-export interface HoidApprovedRecommendationRenderer {
-  /** Must be backed by HoidEvidenceRuntime.renderApprovedClaimById. */
-  renderApprovedClaimById(claimId: unknown, readingInput: unknown): HoidEvidenceAnswer;
-}
 
 export type HoidInvestigationRecommendationItem = Readonly<{
   domain: HoidInvestigationDomain;
@@ -393,18 +392,11 @@ export function renderHoidInvestigationRecommendations(
 
   const assignments = canonicalAssignments(request.assignments);
   if (!assignments) return Object.freeze({ status: "unavailable", reason: "invalid-assignments" });
-  const renderer = request.renderer as HoidApprovedRecommendationRenderer | null;
-  let renderApprovedClaimById: HoidApprovedRecommendationRenderer["renderApprovedClaimById"];
-  try {
-    if (!renderer) return Object.freeze({ status: "unavailable", reason: "invalid-request" });
-    const method = renderer.renderApprovedClaimById;
-    if (typeof method !== "function") {
-      return Object.freeze({ status: "unavailable", reason: "invalid-request" });
-    }
-    renderApprovedClaimById = method.bind(renderer);
-  } catch {
+  if (!isHoidApprovedRecommendationRenderer(request.renderer)) {
     return Object.freeze({ status: "unavailable", reason: "invalid-request" });
   }
+  // The renderer is an immutable capability minted by the local evidence runtime.
+  const renderApprovedClaimById = request.renderer.renderApprovedClaimById;
 
   const limit = request.limit === undefined ? 3 : request.limit;
   if (typeof limit !== "number" || !Number.isSafeInteger(limit) || limit < 1 || limit > MAX_RECOMMENDATIONS) {

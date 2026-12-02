@@ -761,6 +761,10 @@ export class HoidEvidenceRuntime {
   }
 }
 
+// Capture the class implementation at module initialization; later prototype
+// mutation cannot replace the method captured by a renderer capability.
+const LOCAL_RENDER_APPROVED_CLAIM_BY_ID = HoidEvidenceRuntime.prototype.renderApprovedClaimById;
+
 export function createHoidEvidenceRuntime(config: unknown): HoidEvidenceRuntime | null {
   return HoidEvidenceRuntime.create(config);
 }
@@ -782,7 +786,7 @@ export function createHoidApprovedRecommendationRenderer(
 
   const runtime = runtimeInput as HoidEvidenceRuntime;
   const renderer: HoidApprovedRecommendationRenderer = Object.freeze({
-    renderApprovedClaimById: runtime.renderApprovedClaimById.bind(runtime),
+    renderApprovedClaimById: LOCAL_RENDER_APPROVED_CLAIM_BY_ID.bind(runtime),
   });
   TRUSTED_RECOMMENDATION_RENDERERS.add(renderer as object);
   return renderer;

@@ -35,14 +35,14 @@ export function createHoidProductionInvestigationRecommendationRenderer():
     getHoidInvestigationRecommendationRegistryStatus() !== "ready"
   ) {
     return Object.freeze({
-      status: "unavailable",
-      reason: "production-registry-incomplete",
+      status: "unavailable" as const,
+      reason: "production-registry-incomplete" as const,
     });
   }
 
   const runtime = createHoidEditorialRuntime(null);
   if (!runtime) {
-    return Object.freeze({ status: "unavailable", reason: "runtime-unavailable" });
+    return Object.freeze({ status: "unavailable" as const, reason: "runtime-unavailable" as const });
   }
 
   const renderer = createHoidApprovedRecommendationRenderer(runtime);
@@ -50,5 +50,5 @@ export function createHoidProductionInvestigationRecommendationRenderer():
     return Object.freeze({ status: "unavailable", reason: "runtime-unavailable" });
   }
 
-  return Object.freeze({ status: "ready", renderer });
+  return Object.freeze({ status: "ready" as const, renderer });
 }

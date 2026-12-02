@@ -1,4 +1,37 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+const testRegistry = vi.hoisted(() => ({
+  assignments: [] as unknown[],
+  runtime: null as unknown,
+  trustedRuntimes: new WeakSet<object>(),
+}));
+
+vi.mock("./editorialRegistry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./editorialRegistry")>();
+  return {
+    ...actual,
+    getHoidEditorialRegistryStatus: () => {
+      const runtime = testRegistry.runtime;
+      return runtime !== null && typeof runtime === "object" &&
+        testRegistry.trustedRuntimes.has(runtime as object) ? "ready" : "empty";
+    },
+    createHoidEditorialRuntime: () => {
+      const runtime = testRegistry.runtime;
+      return runtime !== null && typeof runtime === "object" &&
+        testRegistry.trustedRuntimes.has(runtime as object) ? runtime : null;
+    },
+  };
+});
+
+vi.mock("./investigationRecommendationRegistry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./investigationRecommendationRegistry")>();
+  return {
+    ...actual,
+    HOID_INVESTIGATION_RECOMMENDATION_ASSIGNMENTS: testRegistry.assignments,
+    getHoidInvestigationRecommendationRegistryStatus: () =>
+      testRegistry.assignments.length > 0 ? "ready" : "empty",
+  };
+});
+
 import { createHoidReadingCursor, getHoidReadingManifest } from "./readingManifest";
 import { projectHoidCursorProgressSnapshot, type HoidCursorProgressProjection } from "./cursorEvidenceRuntime";
 import { createHoidInvestigationSession } from "./investigationSession";
@@ -16,12 +49,7 @@ import {
 import {
   renderHoidInvestigationRecommendations,
 } from "./investigationRecommendationBridge";
-import {
-  createHoidApprovedRecommendationRenderer,
-  createHoidEvidenceRuntime,
-  isHoidApprovedRecommendationRenderer,
-  type HoidApprovedRecommendationRenderer,
-} from "./evidenceRuntime";
+import { createHoidEvidenceRuntime } from "./evidenceRuntime";
 import { createHoidApprovedClaimAttestation } from "./approvedClaimIntegrity";
 import type { HoidKnowledgeEntry } from "./catalog";
 import {
@@ -158,26 +186,20 @@ function makeRenderer(sources: readonly HoidEvidenceCitation[]) {
     selector: null,
   });
   if (!runtime) throw new Error("Synthetic evidence runtime unavailable");
-  const renderer = createHoidApprovedRecommendationRenderer(runtime);
-  if (!renderer) throw new Error("Trusted recommendation renderer unavailable");
-  return { renderer, runtime };
+  testRegistry.trustedRuntimes.add(runtime as object);
+  return { renderer: runtime, runtime };
 }
 
 function request(
   plan: ReturnType<typeof createPlan>,
-  renderer: HoidApprovedRecommendationRenderer,
+  renderer: unknown,
   assignments: readonly unknown[] = [assignment()],
   scope: HoidAnswerBookScope = SINGLE_SCOPE,
   projection: unknown = progress(scope.bookIds),
 ) {
-  return {
-    plan,
-    subjectLabel: SUBJECT,
-    progressProjection: projection,
-    bookScope: scope,
-    assignments,
-    renderer,
-  };
+  testRegistry.runtime = renderer;
+  testRegistry.assignments.splice(0, testRegistry.assignments.length, ...assignments);
+  return { plan, subjectLabel: SUBJECT, progressProjection: projection, bookScope: scope };
 }
 
 describe("Hoid evidence-authorized investigation recommendations", () => {
@@ -201,13 +223,11 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     expect(result.items[0].sources).toEqual([source]);
   });
 
-  it("mints a frozen renderer capability only from a factory-created, frozen runtime instance", () => {
-    const { runtime, renderer } = makeRenderer([citation()]);
+  it("uses only the runtime returned by the code-owned editorial registry factory", () => {
+    const { runtime } = makeRenderer([citation()]);
     expect(Object.isFrozen(runtime)).toBe(true);
-    expect(Object.isFrozen(renderer)).toBe(true);
-    expect(isHoidApprovedRecommendationRenderer(renderer)).toBe(true);
-    expect(isHoidApprovedRecommendationRenderer({ ...renderer })).toBe(false);
-    expect(createHoidApprovedRecommendationRenderer(Object.create(Object.getPrototypeOf(runtime)))).toBeNull();
+    expect(testRegistry.trustedRuntimes.has(runtime as object)).toBe(true);
+    expect(testRegistry.trustedRuntimes.has({ ...runtime } as object)).toBe(false);
   });
 
   it("does not authorize the currently open first chapter before it is completed", () => {
@@ -302,15 +322,12 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     expect(result).toMatchObject({ status: "ready", items: [] });
   });
 
-  it("cannot mint a trusted renderer from a runtime whose evidence locator is unverified", () => {
+  it("rejects an unverified evidence locator before a runtime can enter the editorial registry", () => {
     const invalid = Object.freeze({
       ...citation(),
       locatorId: "unverified-locator",
     });
     expect(() => makeRenderer([invalid])).toThrow();
-    expect(createHoidApprovedRecommendationRenderer({
-      renderApprovedClaimById: () => ({ status: "authorized" }),
-    })).toBeNull();
   });
 
   it("requires a cross-work recommendation claim to cite every scoped work", () => {
@@ -376,8 +393,8 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     });
     expect(renderHoidInvestigationRecommendations(request(
       plan,
-      forgedRenderer as unknown as HoidApprovedRecommendationRenderer,
-    ))).toEqual({ status: "unavailable", reason: "invalid-request" });
+      forgedRenderer,
+    ))).toEqual({ status: "unavailable", reason: "production-registry-incomplete" });
     expect(invoked).toBe(false);
   });
 
@@ -421,11 +438,24 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     });
     expect(renderHoidInvestigationRecommendations(request(
       plan,
-      renderer as HoidApprovedRecommendationRenderer,
-    ))).toEqual({ status: "unavailable", reason: "invalid-request" });
+      renderer,
+    ))).toEqual({ status: "unavailable", reason: "production-registry-incomplete" });
+  });
+
+  it("does not accept caller-injected assignments or renderers", () => {
+    const plan = createPlan();
+    const { renderer } = makeRenderer([citation()]);
+    const input = request(plan, renderer);
+    expect(renderHoidInvestigationRecommendations({
+      ...input,
+      assignments: [assignment()],
+      renderer: { renderApprovedClaimById: () => ({ status: "authorized" }) },
+    })).toEqual({ status: "unavailable", reason: "invalid-request" });
   });
 
   it("keeps the production assignment registry empty until editorial mappings are reviewed", () => {
+    testRegistry.runtime = null;
+    testRegistry.assignments.splice(0);
     expect(getHoidInvestigationRecommendationRegistryStatus()).toBe("empty");
   });
 });

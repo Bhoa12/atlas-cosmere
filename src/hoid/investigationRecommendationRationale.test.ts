@@ -1,4 +1,37 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+const testRegistry = vi.hoisted(() => ({
+  assignments: [] as unknown[],
+  runtime: null as unknown,
+  trustedRuntimes: new WeakSet<object>(),
+}));
+
+vi.mock("./editorialRegistry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./editorialRegistry")>();
+  return {
+    ...actual,
+    getHoidEditorialRegistryStatus: () => {
+      const runtime = testRegistry.runtime;
+      return runtime !== null && typeof runtime === "object" &&
+        testRegistry.trustedRuntimes.has(runtime as object) ? "ready" : "empty";
+    },
+    createHoidEditorialRuntime: () => {
+      const runtime = testRegistry.runtime;
+      return runtime !== null && typeof runtime === "object" &&
+        testRegistry.trustedRuntimes.has(runtime as object) ? runtime : null;
+    },
+  };
+});
+
+vi.mock("./investigationRecommendationRegistry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./investigationRecommendationRegistry")>();
+  return {
+    ...actual,
+    HOID_INVESTIGATION_RECOMMENDATION_ASSIGNMENTS: testRegistry.assignments,
+    getHoidInvestigationRecommendationRegistryStatus: () =>
+      testRegistry.assignments.length > 0 ? "ready" : "empty",
+  };
+});
+
 import { HOID_SOURCE_BIBLIOGRAPHY } from "./bibliography";
 import { resolveHoidChapterIdentityInManifest } from "./chapterIdentity";
 import {
@@ -19,10 +52,7 @@ import {
 import {
   renderHoidInvestigationRecommendations,
 } from "./investigationRecommendationBridge";
-import {
-  createHoidApprovedRecommendationRenderer,
-  createHoidEvidenceRuntime,
-} from "./evidenceRuntime";
+import { createHoidEvidenceRuntime } from "./evidenceRuntime";
 import { createHoidApprovedClaimAttestation } from "./approvedClaimIntegrity";
 import type { HoidKnowledgeEntry } from "./catalog";
 import type { HoidAnswerBookScope } from "./answerScope";
@@ -185,15 +215,14 @@ function scenario(
     selector: null,
   });
   if (!runtime) throw new Error("Synthetic evidence runtime unavailable");
-  const renderer = createHoidApprovedRecommendationRenderer(runtime);
-  if (!renderer) throw new Error("Trusted recommendation renderer unavailable");
+  testRegistry.runtime = runtime;
+  testRegistry.trustedRuntimes.add(runtime as object);
+  testRegistry.assignments.splice(0, testRegistry.assignments.length, assignment);
   const recommendations = renderHoidInvestigationRecommendations({
     plan,
     subjectLabel,
     progressProjection: projection,
     bookScope: SCOPE,
-    assignments: [assignment],
-    renderer,
   });
   if (recommendations.status !== "ready") throw new Error("Synthetic recommendations unavailable");
 

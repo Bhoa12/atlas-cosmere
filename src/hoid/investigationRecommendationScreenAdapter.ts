@@ -2,12 +2,8 @@ import {
   isHoidProductionInvestigationRecommendationExecution,
   type HoidProductionInvestigationRecommendationExecution,
 } from "./investigationRecommendationComposition";
-import {
-  isHoidInvestigationRecommendationResult,
-} from "./investigationRecommendationBridge";
-import {
-  isHoidInvestigationRecommendationRationale,
-} from "./investigationRecommendationRationale";
+import { isHoidInvestigationRecommendationResult } from "./investigationRecommendationBridge";
+import { isHoidInvestigationRecommendationRationale } from "./investigationRecommendationRationale";
 
 export type HoidScreenInvestigationRecommendation = Readonly<{
   key: string;
@@ -29,12 +25,7 @@ export type HoidScreenRecommendationProjectionResult =
 
 const TRUSTED_VIEWS = new WeakSet<object>();
 
-/**
- * Projects only local, evidence-authorized recommendation executions into a
- * narrow screen model. It deliberately omits claim/evidence IDs, source
- * locators, reviewer metadata and navigation actions. No reader route is
- * currently available, so this adapter emits no "open chapter" action.
- */
+/** Project only locally branded, evidence-authorized executions. */
 export function projectHoidInvestigationRecommendationsForScreen(
   executionInput: unknown,
 ): HoidScreenRecommendationProjectionResult {
@@ -83,18 +74,17 @@ export function projectHoidInvestigationRecommendationsForScreen(
   return Object.freeze({ status: "ready", view });
 }
 
-/** Freshness comparison only; the host must obtain these values from its live authoritative reader state. */
+/** Freshness only; live values must come from the host's authoritative reader state. */
 export function isHoidScreenInvestigationRecommendationViewCurrent(
   view: unknown,
   liveProgressRevision: number,
   liveScopeFingerprint: string,
 ): view is HoidScreenInvestigationRecommendationView {
-  return view !== null &&
-    typeof view === "object" &&
-    TRUSTED_VIEWS.has(view as object) &&
-    Number.isSafeInteger(liveProgressRevision) &&
+  if (view === null || typeof view !== "object" || !TRUSTED_VIEWS.has(view as object)) return false;
+  const candidate = view as HoidScreenInvestigationRecommendationView;
+  return Number.isSafeInteger(liveProgressRevision) &&
     liveProgressRevision >= 0 &&
     typeof liveScopeFingerprint === "string" &&
-    view.progressRevision === liveProgressRevision &&
-    view.scopeFingerprint === liveScopeFingerprint;
+    candidate.progressRevision === liveProgressRevision &&
+    candidate.scopeFingerprint === liveScopeFingerprint;
 }

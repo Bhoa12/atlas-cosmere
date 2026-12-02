@@ -22,7 +22,6 @@ import {
 import {
   createHoidApprovedRecommendationRenderer,
   createHoidEvidenceRuntime,
-  type HoidApprovedRecommendationRenderer,
 } from "./evidenceRuntime";
 import { createHoidApprovedClaimAttestation } from "./approvedClaimIntegrity";
 import type { HoidKnowledgeEntry } from "./catalog";

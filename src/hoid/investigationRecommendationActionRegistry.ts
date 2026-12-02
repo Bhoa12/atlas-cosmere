@@ -24,7 +24,7 @@ export type HoidAuthorizedReaderAction = Readonly<{
 
 export type HoidRecommendationActionHandle = string & {
   readonly __hoidRecommendationActionHandle: unique symbol;
-}>;
+};
 
 type Entry = Readonly<{
   snapshot: HoidRecommendationAuthorizationSnapshot;
@@ -35,9 +35,20 @@ export type HoidActionResolution =
   | Readonly<{ status: "authorized"; action: HoidAuthorizedReaderAction }>
   | Readonly<{ status: "rejected"; reason: "unknown-handle" | "stale-context" | "invalid-live-snapshot" }>;
 
+function hasExactDataProperties(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype) return false;
+  const ownKeys = Reflect.ownKeys(value);
+  if (ownKeys.length !== keys.length || ownKeys.some(key => typeof key !== "string" || !keys.includes(key))) return false;
+  return keys.every(key => {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    return descriptor !== undefined && "value" in descriptor && descriptor.enumerable === true;
+  });
+}
+
 function isSnapshot(value: unknown): value is HoidRecommendationAuthorizationSnapshot {
-  if (value === null || typeof value !== "object") return false;
-  const s = value as Partial<HoidRecommendationAuthorizationSnapshot>;
+  const keys = ["subjectFingerprint", "progressRevision", "scopeFingerprint", "editorialRevision", "navigationManifestRevision"] as const;
+  if (!hasExactDataProperties(value, keys)) return false;
+  const s = value as Record<string, unknown>;
   return typeof s.subjectFingerprint === "string" && s.subjectFingerprint.length > 0 &&
     Number.isSafeInteger(s.progressRevision) && (s.progressRevision as number) >= 0 &&
     typeof s.scopeFingerprint === "string" && s.scopeFingerprint.length > 0 &&
@@ -54,8 +65,8 @@ function sameSnapshot(a: HoidRecommendationAuthorizationSnapshot, b: HoidRecomme
 }
 
 function isAction(value: unknown): value is HoidAuthorizedReaderAction {
-  if (value === null || typeof value !== "object") return false;
-  const a = value as Partial<HoidAuthorizedReaderAction>;
+  if (!hasExactDataProperties(value, ["kind", "editionId", "locatorId", "unitOrdinal"])) return false;
+  const a = value as Record<string, unknown>;
   return a.kind === "open-verified-location" &&
     typeof a.editionId === "string" && a.editionId.length > 0 &&
     typeof a.locatorId === "string" && a.locatorId.length > 0 &&
@@ -68,18 +79,25 @@ function isAction(value: unknown): value is HoidAuthorizedReaderAction {
  * crypto.randomUUID in the host). This module intentionally has no global
  * randomness or browser dependency.
  */
-export function createHoidRecommendationActionRegistry(
-  handleFactory: () => string,
-) {
+export function createHoidRecommendationActionRegistry(handleFactory: () => string) {
   const entries = new Map<string, Entry>();
+  // Keep consumed values reserved for the lifetime of this registry. Otherwise
+  // a faulty factory could reissue a previously consumed bearer handle.
+  const issued = new Set<string>();
 
   function issue(
     snapshot: HoidRecommendationAuthorizationSnapshot,
     action: HoidAuthorizedReaderAction,
   ): HoidRecommendationActionHandle | null {
     if (!isSnapshot(snapshot) || !isAction(action)) return null;
-    const raw = handleFactory();
-    if (typeof raw !== "string" || raw.length < 32 || entries.has(raw)) return null;
+    let raw: unknown;
+    try {
+      raw = handleFactory();
+    } catch {
+      return null;
+    }
+    if (typeof raw !== "string" || raw.length < 32 || issued.has(raw)) return null;
+    issued.add(raw);
     entries.set(raw, Object.freeze({
       snapshot: Object.freeze({ ...snapshot }),
       action: Object.freeze({ ...action }),
@@ -92,10 +110,7 @@ export function createHoidRecommendationActionRegistry(
    * handle is deleted before freshness checks, so stale/replayed handles fail
    * closed and cannot be retried after context changes.
    */
-  function resolveAndConsume(
-    handle: unknown,
-    getLiveSnapshot: () => unknown,
-  ): HoidActionResolution {
+  function resolveAndConsume(handle: unknown, getLiveSnapshot: () => unknown): HoidActionResolution {
     if (typeof handle !== "string") return { status: "rejected", reason: "unknown-handle" };
     const entry = entries.get(handle);
     if (!entry) return { status: "rejected", reason: "unknown-handle" };

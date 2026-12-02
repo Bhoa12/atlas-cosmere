@@ -21,10 +21,7 @@ describe("Hoid recommendation action registry", () => {
     const handle = registry.issue(snapshot, action);
     expect(handle).not.toBeNull();
     expect(registry.resolveAndConsume(handle, () => snapshot)).toEqual({ status: "authorized", action });
-    expect(registry.resolveAndConsume(handle, () => snapshot)).toEqual({
-      status: "rejected",
-      reason: "unknown-handle",
-    });
+    expect(registry.resolveAndConsume(handle, () => snapshot)).toEqual({ status: "rejected", reason: "unknown-handle" });
   });
 
   it.each([
@@ -38,10 +35,7 @@ describe("Hoid recommendation action registry", () => {
     const handle = registry.issue(snapshot, action);
     const changed = { ...snapshot, [field]: value };
     expect(registry.resolveAndConsume(handle, () => changed).status).toBe("rejected");
-    expect(registry.resolveAndConsume(handle, () => snapshot)).toEqual({
-      status: "rejected",
-      reason: "unknown-handle",
-    });
+    expect(registry.resolveAndConsume(handle, () => snapshot)).toEqual({ status: "rejected", reason: "unknown-handle" });
   });
 
   it("rejects duplicate or weak handles and invalid snapshots", () => {
@@ -56,14 +50,31 @@ describe("Hoid recommendation action registry", () => {
   it("fails closed when the live snapshot throws or is malformed", () => {
     const registry = createHoidRecommendationActionRegistry(() => "d".repeat(64));
     const thrown = registry.issue(snapshot, action);
-    expect(registry.resolveAndConsume(thrown, () => { throw new Error("offline"); })).toEqual({
-      status: "rejected",
-      reason: "invalid-live-snapshot",
-    });
+    expect(registry.resolveAndConsume(thrown, () => { throw new Error("offline"); })).toEqual({ status: "rejected", reason: "invalid-live-snapshot" });
     const malformed = registry.issue(snapshot, action);
-    expect(registry.resolveAndConsume(malformed, () => null)).toEqual({
-      status: "rejected",
-      reason: "invalid-live-snapshot",
+    expect(registry.resolveAndConsume(malformed, () => null)).toEqual({ status: "rejected", reason: "invalid-live-snapshot" });
+  });
+
+  it("never reissues a consumed handle, even if the factory repeats it", () => {
+    const registry = createHoidRecommendationActionRegistry(() => "e".repeat(64));
+    const first = registry.issue(snapshot, action);
+    expect(registry.resolveAndConsume(first, () => snapshot).status).toBe("authorized");
+    expect(registry.issue(snapshot, action)).toBeNull();
+  });
+
+  it("rejects accessor-backed inputs without invoking getters", () => {
+    const registry = createHoidRecommendationActionRegistry(() => "f".repeat(64));
+    let invoked = false;
+    const accessorSnapshot = Object.defineProperty({ ...snapshot }, "subjectFingerprint", {
+      enumerable: true,
+      get() { invoked = true; return "subject-1"; },
     });
+    expect(registry.issue(accessorSnapshot, action)).toBeNull();
+    expect(invoked).toBe(false);
+  });
+
+  it("rejects a throwing handle factory", () => {
+    const registry = createHoidRecommendationActionRegistry(() => { throw new Error("entropy unavailable"); });
+    expect(registry.issue(snapshot, action)).toBeNull();
   });
 });

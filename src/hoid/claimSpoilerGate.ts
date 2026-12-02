@@ -40,7 +40,7 @@ function reached(bookId: string, chapter: number, progress: Map<string, HoidSpoi
 }
 
 function authorize(claimsInput: unknown, progressInput: unknown): HoidSpoilerDecision {
-  if (!Array.isArray(claimsInput) || !Array.isArray(progressInput)) {
+  if (!Array.isArray(claimsInput) || claimsInput.length === 0 || !Array.isArray(progressInput)) {
     return Object.freeze({ status: "blocked", reason: "invalid-input" });
   }
   const progress = new Map<string, HoidSpoilerProgress>();

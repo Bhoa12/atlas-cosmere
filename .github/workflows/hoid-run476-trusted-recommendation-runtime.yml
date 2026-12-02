@@ -33,6 +33,8 @@ on:
       - "src/hoid/investigationPrioritization.ts"
       - "src/hoid/investigationRecommendationBridge.test.ts"
       - "src/hoid/investigationRecommendationRationale.test.ts"
+      - "src/hoid/investigationRecommendationComposition.ts"
+      - "src/hoid/investigationRecommendationComposition.test.ts"
       - "src/hoid/evidenceRuntime.test.ts"
       - "src/hoid/approvedClaimIntegrity.test.ts"
       - "docs/hoid/RUN476_TRUSTED_RECOMMENDATION_RUNTIME_CAPABILITY.md"

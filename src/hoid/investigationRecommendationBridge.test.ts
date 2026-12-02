@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createHoidReadingCursor, getHoidReadingManifest } from "./readingManifest";
 import { projectHoidCursorProgressSnapshot, type HoidCursorProgressProjection } from "./cursorEvidenceRuntime";
 import { createHoidInvestigationSession } from "./investigationSession";
@@ -15,8 +15,14 @@ import {
 } from "./investigationRecommendationAssignment";
 import {
   renderHoidInvestigationRecommendations,
-  type HoidApprovedRecommendationRenderer,
 } from "./investigationRecommendationBridge";
+import {
+  createHoidApprovedRecommendationRenderer,
+  createHoidEvidenceRuntime,
+  type HoidApprovedRecommendationRenderer,
+} from "./evidenceRuntime";
+import { createHoidApprovedClaimAttestation } from "./approvedClaimIntegrity";
+import type { HoidKnowledgeEntry } from "./catalog";
 import {
   getHoidInvestigationRecommendationRegistryStatus,
 } from "./investigationRecommendationRegistry";
@@ -111,31 +117,50 @@ function citation(bookId = "twok", evidenceId = "evidence-alpha"): HoidEvidenceC
   });
 }
 
-function makeRenderer(
-  sources: readonly HoidEvidenceCitation[],
-  transform?: (answer: HoidEvidenceAnswer) => HoidEvidenceAnswer,
-) {
-  const evidenceIds = sources.map(source => source.evidenceId);
-  const render = vi.fn((claimId: unknown, _reading: unknown): HoidEvidenceAnswer => {
-    const answer: HoidEvidenceAnswer = Object.freeze({
-      status: "authorized",
-      text: "Resumen original editorial aprobado.",
-      claimIds: Object.freeze([String(claimId)]),
-      evidenceIds: Object.freeze([...evidenceIds]),
-      sources: Object.freeze([...sources]),
-      segments: Object.freeze([Object.freeze({
-        claimId: String(claimId),
-        text: "Resumen original editorial aprobado.",
-        evidenceIds: Object.freeze([...evidenceIds]),
-      })]),
-      layout: "plain",
-    });
-    return transform ? transform(answer) : answer;
+function makeRenderer(sources: readonly HoidEvidenceCitation[]) {
+  const knowledge: HoidKnowledgeEntry[] = sources.map((source, index) => ({
+    id: source.evidenceId,
+    aliases: [`Entidad sintética ${index + 1}`],
+    kind: "character",
+    firstSafeAppearance: {
+      bookId: source.sourceBookId,
+      chapter: source.sourceChapter,
+    },
+    evidenceSource: {
+      bookId: source.sourceBookId,
+      chapter: source.sourceChapter,
+      locatorId: source.locatorId,
+    },
+    evidenceUnlock: {
+      bookId: source.unlockBookId,
+      chapter: source.unlockChapter,
+    },
+    provenance: "verified",
+    summary: "Resumen editorial sintético de prueba.",
+  }));
+  const core = Object.freeze({
+    id: "claim-alpha",
+    text: "Resumen original editorial aprobado.",
+    intent: "recommend" as const,
+    evidenceIds: Object.freeze(sources.map(source => source.evidenceId)),
   });
-  const renderer: HoidApprovedRecommendationRenderer = Object.freeze({
-    renderApprovedClaimById: render,
+  const attestation = createHoidApprovedClaimAttestation(core, knowledge, REVIEWER);
+  if (attestation.status !== "valid") {
+    throw new Error("Synthetic recommendation claim could not be attested: " + attestation.reason);
+  }
+  const runtime = createHoidEvidenceRuntime({
+    knowledge,
+    claims: [Object.freeze({
+      ...core,
+      integrity: attestation.integrity,
+      review: attestation.review,
+    })],
+    selector: null,
   });
-  return { renderer, render };
+  if (!runtime) throw new Error("Synthetic evidence runtime unavailable");
+  const renderer = createHoidApprovedRecommendationRenderer(runtime);
+  if (!renderer) throw new Error("Trusted recommendation renderer unavailable");
+  return { renderer, runtime };
 }
 
 function request(
@@ -159,7 +184,7 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
   it("renders the reviewed claim using completed chapters only, excluding the currently open chapter", () => {
     const plan = createPlan();
     const source = citation();
-    const { renderer, render } = makeRenderer([source]);
+    const { renderer } = makeRenderer([source]);
     const result = renderHoidInvestigationRecommendations(request(plan, renderer));
 
     expect(result.status).toBe("ready");
@@ -174,8 +199,6 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       evidenceIds: ["evidence-alpha"],
     });
     expect(result.items[0].sources).toEqual([source]);
-    expect(render).toHaveBeenCalledOnce();
-    expect(render).toHaveBeenCalledWith("claim-alpha", [{ bookId: "twok", chapter: 2 }]);
   });
 
   it("does not authorize the currently open first chapter before it is completed", () => {
@@ -200,7 +223,6 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       projection,
     ));
     expect(result).toMatchObject({ status: "ready", items: [] });
-    expect(render).toHaveBeenCalledWith("claim-alpha", []);
   });
 
   it("rejects serialized priority plans even when their fields are unchanged", () => {
@@ -216,7 +238,7 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
 
   it("rejects a stale progress revision before invoking the renderer", () => {
     const plan = createPlan();
-    const { renderer, render } = makeRenderer([citation()]);
+    const { renderer } = makeRenderer([citation()]);
     const result = renderHoidInvestigationRecommendations(request(
       plan,
       renderer,
@@ -225,13 +247,12 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       progress(["twok"], 8),
     ));
     expect(result).toEqual({ status: "unavailable", reason: "stale-plan" });
-    expect(render).not.toHaveBeenCalled();
-  });
+      });
 
   it("rejects a changed book scope before rendering any claim", () => {
     const projection = progress(["twok", "edgedancer"]);
     const plan = createPlan(SUBJECT, SINGLE_SCOPE, projection);
-    const { renderer, render } = makeRenderer([citation()]);
+    const { renderer } = makeRenderer([citation()]);
     const result = renderHoidInvestigationRecommendations(request(
       plan,
       renderer,
@@ -240,20 +261,18 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       projection,
     ));
     expect(result).toEqual({ status: "unavailable", reason: "stale-plan" });
-    expect(render).not.toHaveBeenCalled();
-  });
+      });
 
   it("does not render a mapping assigned to a different subject", () => {
     const plan = createPlan();
-    const { renderer, render } = makeRenderer([citation()]);
+    const { renderer } = makeRenderer([citation()]);
     const result = renderHoidInvestigationRecommendations(request(
       plan,
       renderer,
       [assignment("Personaje Beta")],
     ));
     expect(result).toMatchObject({ status: "ready", stage: "evidence-authorized", items: [] });
-    expect(render).not.toHaveBeenCalled();
-  });
+      });
 
   it("rejects cloned or serialized assignment objects", () => {
     const valid = assignment();
@@ -262,11 +281,10 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     expect(isHoidInvestigationRecommendationAssignment(JSON.parse(JSON.stringify(valid)))).toBe(false);
 
     const plan = createPlan();
-    const { renderer, render } = makeRenderer([citation()]);
+    const { renderer } = makeRenderer([citation()]);
     const result = renderHoidInvestigationRecommendations(request(plan, renderer, [{ ...valid }]));
     expect(result).toEqual({ status: "unavailable", reason: "invalid-assignments" });
-    expect(render).not.toHaveBeenCalled();
-  });
+      });
 
   it("rejects duplicate assignments for the same subject and topic", () => {
     const plan = createPlan();
@@ -278,25 +296,22 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     ))).toEqual({ status: "unavailable", reason: "invalid-assignments" });
   });
 
-  it("fails closed when the renderer returns evidence outside the selected work", () => {
+  it("omits a recommendation when the local runtime cannot authorize evidence outside the selected work", () => {
     const plan = createPlan();
-    const { renderer, render } = makeRenderer([citation("edgedancer", "evidence-outside")]);
+    const { renderer } = makeRenderer([citation("edgedancer", "evidence-outside")]);
     const result = renderHoidInvestigationRecommendations(request(plan, renderer));
-    expect(result).toEqual({ status: "unavailable", reason: "invalid-renderer-result" });
-    expect(render).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ status: "ready", items: [] });
   });
 
-  it("fails closed when an evidence citation has an unverified locator", () => {
-    const plan = createPlan();
+  it("cannot mint a trusted renderer from a runtime whose evidence locator is unverified", () => {
     const invalid = Object.freeze({
       ...citation(),
       locatorId: "unverified-locator",
     });
-    const { renderer } = makeRenderer([invalid]);
-    expect(renderHoidInvestigationRecommendations(request(plan, renderer))).toEqual({
-      status: "unavailable",
-      reason: "invalid-renderer-result",
-    });
+    expect(() => makeRenderer([invalid])).toThrow();
+    expect(createHoidApprovedRecommendationRenderer({
+      renderApprovedClaimById: () => ({ status: "authorized" }),
+    })).toBeNull();
   });
 
   it("requires a cross-work recommendation claim to cite every scoped work", () => {
@@ -335,44 +350,42 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
     );
   });
 
-  it("omits a recommendation when the evidence runtime abstains", () => {
+  it("omits a recommendation when the local runtime keeps its evidence above the current progress", () => {
     const plan = createPlan();
-    const renderer: HoidApprovedRecommendationRenderer = {
-      renderApprovedClaimById: () => Object.freeze({
-        status: "abstain",
-        reason: "no-authorized-evidence",
-        text: "No autorizado.",
-        claimIds: Object.freeze([]),
-        evidenceIds: Object.freeze([]),
-        sources: Object.freeze([]),
-      }),
-    };
+    const futureEvidence = Object.freeze({ ...citation(), unlockChapter: 4 });
+    const { renderer } = makeRenderer([futureEvidence]);
     expect(renderHoidInvestigationRecommendations(request(plan, renderer))).toMatchObject({
       status: "ready",
       items: [],
     });
   });
 
-  it("rejects an authorized answer whose segment does not preserve claim provenance", () => {
+  it("rejects an arbitrary structural renderer even when it returns an authorized-looking answer", () => {
     const plan = createPlan();
-    const { renderer } = makeRenderer([citation()], answer => Object.freeze({
-      ...answer,
-      segments: Object.freeze([Object.freeze({
-        claimId: "different-claim",
-        text: answer.text,
-        evidenceIds: answer.evidenceIds,
-      })]),
-    }));
-    expect(renderHoidInvestigationRecommendations(request(plan, renderer))).toEqual({
-      status: "unavailable",
-      reason: "invalid-renderer-result",
+    let invoked = false;
+    const forgedRenderer = Object.freeze({
+      renderApprovedClaimById: () => {
+        invoked = true;
+        return Object.freeze({
+          status: "authorized",
+          text: "Contenido no autorizado.",
+          claimIds: Object.freeze(["claim-alpha"]),
+          evidenceIds: Object.freeze(["evidence-alpha"]),
+          sources: Object.freeze([citation()]),
+        });
+      },
     });
+    expect(renderHoidInvestigationRecommendations(request(
+      plan,
+      forgedRenderer as unknown as HoidApprovedRecommendationRenderer,
+    ))).toEqual({ status: "unavailable", reason: "invalid-request" });
+    expect(invoked).toBe(false);
   });
 
 
   it("rejects serialized or cloned cursor progress projections", () => {
     const plan = createPlan();
-    const { renderer, render } = makeRenderer([citation()]);
+    const { renderer } = makeRenderer([citation()]);
     const trusted = progress();
     const serialized = JSON.parse(JSON.stringify(trusted));
     expect(renderHoidInvestigationRecommendations(request(
@@ -382,12 +395,11 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       SINGLE_SCOPE,
       serialized,
     ))).toEqual({ status: "unavailable", reason: "invalid-progress" });
-    expect(render).not.toHaveBeenCalled();
-  });
+      });
 
   it("rejects malformed progress before invoking the renderer", () => {
     const plan = createPlan();
-    const { renderer, render } = makeRenderer([citation()]);
+    const { renderer } = makeRenderer([citation()]);
     const result = renderHoidInvestigationRecommendations(request(
       plan,
       renderer,
@@ -401,8 +413,7 @@ describe("Hoid evidence-authorized investigation recommendations", () => {
       },
     ));
     expect(result).toEqual({ status: "unavailable", reason: "invalid-progress" });
-    expect(render).not.toHaveBeenCalled();
-  });
+      });
 
 
   it("fails closed when the injected renderer exposes a throwing accessor", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareReadingCoordinates, resolveReadingCoordinate, type ReadingManifest } from "./readingCoordinates";
+import { compareReadingSections, resolveReadingCoordinate, type ReadingManifest } from "./readingCoordinates";
 
 const manifest: ReadingManifest = {
   bookId: "work-a", editionId: "edition-1", revision: "manifest-3",
@@ -26,16 +26,17 @@ describe("canonical reading coordinates", () => {
     expect(resolveReadingCoordinate({ ...manifest, sections: [...manifest.sections, { sectionId: "ch-2", ordinal: 1 }] }, request))
       .toEqual({ status: "invalid-manifest" });
   });
-  it("compares only coordinates in identical scope", () => {
-    const a = { bookId: "work-a", editionId: "edition-1", manifestRevision: "manifest-3", sectionId: "ch-1", ordinal: 1 };
-    expect(compareReadingCoordinates(a, { ...a, ordinal: 2 })).toBe("same-or-before");
-    expect(compareReadingCoordinates({ ...a, ordinal: 3 }, a)).toBe("after");
-    expect(compareReadingCoordinates(a, { ...a, editionId: "edition-2" })).toBe("incomparable");
-    expect(compareReadingCoordinates(a, { ...a, bookId: "work-b" })).toBe("incomparable");
-    expect(compareReadingCoordinates(a, { ...a, manifestRevision: "manifest-4" })).toBe("incomparable");
+  it("compares section IDs only through one validated manifest", () => {
+    expect(compareReadingSections(manifest, "ch-1", "interlude-x")).toBe("same-or-before");
+    expect(compareReadingSections(manifest, "interlude-x", "ch-1")).toBe("after");
+    expect(compareReadingSections(manifest, "ch-1", "missing")).toBe("incomparable");
+    expect(compareReadingSections({ ...manifest, revision: "manifest-4" }, "ch-1", "interlude-x")).toBe("same-or-before");
   });
-  it("fails closed for malformed coordinates", () => {
-    expect(compareReadingCoordinates({ ...request, ordinal: NaN }, { ...request, ordinal: 1 })).toBe("incomparable");
+  it("does not accept caller-supplied ordinals as comparison authority", () => {
+    const forged = { ...request, ordinal: 0 };
+    expect(forged.ordinal).toBe(0);
+    expect(compareReadingSections(manifest, forged.sectionId, "interlude-x")).toBe("same-or-before");
+    expect(compareReadingSections(manifest, "interlude-x", forged.sectionId)).toBe("after");
   });
   it("rejects accessor-backed fields without invoking them", () => {
     let invoked = false;
@@ -48,8 +49,8 @@ describe("canonical reading coordinates", () => {
   it("rejects throwing proxies without escaping the resolver", () => {
     const hostile = new Proxy(manifest, { ownKeys() { throw new Error("trap"); } });
     expect(resolveReadingCoordinate(hostile, request)).toEqual({ status: "invalid-manifest" });
-    const hostileCoordinate = new Proxy({ ...request, ordinal: 1 }, { getPrototypeOf() { throw new Error("trap"); } });
-    expect(compareReadingCoordinates(hostileCoordinate, { ...request, ordinal: 2 })).toBe("incomparable");
+    const hostileManifest = new Proxy(manifest, { ownKeys() { throw new Error("trap"); } });
+    expect(compareReadingSections(hostileManifest, "ch-1", "interlude-x")).toBe("incomparable");
   });
   it("rejects extra and symbol properties", () => {
     expect(resolveReadingCoordinate(manifest, { ...request, injected: true })).toEqual({ status: "scope-mismatch" });

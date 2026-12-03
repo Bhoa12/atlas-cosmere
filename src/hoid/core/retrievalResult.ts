@@ -1,107 +1,96 @@
 /**
  * Provider-neutral retrieval outcome contract for Hoid IA.
- *
- * This module contains metadata contracts only. Retrieved passage text must remain
- * in the private runtime and must never be copied into logs, fixtures, or telemetry.
+ * Passage payloads are ephemeral private-runtime data: never log or persist them.
  */
-
 export type RetrievalStatus = "retrieved" | "unavailable" | "not-checked";
-
 export interface SourceCoordinate {
   readonly workId: string;
   readonly editionId: string;
   readonly manifestRevision: string;
   readonly sectionId: string;
 }
-
 export interface RetrievedEvidence {
   readonly evidenceId: string;
   readonly source: SourceCoordinate;
-  /** Ephemeral private-runtime payload; never persist or log this field. */
   readonly passage: string;
 }
-
 export type RetrievalResult =
   | { readonly status: "retrieved"; readonly evidence: RetrievedEvidence }
   | { readonly status: "unavailable"; readonly reason: "not-found" | "source-error" | "ambiguous" }
   | { readonly status: "not-checked" };
-
 export type RetrievalValidation =
   | { readonly ok: true; readonly value: RetrievalResult }
   | { readonly ok: false; readonly code: "malformed" | "invalid-coordinate" | "empty-passage" };
 
+type DataRecord = Record<string, unknown>;
+
+/** Read own data properties only; reject accessors and exotic prototypes. */
+function snapshot(value: unknown, keys: readonly string[]): DataRecord | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return null;
+  const ownKeys = Reflect.ownKeys(value);
+  if (ownKeys.length !== keys.length || ownKeys.some(k => typeof k !== "string" || !keys.includes(k))) return null;
+  const out: DataRecord = Object.create(null);
+  for (const key of keys) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !("value" in descriptor)) return null;
+    out[key] = descriptor.value;
+  }
+  return out;
+}
+
 /**
- * Validate untrusted adapter output without trusting its discriminant or nested
- * values. Unknown shapes fail closed. This validates structure, not provenance,
- * semantic support, or spoiler permission.
+ * Structural validation only. It does not prove source provenance, claim support,
+ * or spoiler eligibility; those remain separate host-authorized decisions.
  */
 export function validateRetrievalResult(input: unknown): RetrievalValidation {
   try {
-    if (input === null || typeof input !== "object" || Array.isArray(input)) {
-      return { ok: false, code: "malformed" };
-    }
+    const top = snapshot(input, ["status", ...(input && typeof input === "object" && !Array.isArray(input) &&
+      Object.getOwnPropertyDescriptor(input, "status")?.value === "retrieved"
+      ? ["evidence"] : Object.getOwnPropertyDescriptor(input as object, "status")?.value === "unavailable"
+        ? ["reason"] : [])]);
+    if (!top) return { ok: false, code: "malformed" };
 
-    const record = input as Record<string, unknown>;
-    const status = record.status;
-
-    if (status === "not-checked") {
-      if (Reflect.ownKeys(record).length !== 1) return { ok: false, code: "malformed" };
+    if (top.status === "not-checked") {
       return { ok: true, value: { status: "not-checked" } };
     }
-
-    if (status === "unavailable") {
-      if (Reflect.ownKeys(record).length !== 2) return { ok: false, code: "malformed" };
-      const reason = record.reason;
+    if (top.status === "unavailable") {
+      const reason = top.reason;
       if (reason !== "not-found" && reason !== "source-error" && reason !== "ambiguous") {
         return { ok: false, code: "malformed" };
       }
       return { ok: true, value: { status: "unavailable", reason } };
     }
+    if (top.status !== "retrieved") return { ok: false, code: "malformed" };
 
-    if (status !== "retrieved" || Reflect.ownKeys(record).length !== 2) {
-      return { ok: false, code: "malformed" };
-    }
-
-    const evidence = record.evidence;
-    if (evidence === null || typeof evidence !== "object" || Array.isArray(evidence)) {
-      return { ok: false, code: "malformed" };
-    }
-    const e = evidence as Record<string, unknown>;
-    if (Reflect.ownKeys(e).length !== 3 || typeof e.evidenceId !== "string" ||
-        e.evidenceId.trim() === "" || typeof e.passage !== "string" || e.passage.trim() === "") {
+    const e = snapshot(top.evidence, ["evidenceId", "source", "passage"]);
+    if (!e || typeof e.evidenceId !== "string" || !e.evidenceId.trim() ||
+        typeof e.passage !== "string" || !e.passage.trim()) {
       return { ok: false, code: "empty-passage" };
     }
-
-    const source = e.source;
-    if (source === null || typeof source !== "object" || Array.isArray(source)) {
-      return { ok: false, code: "invalid-coordinate" };
-    }
-    const s = source as Record<string, unknown>;
-    if (Reflect.ownKeys(s).length !== 4 ||
-        !["workId", "editionId", "manifestRevision", "sectionId"].every(
-          key => typeof s[key] === "string" && (s[key] as string).trim() !== ""
-        )) {
-      return { ok: false, code: "invalid-coordinate" };
-    }
+    const s = snapshot(e.source, ["workId", "editionId", "manifestRevision", "sectionId"]);
+    if (!s || !["workId", "editionId", "manifestRevision", "sectionId"].every(
+      key => typeof s[key] === "string" && (s[key] as string).trim().length > 0
+    )) return { ok: false, code: "invalid-coordinate" };
 
     return {
       ok: true,
       value: {
         status: "retrieved",
         evidence: {
-          evidenceId: e.evidenceId as string,
+          evidenceId: e.evidenceId,
           source: {
             workId: s.workId as string,
             editionId: s.editionId as string,
             manifestRevision: s.manifestRevision as string,
             sectionId: s.sectionId as string,
           },
-          passage: e.passage as string,
+          passage: e.passage,
         },
       },
     };
   } catch {
-    // Includes hostile proxy traps. Never authorize on reflection failure.
     return { ok: false, code: "malformed" };
   }
 }

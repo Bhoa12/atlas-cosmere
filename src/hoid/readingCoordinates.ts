@@ -111,19 +111,18 @@ export function resolveReadingCoordinate(
   }) });
 }
 
-function snapshotCoordinate(value: unknown): DataRecord | null {
-  const c = snapshotRecord(value, ["bookId", "editionId", "manifestRevision", "sectionId", "ordinal"]);
-  if (!c || !validId(c.bookId) || !validId(c.editionId) || !validId(c.manifestRevision) ||
-      !validId(c.sectionId) || typeof c.ordinal !== "number" ||
-      !Number.isSafeInteger(c.ordinal) || c.ordinal < 0) return null;
-  return c;
-}
-
-/** Ordinals are never compared across books, editions, or manifest revisions. */
-export function compareReadingCoordinates(aInput: unknown, bInput: unknown): CoordinateComparison {
-  const a = snapshotCoordinate(aInput);
-  const b = snapshotCoordinate(bInput);
-  if (!a || !b || a.bookId !== b.bookId || a.editionId !== b.editionId ||
-      a.manifestRevision !== b.manifestRevision) return "incomparable";
-  return (a.ordinal as number) <= (b.ordinal as number) ? "same-or-before" : "after";
+/** Compare two section IDs by resolving both against the same validated manifest.
+ * Callers cannot supply ordinals, so forged coordinates cannot lower a spoiler ceiling.
+ */
+export function compareReadingSections(
+  manifestInput: unknown,
+  aSectionId: unknown,
+  bSectionId: unknown,
+): CoordinateComparison {
+  const manifest = snapshotManifest(manifestInput);
+  if (!manifest || !validId(aSectionId) || !validId(bSectionId)) return "incomparable";
+  const a = manifest.sections.find(s => s.sectionId === aSectionId);
+  const b = manifest.sections.find(s => s.sectionId === bSectionId);
+  if (!a || !b) return "incomparable";
+  return a.ordinal <= b.ordinal ? "same-or-before" : "after";
 }

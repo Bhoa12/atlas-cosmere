@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { executeEvidenceDecision, type EvidenceDecisionPorts, type EvidenceDecisionSnapshot } from "./evidenceDecisionTransaction";
+import { executeEvidenceDecision, type EvidenceDecisionPorts, type EvidenceDecisionSnapshot, type ProviderOutput } from "./evidenceDecisionTransaction";
 
 const snapshot: EvidenceDecisionSnapshot = {
   requestId: "req-1",
@@ -14,7 +14,7 @@ function ports(overrides: Partial<EvidenceDecisionPorts> = {}): EvidenceDecision
     capture: vi.fn(async () => snapshot),
     authorize: vi.fn(async () => [{ evidenceId: "ev-1", opaquePayload: {} }]),
     generate: vi.fn(async () => ({ claims: [{ claimId: "c-1", text: "safe", evidenceIds: ["ev-1"] }] })),
-    verify: vi.fn(async output => output.claims),
+    verify: vi.fn(async (output: ProviderOutput) => output.claims),
     isCurrent: vi.fn(async () => true),
     now: () => 100,
     ...overrides,

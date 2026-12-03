@@ -126,3 +126,57 @@ export function compareReadingSections(
   if (!a || !b) return "incomparable";
   return a.ordinal <= b.ordinal ? "same-or-before" : "after";
 }
+/**
+ * Compare a batch of evidence sections against one progress section.
+ * The manifest is snapshotted exactly once so every result shares one canonical ordering.
+ */
+export type ProgressBatchComparison =
+  | Readonly<{ status: "compared"; comparisons: readonly CoordinateComparison[] }>
+  | Readonly<{ status: "invalid-input" | "invalid-manifest" }>;
+
+function snapshotIdArray(value: unknown): string[] | null {
+  try {
+    if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) return null;
+    const keys = Reflect.ownKeys(value);
+    const length = value.length;
+    if (!Number.isSafeInteger(length) || length < 1 || keys.length !== length + 1) return null;
+    const out: string[] = [];
+    for (let i = 0; i < length; i++) {
+      const d = Object.getOwnPropertyDescriptor(value, String(i));
+      if (!d || !d.enumerable || !("value" in d) || !validId(d.value)) return null;
+      out.push(d.value);
+    }
+    const ld = Object.getOwnPropertyDescriptor(value, "length");
+    if (!ld || !("value" in ld) || ld.value !== length) return null;
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/** Resolve every evidence section and the reader's progress against one manifest snapshot.
+ * Invalid batch structure rejects the whole batch; unknown section IDs are incomparable.
+ */
+export function compareEvidenceSectionsToProgress(
+  manifestInput: unknown,
+  evidenceSectionIdsInput: unknown,
+  progressSectionIdInput: unknown,
+): ProgressBatchComparison {
+  const manifest = snapshotManifest(manifestInput);
+  if (!manifest) return Object.freeze({ status: "invalid-manifest" });
+  if (!validId(progressSectionIdInput)) return Object.freeze({ status: "invalid-input" });
+  const evidenceIds = snapshotIdArray(evidenceSectionIdsInput);
+  if (!evidenceIds || new Set(evidenceIds).size !== evidenceIds.length) {
+    return Object.freeze({ status: "invalid-input" });
+  }
+  const progress = manifest.sections.find(s => s.sectionId === progressSectionIdInput);
+  if (!progress) {
+    return Object.freeze({ status: "compared", comparisons: Object.freeze(evidenceIds.map(() => "incomparable" as const)) });
+  }
+  const comparisons = evidenceIds.map(id => {
+    const evidence = manifest.sections.find(s => s.sectionId === id);
+    if (!evidence) return "incomparable" as const;
+    return evidence.ordinal <= progress.ordinal ? "same-or-before" as const : "after" as const;
+  });
+  return Object.freeze({ status: "compared", comparisons: Object.freeze(comparisons) });
+}

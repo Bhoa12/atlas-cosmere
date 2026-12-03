@@ -43,7 +43,7 @@ function readDenseStringArray(value: unknown): string[] | null {
  * subset of host-approved IDs. Malformed claims are rejected individually.
  * Call this after the provider response has been parsed into an untrusted value.
  */
-export function bindClaimsToApprovedEvidence(
+function bindClaimsToApprovedEvidenceUnchecked(
   candidate: unknown,
   approvedEvidenceIds: ReadonlySet<string>,
 ): ClaimBindingResult {
@@ -76,4 +76,16 @@ export function bindClaimsToApprovedEvidence(
   }
 
   return Object.freeze({ accepted: Object.freeze(accepted), rejectedCount });
+}
+
+/** Proxies/reflection traps are untrusted too: convert any inspection failure to fail-closed rejection. */
+export function bindClaimsToApprovedEvidence(
+  candidate: unknown,
+  approvedEvidenceIds: ReadonlySet<string>,
+): ClaimBindingResult {
+  try {
+    return bindClaimsToApprovedEvidenceUnchecked(candidate, approvedEvidenceIds);
+  } catch {
+    return Object.freeze({ accepted: Object.freeze([]), rejectedCount: 1 });
+  }
 }

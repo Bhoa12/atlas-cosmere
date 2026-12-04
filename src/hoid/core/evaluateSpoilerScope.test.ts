@@ -69,4 +69,20 @@ describe("evaluateSpoilerScope", () => {
       outcome: "abstain", reason: "invalid-input",
     });
   });
+
+  it("rejects evidence outside an explicitly authorized range even when completed", () => {
+    const scoped = snapshot({
+      mode: "user-authorized-range",
+      authorizedRange: {
+        workId: "work-a",
+        editionId: "edition-1",
+        manifestRevision: "manifest-1",
+        startOrdinal: 0,
+        endOrdinal: 0,
+      },
+    });
+    expect(evaluateSpoilerScope(scoped, candidate([evidence("s2")]))).toMatchObject({
+      outcome: "reject", reason: "beyond-progress",
+    });
+  });
 });

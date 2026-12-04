@@ -5,8 +5,8 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "ios": "expo start --ios",
-    "test:hoid": "vitest run src/hoid/core/*.test.ts"
+    "ios": "expo start",
+    "test:hoid": "vitest run src/hoid/core/*.test.ts src/hoid/catalog/*.test.ts"
   },
   "dependencies": {
     "expo": "~51.0.0",

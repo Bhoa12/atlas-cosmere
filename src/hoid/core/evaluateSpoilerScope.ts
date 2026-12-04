@@ -88,7 +88,7 @@ export function evaluateSpoilerScope(snapshotInput: unknown, candidateInput: unk
 
     const c = ownDataRecord(candidateInput, ["evidence", "metadataOnly"]);
     if (!c || !Array.isArray(c.evidence) || typeof c.metadataOnly !== "boolean" ||
-        c.evidence.length === 0 || c.evidence.length > 256) {
+        (c.evidence.length === 0 && !(c.metadataOnly === true && s.mode === "spoiler-free-general")) || c.evidence.length > 256) {
       return { outcome: "abstain", reason: "invalid-input", snapshotRevision: revision };
     }
 

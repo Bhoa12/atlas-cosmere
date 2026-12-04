@@ -16,6 +16,12 @@ describe("evaluateEvidenceScope", () => {
       editionId: "ed-b", manifestRevision: "m7", sectionOrdinal: 1 })]))
       .toEqual({ allowed: true, evidenceIds: ["e1", "e2"] });
   });
+  it("rejects an empty evidence set instead of authorizing an unsupported answer", () => {
+    expect(evaluateEvidenceScope(auth, []))
+      .toEqual({ allowed: false, reason: "empty-evidence" });
+    expect(evaluateEvidenceScope([], []))
+      .toEqual({ allowed: false, reason: "empty-evidence" });
+  });
   it("rejects a later section even when reading progress might be higher", () => {
     expect(evaluateEvidenceScope(auth, [ev({ sectionOrdinal: 5 })]))
       .toEqual({ allowed: false, reason: "outside-authorized-range" });

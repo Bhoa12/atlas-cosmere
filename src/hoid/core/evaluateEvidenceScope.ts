@@ -24,13 +24,14 @@ export interface ScopedEvidence {
 
 export type ScopeDecision =
   | { allowed: true; evidenceIds: readonly string[] }
-  | { allowed: false; reason: "invalid-input" | "duplicate-authorization" |
+  | { allowed: false; reason: "invalid-input" | "empty-evidence" | "duplicate-authorization" |
       "unauthorized-work" | "edition-mismatch" | "manifest-mismatch" |
       "unverified-provenance" | "outside-authorized-range" };
 
 /**
  * Fail closed. An authorization is deliberately narrower than reading progress;
  * every evidence item must match its exact work, edition and manifest revision.
+ * A successful decision requires at least one evidence item.
  * Malformed or hostile runtime objects produce invalid-input, never an exception.
  */
 export function evaluateEvidenceScope(
@@ -40,6 +41,9 @@ export function evaluateEvidenceScope(
   try {
     if (!Array.isArray(authorizations) || !Array.isArray(evidence)) {
       return { allowed: false, reason: "invalid-input" };
+    }
+    if (evidence.length === 0) {
+      return { allowed: false, reason: "empty-evidence" };
     }
 
     const byWork = new Map<string, WorkAuthorization>();

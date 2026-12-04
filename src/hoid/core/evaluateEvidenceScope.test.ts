@@ -36,4 +36,14 @@ describe("evaluateEvidenceScope", () => {
     expect(evaluateEvidenceScope([auth[0], auth[0]], [ev()]))
       .toEqual({ allowed: false, reason: "duplicate-authorization" });
   });
+  it("converts throwing getters on hostile evidence into invalid-input", () => {
+    const hostile = new Proxy(ev(), {
+      get(target, property, receiver) {
+        if (property === "workId") throw new Error("hostile getter");
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    expect(evaluateEvidenceScope(auth, [hostile]))
+      .toEqual({ allowed: false, reason: "invalid-input" });
+  });
 });

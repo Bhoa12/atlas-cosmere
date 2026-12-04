@@ -18,14 +18,14 @@ const validCandidate: AnswerCandidate = {
 
 describe("publishAnswerCandidate", () => {
   it("rejects a missing idempotency key before calling publisher", async () => {
-    const publisher = vi.fn(async () => true);
+    const publisher = vi.fn(async () => ({ status: "committed" as const }));
     const result = await publishAnswerCandidate(validCandidate, "  ", publisher);
     expect(result).toEqual({ published: false, reason: "invalid-publication-key" });
     expect(publisher).not.toHaveBeenCalled();
   });
 
   it("does not call publisher when the gate denies", async () => {
-    const publisher = vi.fn(async () => true);
+    const publisher = vi.fn(async () => ({ status: "committed" as const }));
     const result = await publishAnswerCandidate(
       { ...validCandidate, currentProgressRevision: "stale" }, "request-1", publisher,
     );
@@ -33,10 +33,10 @@ describe("publishAnswerCandidate", () => {
     expect(publisher).not.toHaveBeenCalled();
   });
 
-  it("passes the stable key, revision and verified evidence to atomic publisher", async () => {
-    const publisher = vi.fn(async () => true);
+  it("passes key, revision and verified evidence to atomic publisher", async () => {
+    const publisher = vi.fn(async () => ({ status: "committed" as const }));
     const result = await publishAnswerCandidate(validCandidate, "request-1", publisher);
-    expect(result).toEqual({ published: true, evidenceIds: ["e1"] });
+    expect(result).toEqual({ published: true, replayed: false, evidenceIds: ["e1"] });
     expect(publisher).toHaveBeenCalledWith({
       publicationKey: "request-1",
       text: "A supported answer.",
@@ -45,8 +45,17 @@ describe("publishAnswerCandidate", () => {
     });
   });
 
+  it("recognizes an idempotent replay as already published", async () => {
+    const result = await publishAnswerCandidate(validCandidate, "request-1", async () => ({
+      status: "already-committed",
+    }));
+    expect(result).toEqual({ published: true, replayed: true, evidenceIds: ["e1"] });
+  });
+
   it("treats a failed compare-and-publish as a progress conflict", async () => {
-    const result = await publishAnswerCandidate(validCandidate, "request-1", async () => false);
+    const result = await publishAnswerCandidate(validCandidate, "request-1", async () => ({
+      status: "progress-conflict",
+    }));
     expect(result).toEqual({ published: false, reason: "progress-conflict" });
   });
 

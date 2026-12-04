@@ -4,8 +4,13 @@ import {
   type AnswerGateResult,
 } from "./safeEvaluateAnswerCandidate.ts";
 
+export type AtomicPublicationOutcome =
+  | { status: "committed" }
+  | { status: "already-committed" }
+  | { status: "progress-conflict" };
+
 export type PublicationResult =
-  | { published: true; evidenceIds: readonly string[] }
+  | { published: true; replayed: boolean; evidenceIds: readonly string[] }
   | { published: false; reason: "gate-denied"; gate: AnswerGateResult }
   | { published: false; reason: "invalid-publication-key" }
   | { published: false; reason: "progress-conflict" }
@@ -13,9 +18,10 @@ export type PublicationResult =
 
 /**
  * Final release boundary. The host callback MUST atomically compare the
- * current progress revision with expectedProgressRevision and publish only
- * when they match. The caller supplies a stable key reused across retries;
- * the host must make that key idempotent within the same transaction.
+ * current progress revision and deduplicate publicationKey in the same
+ * transaction as writing the answer and evidence IDs.
+ *
+ * Reusing a key with different content must be rejected by the host.
  * This module never writes storage itself.
  */
 export async function publishAnswerCandidate(
@@ -26,7 +32,7 @@ export async function publishAnswerCandidate(
     text: string;
     expectedProgressRevision: string;
     evidenceIds: readonly string[];
-  }) => Promise<boolean>,
+  }) => Promise<AtomicPublicationOutcome>,
 ): Promise<PublicationResult> {
   if (typeof publicationKey !== "string" || publicationKey.trim().length === 0) {
     return { published: false, reason: "invalid-publication-key" };
@@ -36,15 +42,24 @@ export async function publishAnswerCandidate(
   if (!gate.allowed) return { published: false, reason: "gate-denied", gate };
 
   try {
-    const committed = await compareAndPublish({
+    const outcome = await compareAndPublish({
       publicationKey,
       text: candidate.text,
       expectedProgressRevision: candidate.expectedProgressRevision,
       evidenceIds: gate.evidenceIds,
     });
-    return committed
-      ? { published: true, evidenceIds: gate.evidenceIds }
-      : { published: false, reason: "progress-conflict" };
+
+    if (outcome.status === "committed" || outcome.status === "already-committed") {
+      return {
+        published: true,
+        replayed: outcome.status === "already-committed",
+        evidenceIds: gate.evidenceIds,
+      };
+    }
+    if (outcome.status === "progress-conflict") {
+      return { published: false, reason: "progress-conflict" };
+    }
+    return { published: false, reason: "publisher-error" };
   } catch {
     return { published: false, reason: "publisher-error" };
   }

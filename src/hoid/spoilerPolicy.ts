@@ -4,7 +4,7 @@
  * This module makes no claim about source authenticity or factual support.
  * It only answers whether a located evidence unit is within the reader's
  * authorized position for the same work, edition and manifest revision.
- * Unknown or mismatched coordinates fail closed.
+ * Unknown, mismatched, or hostile inputs fail closed.
  */
 
 export type ReadingPosition = Readonly<{
@@ -26,6 +26,7 @@ export type SpoilerDecision =
       reason:
         | "invalid-progress"
         | "invalid-evidence"
+        | "invalid-input"
         | "scope-mismatch"
         | "beyond-progress";
     }>;
@@ -39,41 +40,46 @@ const validOrdinal = (value: unknown): value is number =>
 /**
  * Fail-closed comparison. A position from another work, edition, or manifest
  * can never be made comparable by matching chapter numbers or ordinals alone.
+ * The boundary also contains exceptions from hostile getters/proxies.
  */
 export function authorizeEvidence(
   progress: ReadingPosition,
   evidence: EvidenceCoordinate,
 ): SpoilerDecision {
-  if (
-    !validText(progress?.workId) ||
-    !validText(progress?.editionId) ||
-    !validText(progress?.manifestRevision) ||
-    !validOrdinal(progress?.unitOrdinal)
-  ) {
-    return { allowed: false, reason: "invalid-progress" };
-  }
+  try {
+    if (
+      !validText(progress?.workId) ||
+      !validText(progress?.editionId) ||
+      !validText(progress?.manifestRevision) ||
+      !validOrdinal(progress?.unitOrdinal)
+    ) {
+      return { allowed: false, reason: "invalid-progress" };
+    }
 
-  if (
-    !validText(evidence?.evidenceId) ||
-    !validText(evidence?.workId) ||
-    !validText(evidence?.editionId) ||
-    !validText(evidence?.manifestRevision) ||
-    !validOrdinal(evidence?.unitOrdinal)
-  ) {
-    return { allowed: false, reason: "invalid-evidence" };
-  }
+    if (
+      !validText(evidence?.evidenceId) ||
+      !validText(evidence?.workId) ||
+      !validText(evidence?.editionId) ||
+      !validText(evidence?.manifestRevision) ||
+      !validOrdinal(evidence?.unitOrdinal)
+    ) {
+      return { allowed: false, reason: "invalid-evidence" };
+    }
 
-  if (
-    progress.workId !== evidence.workId ||
-    progress.editionId !== evidence.editionId ||
-    progress.manifestRevision !== evidence.manifestRevision
-  ) {
-    return { allowed: false, reason: "scope-mismatch" };
-  }
+    if (
+      progress.workId !== evidence.workId ||
+      progress.editionId !== evidence.editionId ||
+      progress.manifestRevision !== evidence.manifestRevision
+    ) {
+      return { allowed: false, reason: "scope-mismatch" };
+    }
 
-  if (evidence.unitOrdinal > progress.unitOrdinal) {
-    return { allowed: false, reason: "beyond-progress" };
-  }
+    if (evidence.unitOrdinal > progress.unitOrdinal) {
+      return { allowed: false, reason: "beyond-progress" };
+    }
 
-  return { allowed: true, reason: "within-progress" };
+    return { allowed: true, reason: "within-progress" };
+  } catch {
+    return { allowed: false, reason: "invalid-input" };
+  }
 }

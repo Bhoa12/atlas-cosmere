@@ -18,7 +18,7 @@ export type EvidenceLocator = {
 };
 
 export type ScopeDecision =
-  | { allowed: true; reason: "within-progress" | "explicit-grant" }
+  | { allowed: true; reason: "within-progress" | "explicit-grant" | "authorized-set" }
   | {
       allowed: false;
       reason:
@@ -86,5 +86,5 @@ export function authorizeEvidenceSet(
     const decision = authorizeEvidenceScope(scope, locator);
     if (!decision.allowed) return decision;
   }
-  return { allowed: true, reason: "within-progress" };
+  return { allowed: true, reason: "authorized-set" };
 }

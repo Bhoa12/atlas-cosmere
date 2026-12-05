@@ -55,3 +55,17 @@ const hostileEvidence = Object.defineProperty({}, "evidenceId", {
   get() { throw new Error("synthetic hostile getter"); },
 }) as EvidenceCoordinate;
 expectReason(authorizeEvidence(progress, hostileEvidence), "invalid-input");
+
+
+// Accessors are sampled once: validation and comparison use the same snapshot.
+let workIdReads = 0;
+const changingProgress = Object.defineProperty({ ...progress }, "workId", {
+  get() {
+    workIdReads += 1;
+    return workIdReads === 1 ? progress.workId : "well-of-ascension";
+  },
+}) as ReadingPosition;
+expectReason(authorizeEvidence(changingProgress, evidence()), "within-progress");
+if (workIdReads !== 1) {
+  throw new Error(`Expected workId to be read once, received ${workIdReads}`);
+}

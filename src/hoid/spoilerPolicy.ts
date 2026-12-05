@@ -38,43 +38,56 @@ const validOrdinal = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) >= 0;
 
 /**
- * Fail-closed comparison. A position from another work, edition, or manifest
- * can never be made comparable by matching chapter numbers or ordinals alone.
- * The boundary also contains exceptions from hostile getters/proxies.
+ * Snapshot every untrusted property exactly once before validation/comparison.
+ * Re-reading accessors could otherwise validate one value and compare another.
  */
 export function authorizeEvidence(
   progress: ReadingPosition,
   evidence: EvidenceCoordinate,
 ): SpoilerDecision {
   try {
+    const p = {
+      workId: progress?.workId,
+      editionId: progress?.editionId,
+      manifestRevision: progress?.manifestRevision,
+      unitOrdinal: progress?.unitOrdinal,
+    };
+    const e = {
+      evidenceId: evidence?.evidenceId,
+      workId: evidence?.workId,
+      editionId: evidence?.editionId,
+      manifestRevision: evidence?.manifestRevision,
+      unitOrdinal: evidence?.unitOrdinal,
+    };
+
     if (
-      !validText(progress?.workId) ||
-      !validText(progress?.editionId) ||
-      !validText(progress?.manifestRevision) ||
-      !validOrdinal(progress?.unitOrdinal)
+      !validText(p.workId) ||
+      !validText(p.editionId) ||
+      !validText(p.manifestRevision) ||
+      !validOrdinal(p.unitOrdinal)
     ) {
       return { allowed: false, reason: "invalid-progress" };
     }
 
     if (
-      !validText(evidence?.evidenceId) ||
-      !validText(evidence?.workId) ||
-      !validText(evidence?.editionId) ||
-      !validText(evidence?.manifestRevision) ||
-      !validOrdinal(evidence?.unitOrdinal)
+      !validText(e.evidenceId) ||
+      !validText(e.workId) ||
+      !validText(e.editionId) ||
+      !validText(e.manifestRevision) ||
+      !validOrdinal(e.unitOrdinal)
     ) {
       return { allowed: false, reason: "invalid-evidence" };
     }
 
     if (
-      progress.workId !== evidence.workId ||
-      progress.editionId !== evidence.editionId ||
-      progress.manifestRevision !== evidence.manifestRevision
+      p.workId !== e.workId ||
+      p.editionId !== e.editionId ||
+      p.manifestRevision !== e.manifestRevision
     ) {
       return { allowed: false, reason: "scope-mismatch" };
     }
 
-    if (evidence.unitOrdinal > progress.unitOrdinal) {
+    if (e.unitOrdinal > p.unitOrdinal) {
       return { allowed: false, reason: "beyond-progress" };
     }
 

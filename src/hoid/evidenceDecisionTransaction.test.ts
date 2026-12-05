@@ -59,4 +59,15 @@ describe("executeEvidenceDecision", () => {
     });
     expect(p.authorize).not.toHaveBeenCalled();
   });
+  
+  it("fails closed when a captured snapshot contains a throwing getter", async () => {
+    const hostile = Object.defineProperty({}, "requestId", {
+      get() { throw new Error("hostile snapshot"); },
+    });
+    const p = ports({ capture: vi.fn(async () => hostile as EvidenceDecisionSnapshot) });
+    await expect(executeEvidenceDecision("req-1", "question", p)).resolves.toEqual({
+      status: "blocked", reason: "snapshot-invalid",
+    });
+    expect(p.authorize).not.toHaveBeenCalled();
+  });
 });

@@ -52,7 +52,7 @@ function isValidSnapshot(value: EvidenceDecisionSnapshot | null): value is Evide
  * Execute one decision attempt. The caller may retry only by starting a new
  * attempt, which captures and authorizes a fresh snapshot from the host.
  */
-export async function executeEvidenceDecision(
+async function executeEvidenceDecisionUnsafe(
   requestId: string,
   request: string,
   ports: EvidenceDecisionPorts,
@@ -115,4 +115,18 @@ export async function executeEvidenceDecision(
     claims,
     generation: snapshot.generation,
   });
+}
+
+
+/** Public fail-closed boundary: hostile snapshots/ports must never escape as exceptions. */
+export async function executeEvidenceDecision(
+  requestId: string,
+  request: string,
+  ports: EvidenceDecisionPorts,
+): Promise<DecisionOutcome> {
+  try {
+    return await executeEvidenceDecisionUnsafe(requestId, request, ports);
+  } catch {
+    return Object.freeze({ status: "blocked", reason: "snapshot-invalid" });
+  }
 }

@@ -1,4 +1,4 @@
-import { authorizeEvidence, type EvidenceCoordinate, type ReadingPosition } from "../src/hoid/spoilerPolicy";
+import { authorizeEvidence, type EvidenceCoordinate, type ReadingPosition } from "../../src/hoid/spoilerPolicy";
 
 const progress: ReadingPosition = {
   workId: "mistborn-final-empire",
@@ -44,3 +44,14 @@ expectReason(
   authorizeEvidence(progress, evidence({ unitOrdinal: Number.NaN })),
   "invalid-evidence",
 );
+
+// Hostile property access must not escape the authorization boundary.
+const hostileProgress = Object.defineProperty({}, "workId", {
+  get() { throw new Error("synthetic hostile getter"); },
+}) as ReadingPosition;
+expectReason(authorizeEvidence(hostileProgress, evidence()), "invalid-input");
+
+const hostileEvidence = Object.defineProperty({}, "evidenceId", {
+  get() { throw new Error("synthetic hostile getter"); },
+}) as EvidenceCoordinate;
+expectReason(authorizeEvidence(progress, hostileEvidence), "invalid-input");

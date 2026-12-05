@@ -32,6 +32,15 @@ describe("executeEvidenceDecision", () => {
     expect(p.isCurrent).toHaveBeenCalledWith(snapshot);
   });
 
+  it("fails closed and never calls the provider when authorization returns no evidence", async () => {
+    const p = ports({ authorize: vi.fn(async () => []) });
+    await expect(executeEvidenceDecision("req-1", "question", p)).resolves.toEqual({
+      status: "blocked", reason: "empty-evidence",
+    });
+    expect(p.generate).not.toHaveBeenCalled();
+    expect(p.verify).not.toHaveBeenCalled();
+  });
+
   it("discards generated output when progress invalidates before display", async () => {
     const p = ports({ isCurrent: vi.fn(async () => false) });
     await expect(executeEvidenceDecision("req-1", "question", p)).resolves.toEqual({ status: "retry-required" });

@@ -26,4 +26,7 @@ export function responseFilterInvariants(): void {
   const hostileEnvelope = Object.defineProperty({}, "claims", { get() { throw new Error("synthetic envelope getter"); } });
   const hostileEnvelopeResult = filterResponseByAuthorizedKnowledge(hostileEnvelope, authorized);
   if (hostileEnvelopeResult.answer !== "" || hostileEnvelopeResult.claims.length !== 0) throw new Error("Hostile response-envelope getters must fail closed without escaping.");
+  const hostileAuthorizedItem = Object.defineProperty({}, "id", { get() { throw new Error("synthetic authorized-item getter"); } }) as KnowledgeItem;
+  const hostileAuthorizedResult = filterResponseByAuthorizedKnowledge({ claims: [{ text: "Synthetic claim.", evidenceIds: ["known"] }] }, [hostileAuthorizedItem]);
+  if (hostileAuthorizedResult.answer !== "" || hostileAuthorizedResult.claims.length !== 0) throw new Error("Hostile authorized-knowledge getters must fail closed without escaping.");
 }

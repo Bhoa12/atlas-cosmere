@@ -1,8 +1,9 @@
+import { describe, expect, it } from "vitest";
 import { authorizeEvidence, type EvidenceCoordinate, type ReadingPosition } from "../../src/hoid/spoilerPolicy";
 
 const progress: ReadingPosition = {
-  workId: "mistborn-final-empire",
-  editionId: "es-es",
+  workId: "synthetic-work-a",
+  editionId: "synthetic-edition",
   manifestRevision: "manifest-v1",
   unitOrdinal: 12,
 };
@@ -16,56 +17,45 @@ const evidence = (overrides: Partial<EvidenceCoordinate> = {}): EvidenceCoordina
   ...overrides,
 });
 
-function expectReason(
-  actual: ReturnType<typeof authorizeEvidence>,
-  reason: string,
-): void {
-  if (actual.reason !== reason) {
-    throw new Error(`Expected ${reason}, received ${actual.reason}`);
-  }
-}
+describe("authorizeEvidence", () => {
+  it("allows evidence in the same scope at or before progress", () => {
+    expect(authorizeEvidence(progress, evidence()).reason).toBe("within-progress");
+    expect(authorizeEvidence(progress, evidence({ unitOrdinal: 0 })).reason).toBe("within-progress");
+  });
 
-// Same scope and at/before progress is allowed.
-expectReason(authorizeEvidence(progress, evidence()), "within-progress");
-expectReason(authorizeEvidence(progress, evidence({ unitOrdinal: 0 })), "within-progress");
+  it("denies later evidence and mismatched work, edition, or manifest", () => {
+    expect(authorizeEvidence(progress, evidence({ unitOrdinal: 13 })).reason).toBe("beyond-progress");
+    expect(authorizeEvidence(progress, evidence({ workId: "synthetic-work-b" })).reason).toBe("scope-mismatch");
+    expect(authorizeEvidence(progress, evidence({ editionId: "other-edition" })).reason).toBe("scope-mismatch");
+    expect(authorizeEvidence(progress, evidence({ manifestRevision: "manifest-v2" })).reason).toBe("scope-mismatch");
+  });
 
-// Later evidence and cross-work/edition/manifest evidence are denied.
-expectReason(authorizeEvidence(progress, evidence({ unitOrdinal: 13 })), "beyond-progress");
-expectReason(authorizeEvidence(progress, evidence({ workId: "well-of-ascension" })), "scope-mismatch");
-expectReason(authorizeEvidence(progress, evidence({ editionId: "en-us" })), "scope-mismatch");
-expectReason(authorizeEvidence(progress, evidence({ manifestRevision: "manifest-v2" })), "scope-mismatch");
+  it("fails closed on malformed coordinates", () => {
+    expect(authorizeEvidence({ ...progress, unitOrdinal: -1 }, evidence()).reason).toBe("invalid-progress");
+    expect(authorizeEvidence(progress, evidence({ unitOrdinal: Number.NaN })).reason).toBe("invalid-evidence");
+  });
 
-// Malformed coordinates fail closed.
-expectReason(
-  authorizeEvidence({ ...progress, unitOrdinal: -1 }, evidence()),
-  "invalid-progress",
-);
-expectReason(
-  authorizeEvidence(progress, evidence({ unitOrdinal: Number.NaN })),
-  "invalid-evidence",
-);
+  it("contains hostile property access", () => {
+    const hostileProgress = Object.defineProperty({}, "workId", {
+      get() { throw new Error("synthetic hostile getter"); },
+    }) as ReadingPosition;
+    const hostileEvidence = Object.defineProperty({}, "evidenceId", {
+      get() { throw new Error("synthetic hostile getter"); },
+    }) as EvidenceCoordinate;
+    expect(authorizeEvidence(hostileProgress, evidence()).reason).toBe("invalid-input");
+    expect(authorizeEvidence(progress, hostileEvidence).reason).toBe("invalid-input");
+  });
 
-// Hostile property access must not escape the authorization boundary.
-const hostileProgress = Object.defineProperty({}, "workId", {
-  get() { throw new Error("synthetic hostile getter"); },
-}) as ReadingPosition;
-expectReason(authorizeEvidence(hostileProgress, evidence()), "invalid-input");
+  it("samples accessor-backed authorization values once", () => {
+    let reads = 0;
+    const changingProgress = Object.defineProperty({ ...progress }, "workId", {
+      get() {
+        reads += 1;
+        return reads === 1 ? progress.workId : "synthetic-work-b";
+      },
+    }) as ReadingPosition;
 
-const hostileEvidence = Object.defineProperty({}, "evidenceId", {
-  get() { throw new Error("synthetic hostile getter"); },
-}) as EvidenceCoordinate;
-expectReason(authorizeEvidence(progress, hostileEvidence), "invalid-input");
-
-
-// Accessors are sampled once: validation and comparison use the same snapshot.
-let workIdReads = 0;
-const changingProgress = Object.defineProperty({ ...progress }, "workId", {
-  get() {
-    workIdReads += 1;
-    return workIdReads === 1 ? progress.workId : "well-of-ascension";
-  },
-}) as ReadingPosition;
-expectReason(authorizeEvidence(changingProgress, evidence()), "within-progress");
-if (workIdReads !== 1) {
-  throw new Error(`Expected workId to be read once, received ${workIdReads}`);
-}
+    expect(authorizeEvidence(changingProgress, evidence()).reason).toBe("within-progress");
+    expect(reads).toBe(1);
+  });
+});

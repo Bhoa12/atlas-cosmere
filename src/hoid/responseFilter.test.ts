@@ -84,4 +84,14 @@ export function responseFilterInvariants(): void {
   if (repeatedEvidence.join(",") !== "also-known,known,known") {
     throw new Error("Filtering provider output must not mutate the provider-owned evidence array.");
   }
+
+  const hostileClaim = Object.defineProperty({}, "text", {
+    get() { throw new Error("synthetic hostile getter"); },
+  });
+  const hostileResult = filterResponseByAuthorizedKnowledge({
+    claims: [hostileClaim],
+  }, authorized);
+  if (hostileResult.answer !== "" || hostileResult.claims.length !== 0) {
+    throw new Error("Hostile provider getters must fail closed without escaping.");
+  }
 }

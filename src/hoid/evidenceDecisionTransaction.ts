@@ -28,7 +28,7 @@ export type DecisionOutcome =
   | Readonly<{ status: "approved"; claims: readonly ProposedClaim[]; generation: number }>
   | Readonly<{ status: "partial"; claims: readonly ProposedClaim[]; generation: number }>
   | Readonly<{ status: "retry-required" }>
-  | Readonly<{ status: "blocked"; reason: "snapshot-invalid" | "provider-failure" | "invalid-output" }>;
+  | Readonly<{ status: "blocked"; reason: "snapshot-invalid" | "empty-evidence" | "provider-failure" | "invalid-output" }>;
 
 export interface EvidenceDecisionPorts {
   capture(requestId: string): Promise<EvidenceDecisionSnapshot | null>;
@@ -74,6 +74,8 @@ export async function executeEvidenceDecision(
     return Object.freeze({ status: "blocked", reason: "snapshot-invalid" });
   }
   if (!approved || !Array.isArray(approved)) return Object.freeze({ status: "blocked", reason: "snapshot-invalid" });
+  // An empty proof set must never be treated as permission to answer.
+  if (approved.length === 0) return Object.freeze({ status: "blocked", reason: "empty-evidence" });
 
   const ids = new Set<string>();
   for (const item of approved) {

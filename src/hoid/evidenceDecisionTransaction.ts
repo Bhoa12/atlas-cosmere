@@ -27,6 +27,7 @@ export type ProviderOutput = Readonly<{ claims: readonly ProposedClaim[] }>;
 export type DecisionOutcome =
   | Readonly<{ status: "approved"; claims: readonly ProposedClaim[]; generation: number }>
   | Readonly<{ status: "partial"; claims: readonly ProposedClaim[]; generation: number }>
+  | Readonly<{ status: "abstained"; reason: "no-supported-claims"; generation: number }>
   | Readonly<{ status: "retry-required" }>
   | Readonly<{ status: "blocked"; reason: "snapshot-invalid" | "empty-evidence" | "provider-failure" | "invalid-output" }>;
 
@@ -112,6 +113,9 @@ export async function executeEvidenceDecision(
   }
 
   const claims = Object.freeze([...verified]);
+  if (claims.length === 0) {
+    return Object.freeze({ status: "abstained", reason: "no-supported-claims", generation: snapshot.generation });
+  }
   return Object.freeze({
     status: claims.length === output.claims.length ? "approved" : "partial",
     claims,

@@ -41,6 +41,14 @@ describe("executeEvidenceDecision", () => {
     expect(p.verify).not.toHaveBeenCalled();
   });
 
+  it("returns explicit abstention when verification removes every claim", async () => {
+    const p = ports({ verify: vi.fn(async () => []) });
+    await expect(executeEvidenceDecision("req-1", "question", p)).resolves.toEqual({
+      status: "abstained", reason: "no-supported-claims", generation: 7,
+    });
+    expect(p.isCurrent).toHaveBeenCalledWith(snapshot);
+  });
+
   it("discards generated output when progress invalidates before display", async () => {
     const p = ports({ isCurrent: vi.fn(async () => false) });
     await expect(executeEvidenceDecision("req-1", "question", p)).resolves.toEqual({ status: "retry-required" });

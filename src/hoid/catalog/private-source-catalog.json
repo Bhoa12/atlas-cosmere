@@ -1,0 +1,161 @@
+{
+  "schemaVersion": 1,
+  "provenance": "user-supplied bibliography; metadata only; EPUB contents not inspected",
+  "works": [
+    {
+      "id": "cosmere-01",
+      "title": "El Imperio Final",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-02",
+      "title": "El Pozo de la Ascensión",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-03",
+      "title": "El Héroe de las Eras",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-04",
+      "title": "Aleación de ley",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-05",
+      "title": "Sombras de identidad",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-06",
+      "title": "Brazales de Duelo",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-07",
+      "title": "El metal perdido",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-08",
+      "title": "El aliento de los dioses",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-09",
+      "title": "Elantris",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-10",
+      "title": "Arena blanca vol. 1",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-11",
+      "title": "Arena blanca vol. 2",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-12",
+      "title": "Arena blanca vol. 3",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-13",
+      "title": "Trenza del mar Esmeralda",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-14",
+      "title": "Yumi y el pintor de pesadillas",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-15",
+      "title": "El Hombre Iluminado",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-16",
+      "title": "Islas de la ascuaoscura",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "cosmere-17",
+      "title": "Arcanum ilimitado",
+      "collection": "cosmere.epub",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "roshar-main-1",
+      "title": null,
+      "collection": "roshar-epubs",
+      "sequenceOrdinal": 1,
+      "metadataStatus": "title-unverified"
+    },
+    {
+      "id": "roshar-main-2",
+      "title": null,
+      "collection": "roshar-epubs",
+      "sequenceOrdinal": 2,
+      "metadataStatus": "title-unverified"
+    },
+    {
+      "id": "roshar-main-3",
+      "title": null,
+      "collection": "roshar-epubs",
+      "sequenceOrdinal": 3,
+      "metadataStatus": "title-unverified"
+    },
+    {
+      "id": "roshar-main-4",
+      "title": null,
+      "collection": "roshar-epubs",
+      "sequenceOrdinal": 4,
+      "metadataStatus": "title-unverified"
+    },
+    {
+      "id": "roshar-main-5",
+      "title": null,
+      "collection": "roshar-epubs",
+      "sequenceOrdinal": 5,
+      "metadataStatus": "title-unverified"
+    },
+    {
+      "id": "roshar-danzante-del-filo",
+      "title": "Danzante del Filo",
+      "collection": "roshar-epubs",
+      "metadataStatus": "index-reported"
+    },
+    {
+      "id": "roshar-esquirla-del-amanecer",
+      "title": "Esquirla del amanecer",
+      "collection": "roshar-epubs",
+      "metadataStatus": "index-reported"
+    }
+  ],
+  "policy": {
+    "noFullTextStored": true,
+    "noSpoilerDependenciesInferred": true,
+    "unresolvedTitlesMustRemainNull": true,
+    "readingOrderMustComeFromVerifiedManifest": true
+  }
+}

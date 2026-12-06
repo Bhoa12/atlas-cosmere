@@ -1,9 +1,8 @@
 /**
  * Hoid safe-context boundary.
  *
- * This module is deliberately provider-agnostic and contains no EPUB parsing,
- * network access, or copyrighted prose. Callers must supply verified structural
- * metadata and must not treat this check as semantic fact verification.
+ * Provider-agnostic metadata gate. It performs no EPUB parsing or network I/O
+ * and is not semantic fact verification or cross-work spoiler authorization.
  */
 
 export type ReadingProgress =
@@ -23,23 +22,53 @@ export type EvidenceDecision =
   | { allowed: false; reason: 'progress-unknown' | 'unverified' | 'wrong-work' | 'wrong-edition' | 'beyond-progress' | 'invalid-locator' };
 
 /**
- * Fail closed: only verified evidence from the exact confirmed work/edition,
- * at or before the reader's confirmed position, is eligible.
- * Cross-work knowledge requires a future explicit dependency policy; it is
- * intentionally not inferred here.
+ * Snapshot each caller-controlled field once and fail closed if accessors or
+ * proxies throw. Only exact-work/edition evidence at or before the confirmed
+ * unit is eligible. Cross-work knowledge needs a separate explicit policy.
  */
 export function authorizeEvidence(
   progress: ReadingProgress,
   evidence: EvidenceLocator,
 ): EvidenceDecision {
-  if (progress.status !== 'confirmed') return { allowed: false, reason: 'progress-unknown' };
-  if (!evidence.verified) return { allowed: false, reason: 'unverified' };
-  if (!evidence.evidenceId || !Number.isInteger(evidence.unit) || evidence.unit < 0 ||
-      !Number.isInteger(progress.throughUnit) || progress.throughUnit < 0) {
+  try {
+    const p = {
+      status: progress?.status,
+      workId: progress?.workId,
+      editionId: progress?.editionId,
+      throughUnit: progress?.throughUnit,
+      revision: progress?.revision,
+    };
+    const e = {
+      evidenceId: evidence?.evidenceId,
+      workId: evidence?.workId,
+      editionId: evidence?.editionId,
+      unit: evidence?.unit,
+      verified: evidence?.verified,
+    };
+
+    if (p.status !== 'confirmed') return { allowed: false, reason: 'progress-unknown' };
+    if (e.verified !== true) return { allowed: false, reason: 'unverified' };
+    if (
+      !isNonEmptyString(p.workId) ||
+      !isNonEmptyString(p.editionId) ||
+      !isNonEmptyString(p.revision) ||
+      !isNonEmptyString(e.evidenceId) ||
+      !isNonEmptyString(e.workId) ||
+      !isNonEmptyString(e.editionId) ||
+      !Number.isSafeInteger(p.throughUnit) || p.throughUnit < 0 ||
+      !Number.isSafeInteger(e.unit) || e.unit < 0
+    ) {
+      return { allowed: false, reason: 'invalid-locator' };
+    }
+    if (e.workId !== p.workId) return { allowed: false, reason: 'wrong-work' };
+    if (e.editionId !== p.editionId) return { allowed: false, reason: 'wrong-edition' };
+    if (e.unit > p.throughUnit) return { allowed: false, reason: 'beyond-progress' };
+    return { allowed: true, evidenceId: e.evidenceId };
+  } catch {
     return { allowed: false, reason: 'invalid-locator' };
   }
-  if (evidence.workId !== progress.workId) return { allowed: false, reason: 'wrong-work' };
-  if (evidence.editionId !== progress.editionId) return { allowed: false, reason: 'wrong-edition' };
-  if (evidence.unit > progress.throughUnit) return { allowed: false, reason: 'beyond-progress' };
-  return { allowed: true, evidenceId: evidence.evidenceId };
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
 }

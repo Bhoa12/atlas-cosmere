@@ -36,3 +36,19 @@ test("catalog policy forbids text ingestion and inferred spoiler/order claims", 
   assert.equal(catalog.policy.unresolvedTitlesMustRemainNull, true);
   assert.equal(catalog.policy.readingOrderMustComeFromVerifiedManifest, true);
 });
+
+test("catalog entries use only metadata fields and contain no narrative payload", () => {
+  const allowed = new Set(["id", "title", "collection", "metadataStatus", "sequenceOrdinal"]);
+  const forbidden = /^(text|fullText|body|content|passage|chapterText|summary)$/i;
+  assert.equal(catalog.schemaVersion, 1);
+  assert.ok(Array.isArray(catalog.works));
+  for (const work of catalog.works) {
+    for (const key of Object.keys(work)) {
+      assert.ok(allowed.has(key), `unexpected catalog field: ${key}`);
+      assert.ok(!forbidden.test(key), `narrative payload field is forbidden: ${key}`);
+    }
+    assert.equal(typeof work.id, "string");
+    assert.equal(typeof work.collection, "string");
+    assert.ok(work.title === null || typeof work.title === "string");
+  }
+});

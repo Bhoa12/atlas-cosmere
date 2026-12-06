@@ -11,3 +11,7 @@ This file is a metadata-only inventory derived from the user's supplied bibliogr
 - The 17 Cosmere entries reflect the supplied index of `cosmere.epub`. Roshar's five main novels are represented by ordinal placeholders because their titles were not included in the supplied verified index; Danzante del Filo and Esquirla del amanecer are named as supplied.
 
 No protected narrative text is stored in this catalog.
+
+## Structural regression checks
+
+Run `npm run test:hoid:catalog` to check stable ID uniqueness, supplied bibliography counts, unresolved Roshar titles, metadata status fields, and the metadata-only safety policy. These checks validate catalog structure only; they do not establish EPUB availability, chapter order, source authenticity, factual support, or spoiler safety. The test command has been added but has not been executed in this environment.

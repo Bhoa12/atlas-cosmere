@@ -8,7 +8,7 @@ const progress = {
 };
 const evidence = {
   evidenceId: 'evidence-1', workId: 'work-a', editionId: 'edition-a',
-  unit: 4, verified: true
+  manifestRevision: 'manifest-1', unit: 4, verified: true
 };
 
 test('allows verified evidence at the confirmed boundary', () => {
@@ -21,8 +21,9 @@ test('rejects evidence after the confirmed position', () => {
   assert.equal(authorizeEvidence(progress, { ...evidence, unit: 5 }).reason, 'beyond-progress');
 });
 
-test('rejects missing revision and unsafe integer positions', () => {
+test('rejects missing revision, stale manifest and unsafe integer positions', () => {
   assert.equal(authorizeEvidence({ ...progress, revision: '' }, evidence).reason, 'invalid-locator');
+  assert.equal(authorizeEvidence(progress, { ...evidence, manifestRevision: 'manifest-0' }).reason, 'stale-manifest');
   assert.equal(authorizeEvidence(progress, { ...evidence, unit: Number.MAX_SAFE_INTEGER + 1 }).reason, 'invalid-locator');
 });
 

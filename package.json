@@ -5,7 +5,8 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "ios": "expo start --ios"
+    "ios": "expo start",
+    "test:hoid:safe-context": "tsc src/hoid/safeContext.ts --target ES2020 --module commonjs --outDir .hoid-test-build && node --test tests/hoid/safeContext.test.cjs"
   },
   "dependencies": {
     "expo": "~51.0.0",

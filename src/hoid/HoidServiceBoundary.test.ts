@@ -52,4 +52,32 @@ describe('HoidService provider request boundary', () => {
     expect(result.reason).toBe('input-invalid');
     expect(provider.answer).not.toHaveBeenCalled();
   });
+
+  it('discards a late provider result when the caller cancels during generation', async () => {
+    let markProviderStarted!: () => void;
+    let resolveProvider!: (value: string) => void;
+    const providerStarted = new Promise<void>(resolve => { markProviderStarted = resolve; });
+    const providerResult = new Promise<string>(resolve => { resolveProvider = resolve; });
+    const provider: HoidProvider = {
+      answer: vi.fn(async (_request, options) => {
+        markProviderStarted();
+        // Deliberately ignore the abort signal to model a provider that cannot cancel.
+        void options?.signal;
+        return providerResult;
+      }),
+    };
+    const controller = new AbortController();
+    const pending = new HoidService(provider).answer(
+      { question: 'Pregunta segura', reading: [{ bookId: 'tfe', chapter: 1 }] },
+      { signal: controller.signal },
+    );
+
+    await providerStarted;
+    controller.abort();
+    resolveProvider('Resultado tardío que no debe mostrarse');
+
+    const result = await pending;
+    expect(result.reason).toBe('request-cancelled');
+    expect(result.text).not.toContain('Resultado tardío');
+  });
 });

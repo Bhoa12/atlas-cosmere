@@ -6,7 +6,8 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "test:hoid:catalog": "node --test tests/hoid/private-source-catalog.test.mjs"
+    "test:hoid:catalog": "node --test tests/hoid/private-source-catalog.test.mjs",
+    "test:hoid:progress": "node --test tests/hoid/resolve-reading-progress.test.mjs"
   },
   "dependencies": {
     "expo": "~51.0.0",

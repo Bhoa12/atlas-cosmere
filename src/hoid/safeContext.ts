@@ -13,18 +13,19 @@ export interface EvidenceLocator {
   evidenceId: string;
   workId: string;
   editionId: string;
+  manifestRevision: string;
   unit: number;
   verified: boolean;
 }
 
 export type EvidenceDecision =
   | { allowed: true; evidenceId: string }
-  | { allowed: false; reason: 'progress-unknown' | 'unverified' | 'wrong-work' | 'wrong-edition' | 'beyond-progress' | 'invalid-locator' };
+  | { allowed: false; reason: 'progress-unknown' | 'unverified' | 'wrong-work' | 'wrong-edition' | 'stale-manifest' | 'beyond-progress' | 'invalid-locator' };
 
 /**
  * Snapshot each caller-controlled field once and fail closed if accessors or
- * proxies throw. Only exact-work/edition evidence at or before the confirmed
- * unit is eligible. Cross-work knowledge needs a separate explicit policy.
+ * proxies throw. Only exact-work/edition/manifest evidence at or before the
+ * confirmed unit is eligible. Cross-work knowledge needs a separate policy.
  */
 export function authorizeEvidence(
   progress: ReadingProgress,
@@ -42,6 +43,7 @@ export function authorizeEvidence(
       evidenceId: evidence?.evidenceId,
       workId: evidence?.workId,
       editionId: evidence?.editionId,
+      manifestRevision: evidence?.manifestRevision,
       unit: evidence?.unit,
       verified: evidence?.verified,
     };
@@ -55,6 +57,7 @@ export function authorizeEvidence(
       !isNonEmptyString(e.evidenceId) ||
       !isNonEmptyString(e.workId) ||
       !isNonEmptyString(e.editionId) ||
+      !isNonEmptyString(e.manifestRevision) ||
       !Number.isSafeInteger(p.throughUnit) || p.throughUnit < 0 ||
       !Number.isSafeInteger(e.unit) || e.unit < 0
     ) {
@@ -62,6 +65,7 @@ export function authorizeEvidence(
     }
     if (e.workId !== p.workId) return { allowed: false, reason: 'wrong-work' };
     if (e.editionId !== p.editionId) return { allowed: false, reason: 'wrong-edition' };
+    if (e.manifestRevision !== p.revision) return { allowed: false, reason: 'stale-manifest' };
     if (e.unit > p.throughUnit) return { allowed: false, reason: 'beyond-progress' };
     return { allowed: true, evidenceId: e.evidenceId };
   } catch {

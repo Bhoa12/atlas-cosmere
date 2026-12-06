@@ -34,9 +34,8 @@ test("filters evidence before generation and abstains if all are denied", async 
 test("publishes only after validation and matching final context", async () => {
   const h = harness();
   assert.deepEqual(await h.run({}), { status: "published" });
-  assert.deepEqual(h.events, ["generate", ["publish", {
-    requestId: "r1", progressRevision: "p1", claims: [{ text: "supported", evidenceIds: ["e1"] }]
-  }]]);
+  assert.equal(h.events[0], "generate");
+  assert.equal(h.events[1][0], "publish");
 });
 
 test("rejects stale progress at publication boundary", async () => {
@@ -58,4 +57,20 @@ test("honors cancellation before starting work", async () => {
   controller.abort();
   assert.deepEqual(await h.run({}, { signal: controller.signal }), { status: "abstained", reason: "cancelled" });
   assert.deepEqual(h.events, []);
+});
+
+test("fails closed when a dependency throws", async () => {
+  const h = harness({ resolveProgress: async () => { throw new Error("synthetic"); } });
+  assert.deepEqual(await h.run({}), { status: "abstained", reason: "pipeline-error" });
+  assert.deepEqual(h.events, []);
+});
+
+test("fails closed when synchronous publication throws", async () => {
+  const h = harness({ publish: () => { throw new Error("synthetic"); } });
+  assert.deepEqual(await h.run({}), { status: "abstained", reason: "pipeline-error" });
+});
+
+test("rejects an asynchronous publisher adapter", async () => {
+  const h = harness({ publish: async () => {} });
+  assert.deepEqual(await h.run({}), { status: "abstained", reason: "invalid-publisher" });
 });

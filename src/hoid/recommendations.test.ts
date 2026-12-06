@@ -123,4 +123,22 @@ describe("recommendReadingNextSteps", () => {
   it("rejects an unknown explicit active work instead of guessing", async () => {
     expect(recommendReadingNextSteps([{ bookId: "tfe", chapter: 8 }], 3, "unknown-work")).toEqual([]);
   });
+
+  it("fails closed for non-finite and negative limits", () => {
+    const progress = [{ bookId: "tfe", chapter: 8 }];
+    expect(recommendReadingNextSteps(progress, Number.NaN)).toEqual([]);
+    expect(recommendReadingNextSteps(progress, Number.POSITIVE_INFINITY)).toEqual([]);
+    expect(recommendReadingNextSteps(progress, -1)).toEqual([]);
+  });
+
+  it("does not resume a named work unless it is actually in progress", () => {
+    const recommendations = recommendReadingNextSteps(
+      [{ bookId: "tfe", chapter: 8 }],
+      2,
+      "elantris",
+    );
+
+    expect(recommendations.every(item => item.reason === "unread-source")).toBe(true);
+    expect(recommendations.some(item => item.sourceId === "tfe" || item.sourceId === "elantris")).toBe(false);
+  });
 });

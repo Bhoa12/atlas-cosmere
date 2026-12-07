@@ -5,26 +5,38 @@ retrieval engine, EPUB parser, database, or UI.
 
 ## Required order
 
-1. Resolve a confirmed reader checkpoint; otherwise abstain.
-2. Retrieve candidate evidence.
-3. Apply same-work/edition/manifest/progress authorization and explicit
+1. Require a stable request ID and resolve a confirmed reader checkpoint.
+2. Capture the exact progress revision before retrieval and generation.
+3. Retrieve candidate evidence.
+4. Apply same-work/edition/manifest/progress authorization and explicit
    cross-work spoiler authorization to each candidate.
-4. Generate only from the surviving evidence.
-5. Validate the answer envelope and its evidence identifiers.
-6. Re-read active request/progress context and compare it with the answer.
-7. Publish synchronously only if the final context still matches.
+5. Generate only from the surviving evidence.
+6. Validate the answer envelope and its evidence identifiers.
+7. Require the answer to match both the invocation request ID and captured
+   progress revision.
+8. Re-read active request/progress context and compare it with the captured
+   values immediately before publication.
+9. Publish synchronously.
 
-Any missing port, denied evidence, invalid answer, cancellation, or stale
-context prevents publication. A real integration must adapt existing gates to
-these ports; this orchestrator does not replace them.
+Missing ports, denied evidence, invalid answers, cancellation, stale context,
+or dependency exceptions prevent publication. Exceptions become a generic
+fail-closed abstention; details should be logged only by a privacy-reviewed
+adapter, without source text or secrets.
+
+## Publisher contract
+
+The publisher must be synchronous and perform the actual state update in the
+call. A thenable return is rejected. This check is a defensive contract check,
+not a rollback mechanism: adapters must not begin asynchronous side effects.
+Freshness check and publication must remain adjacent in the same synchronous
+turn.
 
 ## Limits
 
 The module does not itself prove source authenticity, semantic entailment,
-spoiler-policy correctness, or atomic UI rendering. The injected authorization
-ports must fail closed. The final synchronous `publish` adapter must perform
-the actual state update without awaiting or scheduling a later render. Tests
-use synthetic identifiers and contain no narrative material.
+spoiler-policy correctness, or atomic UI rendering. Injected authorization
+ports must fail closed. Tests use synthetic identifiers and contain no
+narrative material.
 
 Run focused tests with:
 `node --test tests/hoid/answerPipeline.test.mjs`

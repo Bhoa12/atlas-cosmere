@@ -1,8 +1,6 @@
 /**
  * Provider-neutral orchestration boundary for Hoid answers.
- *
- * Dependencies are ports: this module imports no provider, UI, EPUB parser,
- * or persistence implementation. Every denial is fail-closed.
+ * All dependencies are injected ports; failures abstain rather than publish.
  */
 export function createHoidAnswerPipeline(ports) {
   const required = [
@@ -16,42 +14,67 @@ export function createHoidAnswerPipeline(ports) {
 
   return async function answer(request, { signal } = {}) {
     const stop = reason => ({ status: "abstained", reason });
-    if (signal?.aborted) return stop("cancelled");
-
-    const progress = await ports.resolveProgress(request);
-    if (signal?.aborted) return stop("cancelled");
-    if (!progress || progress.status !== "confirmed") return stop("progress-unresolved");
-
-    const candidates = await ports.retrieveEvidence(request, progress);
-    if (signal?.aborted) return stop("cancelled");
-    if (!Array.isArray(candidates) || candidates.length === 0) {
-      return stop("insufficient-evidence");
-    }
-
-    const authorized = [];
-    for (const candidate of candidates) {
+    try {
       if (signal?.aborted) return stop("cancelled");
-      const local = await ports.authorizeEvidence(progress, candidate);
-      if (!local?.allowed) continue;
-      const crossWork = await ports.authorizeCrossWorkEvidence(progress, candidate);
-      if (!crossWork?.allowed) continue;
-      authorized.push(candidate);
+      const requestId = request?.requestId;
+      if (typeof requestId !== "string" || !requestId.trim()) return stop("invalid-request");
+
+      const progress = await ports.resolveProgress(request);
+      if (signal?.aborted) return stop("cancelled");
+      if (!progress || progress.status !== "confirmed" ||
+          typeof progress.revision !== "string" || !progress.revision.trim()) {
+        return stop("progress-unresolved");
+      }
+      const progressRevision = progress.revision;
+
+      const candidates = await ports.retrieveEvidence(request, progress);
+      if (signal?.aborted) return stop("cancelled");
+      if (!Array.isArray(candidates) || candidates.length === 0) {
+        return stop("insufficient-evidence");
+      }
+
+      const authorized = [];
+      for (const candidate of candidates) {
+        if (signal?.aborted) return stop("cancelled");
+        const local = await ports.authorizeEvidence(progress, candidate);
+        if (signal?.aborted) return stop("cancelled");
+        if (!local?.allowed) continue;
+        const crossWork = await ports.authorizeCrossWorkEvidence(progress, candidate);
+        if (signal?.aborted) return stop("cancelled");
+        if (!crossWork?.allowed) continue;
+        authorized.push(candidate);
+      }
+      if (authorized.length === 0) return stop("spoiler-risk");
+
+      const generated = await ports.generate({
+        request, progress, evidence: authorized, signal,
+      });
+      if (signal?.aborted) return stop("cancelled");
+
+      const validation = await ports.validateAnswer(generated, authorized);
+      if (signal?.aborted) return stop("cancelled");
+      if (!validation?.ok || !validation.answer) return stop("invalid-answer");
+
+      const answer = validation.answer;
+      // Bind the output to the invocation and checkpoint captured before generation.
+      if (answer.requestId !== requestId || answer.progressRevision !== progressRevision) {
+        return stop("stale-answer");
+      }
+
+      // Keep freshness check adjacent to synchronous publication.
+      const current = ports.getCurrentContext();
+      if (signal?.aborted) return stop("cancelled");
+      if (!current || current.requestId !== requestId ||
+          current.progressRevision !== progressRevision) {
+        return stop("stale-answer");
+      }
+      const publication = ports.publish(answer);
+      if (publication && typeof publication.then === "function") {
+        return stop("async-publisher-not-supported");
+      }
+      return { status: "published" };
+    } catch {
+      return stop(signal?.aborted ? "cancelled" : "pipeline-failure");
     }
-    if (authorized.length === 0) return stop("spoiler-risk");
-
-    const generated = await ports.generate({ request, progress, evidence: authorized, signal });
-    if (signal?.aborted) return stop("cancelled");
-
-    const validation = await ports.validateAnswer(generated, authorized);
-    if (!validation?.ok) return stop("invalid-answer");
-
-    // Final freshness check and synchronous publication are deliberately adjacent.
-    const current = ports.getCurrentContext();
-    if (!current || current.requestId !== validation.answer.requestId ||
-        current.progressRevision !== validation.answer.progressRevision) {
-      return stop("stale-answer");
-    }
-    ports.publish(validation.answer);
-    return { status: "published" };
   };
 }

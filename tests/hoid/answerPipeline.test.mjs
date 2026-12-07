@@ -46,7 +46,7 @@ test("rejects stale context at publication boundary", async () => {
 });
 
 test("binds answer to invocation request ID, not merely current UI context", async () => {
-  const h = harness({ validateAnswer: async (_generated, _evidence) => ({
+  const h = harness({ validateAnswer: async () => ({
     ok: true, answer: { requestId: "r2", progressRevision: "p1" }
   }) });
   assert.deepEqual(await h.run(request), { status: "abstained", reason: "stale-answer" });
@@ -54,9 +54,10 @@ test("binds answer to invocation request ID, not merely current UI context", asy
 });
 
 test("binds answer to the exact progress revision captured before generation", async () => {
-  const h = harness({ validateAnswer: async () => ({
-    ok: true, answer: { requestId: "r1", progressRevision: "p2" }
-  }), getCurrentContext: () => ({ requestId: "r1", progressRevision: "p2" }) });
+  const h = harness({
+    validateAnswer: async () => ({ ok: true, answer: { requestId: "r1", progressRevision: "p2" } }),
+    getCurrentContext: () => ({ requestId: "r1", progressRevision: "p2" })
+  });
   assert.deepEqual(await h.run(request), { status: "abstained", reason: "stale-answer" });
   assert.equal(h.events.some(event => Array.isArray(event) && event[0] === "publish"), false);
 });
@@ -73,9 +74,8 @@ test("contains dependency exceptions as fail-closed abstentions", async () => {
 });
 
 test("rejects asynchronous publishers", async () => {
-  const h = harness({ publish: async () => { events.push("unexpected"); } });
-  const result = await h.run(request);
-  assert.deepEqual(result, { status: "abstained", reason: "async-publisher-not-supported" });
+  const h = harness({ publish: async () => {} });
+  assert.deepEqual(await h.run(request), { status: "abstained", reason: "async-publisher-not-supported" });
 });
 
 test("honors cancellation before starting work", async () => {

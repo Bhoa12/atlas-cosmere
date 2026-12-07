@@ -91,3 +91,20 @@ test("rejects requests without a stable request ID", async () => {
   assert.deepEqual(await h.run({}), { status: "abstained", reason: "invalid-request" });
   assert.deepEqual(h.events, []);
 });
+
+test("uses a stable top-level request snapshot across asynchronous ports", async () => {
+  const mutableRequest = { requestId: "r1", query: "original" };
+  let generatedQuery;
+  const h = harness({
+    retrieveEvidence: async requestValue => {
+      mutableRequest.query = "mutated";
+      return [{ evidenceId: "e1" }];
+    },
+    generate: async ({ request: invocation }) => {
+      generatedQuery = invocation.query;
+      return { requestId: "r1", progressRevision: "p1", claims: [] };
+    },
+  });
+  assert.deepEqual(await h.run(mutableRequest), { status: "published" });
+  assert.equal(generatedQuery, "original");
+});

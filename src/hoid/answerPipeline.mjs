@@ -2,6 +2,8 @@
  * Provider-neutral orchestration boundary for Hoid answers.
  * All dependencies are injected ports; failures abstain rather than publish.
  */
+import { snapshotCanonicalData } from "./answer/createInvocationSnapshot.mjs";
+
 export function createHoidAnswerPipeline(ports) {
   const required = [
     "resolveProgress", "retrieveEvidence", "authorizeEvidence",
@@ -16,11 +18,13 @@ export function createHoidAnswerPipeline(ports) {
     const stop = reason => ({ status: "abstained", reason });
     try {
       if (signal?.aborted) return stop("cancelled");
-      const requestId = request?.requestId;
-      if (typeof requestId !== "string" || !requestId.trim()) return stop("invalid-request");
-      // Snapshot top-level invocation fields so caller mutation cannot change
-      // the query/context observed by later asynchronous ports.
-      const invocation = Object.freeze({ ...request, requestId });
+      if (!request || typeof request.requestId !== "string" || !request.requestId.trim()) {
+        return stop("invalid-request");
+      }
+
+      // Detach and recursively freeze before the first await; malformed input abstains.
+      const invocation = snapshotCanonicalData(request);
+      const requestId = invocation.requestId;
 
       const resolvedProgress = await ports.resolveProgress(invocation);
       if (signal?.aborted) return stop("cancelled");
@@ -28,7 +32,7 @@ export function createHoidAnswerPipeline(ports) {
           typeof resolvedProgress.revision !== "string" || !resolvedProgress.revision.trim()) {
         return stop("progress-unresolved");
       }
-      const progress = Object.freeze({ ...resolvedProgress });
+      const progress = snapshotCanonicalData(resolvedProgress);
       const progressRevision = progress.revision;
 
       const candidates = await ports.retrieveEvidence(invocation, progress);
@@ -60,12 +64,10 @@ export function createHoidAnswerPipeline(ports) {
       if (!validation?.ok || !validation.answer) return stop("invalid-answer");
 
       const answer = validation.answer;
-      // Bind the output to the invocation and checkpoint captured before generation.
       if (answer.requestId !== requestId || answer.progressRevision !== progressRevision) {
         return stop("stale-answer");
       }
 
-      // Keep freshness check adjacent to synchronous publication.
       const current = ports.getCurrentContext();
       if (signal?.aborted) return stop("cancelled");
       if (!current || current.requestId !== requestId ||

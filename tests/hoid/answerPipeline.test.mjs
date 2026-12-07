@@ -96,7 +96,7 @@ test("uses a stable top-level request snapshot across asynchronous ports", async
   const mutableRequest = { requestId: "r1", query: "original" };
   let generatedQuery;
   const h = harness({
-    retrieveEvidence: async requestValue => {
+    retrieveEvidence: async () => {
       mutableRequest.query = "mutated";
       return [{ evidenceId: "e1" }];
     },
@@ -107,4 +107,30 @@ test("uses a stable top-level request snapshot across asynchronous ports", async
   });
   assert.deepEqual(await h.run(mutableRequest), { status: "published" });
   assert.equal(generatedQuery, "original");
+});
+
+test("deep snapshots nested request data before the first async boundary", async () => {
+  const mutableRequest = { requestId: "r1", query: { text: "original", filters: ["safe"] } };
+  let observed;
+  const h = harness({
+    resolveProgress: async () => {
+      mutableRequest.query.text = "mutated";
+      mutableRequest.query.filters.push("future");
+      return { status: "confirmed", revision: "p1", detail: { unitOrdinal: 3 } };
+    },
+    retrieveEvidence: async (invocation, progress) => {
+      observed = { query: invocation.query, progress };
+      assert.ok(Object.isFrozen(invocation.query));
+      assert.ok(Object.isFrozen(invocation.query.filters));
+      assert.ok(Object.isFrozen(progress.detail));
+      return [{ evidenceId: "e1" }];
+    },
+    generate: async ({ request: invocation }) => {
+      return { requestId: "r1", progressRevision: "p1", claims: [], queryText: invocation.query.text };
+    },
+    validateAnswer: async (generated) => ({ ok: true, answer: { requestId: "r1", progressRevision: "p1" } }),
+  });
+  assert.deepEqual(await h.run(mutableRequest), { status: "published" });
+  assert.equal(observed.query.text, "original");
+  assert.deepEqual(observed.query.filters, ["safe"]);
 });

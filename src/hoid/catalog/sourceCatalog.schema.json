@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atlas-cosmere.local/hoid/source-catalog.schema.json",
+  "title": "Hoid source catalog entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sourceId", "containerId", "workId", "title", "format", "indexStatus"],
+  "properties": {
+    "sourceId": { "type": "string", "minLength": 1 },
+    "containerId": { "type": "string", "minLength": 1, "description": "Opaque local source handle; never a filesystem path or public URL." },
+    "workId": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "series": { "type": ["string", "null"] },
+    "format": { "const": "epub" },
+    "language": { "type": ["string", "null"] },
+    "editionId": { "type": ["string", "null"] },
+    "indexStatus": { "enum": ["verified", "unverified", "unavailable"] },
+    "unitMapStatus": { "enum": ["verified", "unverified", "absent"] },
+    "contentAccessStatus": { "enum": ["available", "unavailable", "not_checked"] },
+    "contentDigest": { "type": ["string", "null"], "description": "Optional integrity digest; not a substitute for source verification." },
+    "rightsPolicy": { "const": "metadata-and-original-summary-only" }
+  }
+}

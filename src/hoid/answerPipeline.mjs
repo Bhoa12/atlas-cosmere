@@ -8,7 +8,7 @@ export function createHoidAnswerPipeline(ports) {
   const required = [
     "resolveProgress", "retrieveEvidence", "authorizeEvidence",
     "authorizeCrossWorkEvidence", "generate", "validateAnswer",
-    "getCurrentContext", "publish",
+    "compareAndPublish",
   ];
   if (!ports || required.some(name => typeof ports[name] !== "function")) {
     throw new TypeError("invalid-pipeline-ports");
@@ -22,7 +22,6 @@ export function createHoidAnswerPipeline(ports) {
         return stop("invalid-request");
       }
 
-      // Detach and recursively freeze before the first await; malformed input abstains.
       const invocation = snapshotCanonicalData(request);
       const requestId = invocation.requestId;
 
@@ -68,15 +67,18 @@ export function createHoidAnswerPipeline(ports) {
         return stop("stale-answer");
       }
 
-      const current = ports.getCurrentContext();
-      if (signal?.aborted) return stop("cancelled");
-      if (!current || current.requestId !== requestId ||
-          current.progressRevision !== progressRevision) {
-        return stop("stale-answer");
-      }
-      const publication = ports.publish(answer);
+      // The host must atomically compare the live request/progress revision and publish.
+      // A separate read followed by a write is intentionally not supported (TOCTOU).
+      const publication = ports.compareAndPublish({
+        answer,
+        expected: { requestId, progressRevision },
+        signal,
+      });
       if (publication && typeof publication.then === "function") {
         return stop("async-publisher-not-supported");
+      }
+      if (publication?.status !== "published") {
+        return stop(publication?.status === "stale" ? "stale-answer" : "publication-rejected");
       }
       return { status: "published" };
     } catch {

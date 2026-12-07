@@ -15,9 +15,15 @@ export function validateSourceCatalog(entries) {
     const sourceIds = new Set();
     const containerIds = new Set();
 
-    entries.forEach((entry, index) => {
+    for (let index = 0; index < entries.length; index += 1) {
       const at = `entries[${index}]`;
-      if (!isRecord(entry)) { errors.push(`${at}:expected_record`); return; }
+      // Array iteration methods skip holes; catalog positions must be explicit.
+      if (!Object.prototype.hasOwnProperty.call(entries, index)) {
+        errors.push(`${at}:sparse_entry`);
+        continue;
+      }
+      const entry = entries[index];
+      if (!isRecord(entry)) { errors.push(`${at}:expected_record`); continue; }
       const allowed = new Set(["sourceId","containerId","workId","title","series","format","language","editionId","indexStatus","unitMapStatus","contentAccessStatus","contentDigest","rightsPolicy"]);
       for (const key of Object.keys(entry)) if (!allowed.has(key)) errors.push(`${at}:unknown_field:${key}`);
       for (const key of ["sourceId","workId","title"]) if (!nonBlank(entry[key])) errors.push(`${at}:invalid_${key}`);
@@ -38,7 +44,7 @@ export function validateSourceCatalog(entries) {
         if (containerIds.has(entry.containerId)) errors.push(`${at}:duplicate_containerId`);
         containerIds.add(entry.containerId);
       }
-    });
+    }
     return { valid: errors.length === 0, errors };
   } catch {
     // Hostile proxies/getters must not escape the catalog trust boundary.

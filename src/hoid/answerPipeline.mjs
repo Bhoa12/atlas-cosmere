@@ -18,16 +18,20 @@ export function createHoidAnswerPipeline(ports) {
       if (signal?.aborted) return stop("cancelled");
       const requestId = request?.requestId;
       if (typeof requestId !== "string" || !requestId.trim()) return stop("invalid-request");
+      // Snapshot top-level invocation fields so caller mutation cannot change
+      // the query/context observed by later asynchronous ports.
+      const invocation = Object.freeze({ ...request, requestId });
 
-      const progress = await ports.resolveProgress(request);
+      const resolvedProgress = await ports.resolveProgress(invocation);
       if (signal?.aborted) return stop("cancelled");
-      if (!progress || progress.status !== "confirmed" ||
-          typeof progress.revision !== "string" || !progress.revision.trim()) {
+      if (!resolvedProgress || resolvedProgress.status !== "confirmed" ||
+          typeof resolvedProgress.revision !== "string" || !resolvedProgress.revision.trim()) {
         return stop("progress-unresolved");
       }
+      const progress = Object.freeze({ ...resolvedProgress });
       const progressRevision = progress.revision;
 
-      const candidates = await ports.retrieveEvidence(request, progress);
+      const candidates = await ports.retrieveEvidence(invocation, progress);
       if (signal?.aborted) return stop("cancelled");
       if (!Array.isArray(candidates) || candidates.length === 0) {
         return stop("insufficient-evidence");
@@ -47,7 +51,7 @@ export function createHoidAnswerPipeline(ports) {
       if (authorized.length === 0) return stop("spoiler-risk");
 
       const generated = await ports.generate({
-        request, progress, evidence: authorized, signal,
+        request: invocation, progress, evidence: authorized, signal,
       });
       if (signal?.aborted) return stop("cancelled");
 

@@ -30,6 +30,14 @@ test("fails closed when revision tokens or evidence are missing", () => {
   }).publishable, false);
 });
 
+test("rejects empty evidence even when progress is fresh", () => {
+  assert.deepEqual(validatePublicationFreshness({
+    authorizedEvidence: [],
+    authorizedProgressRevision: "rev-7",
+    currentProgressRevision: "rev-7",
+  }), { publishable: false, reason: "invalid_evidence" });
+});
+
 test("contains hostile inspection errors", () => {
   const evidence = new Proxy([], { getOwnPropertyDescriptor() { throw new Error("blocked"); } });
   assert.deepEqual(validatePublicationFreshness({

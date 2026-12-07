@@ -23,7 +23,8 @@ describe("runAnswerPipeline", () => {
     expect(deps.publishAtomically).toHaveBeenCalledWith(expect.objectContaining({
       expectedProgressRevision: "r1",
     }));
-    expect(deps.validateSemantics).toHaveBeenCalledBefore(deps.publishAtomically);
+    expect(deps.validateSemantics.mock.invocationCallOrder[0])
+      .toBeLessThan(deps.publishAtomically.mock.invocationCallOrder[0]);
   });
 
   it("does not publish when authorization yields no evidence", async () => {

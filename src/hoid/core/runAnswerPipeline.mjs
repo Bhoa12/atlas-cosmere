@@ -1,0 +1,87 @@
+/**
+ * Provider-neutral answer pipeline.
+ *
+ * Dependencies are injected so retrieval, model generation, storage, and publication
+ * remain replaceable. Every stage must return { ok: true, ... } to proceed.
+ * The publisher must atomically compare the authoritative progress revision and
+ * release the response; a preflight check alone is not sufficient.
+ */
+const STAGES = [
+  "resolveContext",
+  "retrieve",
+  "authorizeEvidence",
+  "draft",
+  "validateClaims",
+  "validateWorkScope",
+  "validateSemantics",
+  "publishAtomically",
+];
+
+function stageFailure(stage, result) {
+  return {
+    published: false,
+    stage,
+    reason: result && typeof result.code === "string" ? result.code : "stage_rejected",
+  };
+}
+
+export async function runAnswerPipeline(request, dependencies) {
+  try {
+    if (!request || typeof request !== "object" || !dependencies ||
+        typeof dependencies !== "object" ||
+        STAGES.some((name) => typeof dependencies[name] !== "function")) {
+      return { published: false, stage: "input", reason: "invalid_pipeline_contract" };
+    }
+
+    const context = await dependencies.resolveContext(request);
+    if (!context || context.ok !== true ||
+        typeof context.progressRevision !== "string" || context.progressRevision.length === 0) {
+      return stageFailure("resolveContext", context);
+    }
+
+    const retrieved = await dependencies.retrieve({ request, context });
+    if (!retrieved || retrieved.ok !== true || !Array.isArray(retrieved.evidence)) {
+      return stageFailure("retrieve", retrieved);
+    }
+
+    const authorized = await dependencies.authorizeEvidence({
+      request, context, evidence: retrieved.evidence,
+    });
+    if (!authorized || authorized.ok !== true ||
+        !Array.isArray(authorized.evidence) || authorized.evidence.length === 0) {
+      return stageFailure("authorizeEvidence", authorized);
+    }
+
+    const draft = await dependencies.draft({
+      request, context, evidence: authorized.evidence,
+    });
+    if (!draft || draft.ok !== true || !Array.isArray(draft.claims) ||
+        draft.claims.length === 0) {
+      return stageFailure("draft", draft);
+    }
+
+    const bundle = {
+      claims: draft.claims,
+      evidence: authorized.evidence,
+      progressRevision: context.progressRevision,
+    };
+    for (const stage of ["validateClaims", "validateWorkScope", "validateSemantics"]) {
+      const result = await dependencies[stage]({ request, context, bundle, draft });
+      if (!result || result.ok !== true) return stageFailure(stage, result);
+    }
+
+    const publication = await dependencies.publishAtomically({
+      request,
+      context,
+      draft,
+      bundle,
+      expectedProgressRevision: context.progressRevision,
+    });
+    if (!publication || publication.ok !== true) {
+      return stageFailure("publishAtomically", publication);
+    }
+    return { published: true, result: publication.result };
+  } catch {
+    return { published: false, stage: "pipeline", reason: "stage_exception" };
+  }
+}

@@ -19,6 +19,9 @@ export function validatePublicationFreshness(input) {
     if (!Array.isArray(authorizedEvidence)) {
       return { publishable: false, reason: "invalid_evidence" };
     }
+    if (authorizedEvidence.length === 0) {
+      return { publishable: false, reason: "invalid_evidence" };
+    }
     for (let i = 0; i < authorizedEvidence.length; i += 1) {
       if (!Object.prototype.hasOwnProperty.call(authorizedEvidence, i) ||
           authorizedEvidence[i] == null) {

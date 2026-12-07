@@ -33,3 +33,10 @@ test("fails closed for malformed records and unsupported states", () => {
   assert.ok(result.errors.includes("entries[1]:invalid_indexStatus"));
   assert.ok(result.errors.includes("entries[1]:invalid_format"));
 });
+test("rejects sparse catalog arrays instead of silently skipping missing entries", () => {
+  const sparse = [];
+  sparse.length = 1;
+  const result = validateSourceCatalog(sparse);
+  assert.equal(result.valid, false);
+  assert.deepEqual(result.errors, ["entries[0]:sparse_entry"]);
+});

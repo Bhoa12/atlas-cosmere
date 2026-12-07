@@ -37,6 +37,11 @@ function cloneCanonical(value, seen = new WeakSet()) {
   return Object.freeze(copy);
 }
 
+/** Deep-copy and freeze one JSON-shaped value for use at async boundaries. */
+export function snapshotCanonicalData(value) {
+  return cloneCanonical(value);
+}
+
 export function createInvocationSnapshot({ request, progress }) {
   if (!isPlainObject(request) || !isPlainObject(progress)) {
     throw new TypeError("request_and_progress_must_be_plain_objects");

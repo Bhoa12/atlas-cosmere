@@ -10,6 +10,10 @@ const STAGES = [
   "validateClaims", "validateWorkScope", "validateSemantics", "publishAtomically",
 ];
 
+function immutableData(value) {
+  return deepFreezeSnapshot(snapshotRequest(value));
+}
+
 function stageFailure(stage, result) {
   return {
     published: false,
@@ -26,45 +30,68 @@ export async function runAnswerPipeline(request, dependencies) {
       return { published: false, stage: "input", reason: "invalid_pipeline_contract" };
     }
 
-    // Snapshot synchronously, then freeze the detached tree before any stage sees it.
     let canonicalRequest;
     try {
-      canonicalRequest = deepFreezeSnapshot(snapshotRequest(request));
+      canonicalRequest = immutableData(request);
     } catch {
       return { published: false, stage: "input", reason: "invalid_request_snapshot" };
     }
 
-    const context = await dependencies.resolveContext(canonicalRequest);
-    if (!context || context.ok !== true ||
-        typeof context.progressRevision !== "string" || context.progressRevision.length === 0) {
-      return stageFailure("resolveContext", context);
+    let context;
+    try {
+      const resolved = await dependencies.resolveContext(canonicalRequest);
+      if (!resolved || resolved.ok !== true ||
+          typeof resolved.progressRevision !== "string" || resolved.progressRevision.length === 0) {
+        return stageFailure("resolveContext", resolved);
+      }
+      context = immutableData(resolved);
+    } catch {
+      return { published: false, stage: "resolveContext", reason: "invalid_context_snapshot" };
     }
 
-    const retrieved = await dependencies.retrieve({ request: canonicalRequest, context });
-    if (!retrieved || retrieved.ok !== true || !Array.isArray(retrieved.evidence)) {
-      return stageFailure("retrieve", retrieved);
+    let retrieved;
+    try {
+      const result = await dependencies.retrieve({ request: canonicalRequest, context });
+      if (!result || result.ok !== true || !Array.isArray(result.evidence)) {
+        return stageFailure("retrieve", result);
+      }
+      retrieved = immutableData(result.evidence);
+    } catch {
+      return { published: false, stage: "retrieve", reason: "invalid_evidence_snapshot" };
     }
 
-    const authorized = await dependencies.authorizeEvidence({
-      request: canonicalRequest, context, evidence: retrieved.evidence,
-    });
-    if (!authorized || authorized.ok !== true ||
-        !Array.isArray(authorized.evidence) || authorized.evidence.length === 0) {
-      return stageFailure("authorizeEvidence", authorized);
+    let authorized;
+    try {
+      const result = await dependencies.authorizeEvidence({
+        request: canonicalRequest, context, evidence: retrieved,
+      });
+      if (!result || result.ok !== true ||
+          !Array.isArray(result.evidence) || result.evidence.length === 0) {
+        return stageFailure("authorizeEvidence", result);
+      }
+      authorized = immutableData(result.evidence);
+    } catch {
+      return { published: false, stage: "authorizeEvidence", reason: "invalid_authorized_evidence_snapshot" };
     }
 
-    const draft = await dependencies.draft({
-      request: canonicalRequest, context, evidence: authorized.evidence,
-    });
-    if (!draft || draft.ok !== true || !Array.isArray(draft.claims) || draft.claims.length === 0) {
-      return stageFailure("draft", draft);
+    let draft;
+    try {
+      const result = await dependencies.draft({
+        request: canonicalRequest, context, evidence: authorized,
+      });
+      if (!result || result.ok !== true || !Array.isArray(result.claims) || result.claims.length === 0) {
+        return stageFailure("draft", result);
+      }
+      draft = immutableData(result);
+    } catch {
+      return { published: false, stage: "draft", reason: "invalid_draft_snapshot" };
     }
 
-    const bundle = {
+    const bundle = immutableData({
       claims: draft.claims,
-      evidence: authorized.evidence,
+      evidence: authorized,
       progressRevision: context.progressRevision,
-    };
+    });
     for (const stage of ["validateClaims", "validateWorkScope", "validateSemantics"]) {
       const result = await dependencies[stage]({
         request: canonicalRequest, context, bundle, draft,

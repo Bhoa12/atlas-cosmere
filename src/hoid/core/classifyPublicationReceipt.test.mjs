@@ -59,3 +59,24 @@ test("fails closed for malformed attempt or receipt", () => {
   assert.equal(classifyPublicationReceipt({}, receipt()).outcome, "invalid");
   assert.equal(classifyPublicationReceipt(attempt, receipt({ status: "maybe" })).outcome, "invalid");
 });
+
+test("rejects inherited bindings and status", () => {
+  const inherited = Object.create({ ...attempt, status: "committed", receiptId: "r" });
+  assert.equal(classifyPublicationReceipt(attempt, inherited).outcome, "invalid");
+});
+
+test("rejects accessors without invoking them", () => {
+  let invoked = false;
+  const hostile = receipt();
+  Object.defineProperty(hostile, "progressRevision", {
+    enumerable: true,
+    get() { invoked = true; return attempt.progressRevision; },
+  });
+  assert.equal(classifyPublicationReceipt(attempt, hostile).outcome, "invalid");
+  assert.equal(invoked, false);
+});
+
+test("rejects exotic prototypes", () => {
+  const exotic = Object.assign(Object.create({ extra: true }), receipt());
+  assert.equal(classifyPublicationReceipt(attempt, exotic).outcome, "invalid");
+});

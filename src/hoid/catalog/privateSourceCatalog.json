@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "catalogId": "hoid-private-source-catalog",
+  "policy": {
+    "catalogIsNotEvidence": true,
+    "contentAvailability": "unverified",
+    "chapterBoundaries": "not-inferred",
+    "storeProtectedText": false
+  },
+  "collections": [
+    {
+      "id": "cosmere-epub",
+      "sourceLabel": "cosmere.epub",
+      "works": [
+        "El Imperio Final",
+        "El Pozo de la Ascensión",
+        "El Héroe de las Eras",
+        "Aleación de ley",
+        "Sombras de identidad",
+        "Brazales de Duelo",
+        "El metal perdido",
+        "El aliento de los dioses",
+        "Elantris",
+        "Arena blanca vol. 1",
+        "Arena blanca vol. 2",
+        "Arena blanca vol. 3",
+        "Trenza del mar Esmeralda",
+        "Yumi y el pintor de pesadillas",
+        "El Hombre Iluminado",
+        "Islas de la ascuaoscura",
+        "Arcanum ilimitado"
+      ]
+    },
+    {
+      "id": "roshar-epubs",
+      "sourceLabel": "EPUBs privados de Roshar",
+      "works": [
+        { "label": "Novela principal de Roshar 1", "titleStatus": "title-not-recorded" },
+        { "label": "Novela principal de Roshar 2", "titleStatus": "title-not-recorded" },
+        { "label": "Novela principal de Roshar 3", "titleStatus": "title-not-recorded" },
+        { "label": "Novela principal de Roshar 4", "titleStatus": "title-not-recorded" },
+        { "label": "Novela principal de Roshar 5", "titleStatus": "title-not-recorded" },
+        "Danzante del Filo",
+        "Esquirla del amanecer"
+      ]
+    }
+  ]
+}

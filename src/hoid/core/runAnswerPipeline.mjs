@@ -1,20 +1,12 @@
+import { snapshotRequest } from "./snapshotRequest.mjs";
+
 /**
  * Provider-neutral answer pipeline.
- *
- * Dependencies are injected so retrieval, model generation, storage, and publication
- * remain replaceable. Every stage must return { ok: true, ... } to proceed.
- * The publisher must atomically compare the authoritative progress revision and
- * release the response; a preflight check alone is not sufficient.
+ * The publisher must atomically compare authoritative progress and publish.
  */
 const STAGES = [
-  "resolveContext",
-  "retrieve",
-  "authorizeEvidence",
-  "draft",
-  "validateClaims",
-  "validateWorkScope",
-  "validateSemantics",
-  "publishAtomically",
+  "resolveContext", "retrieve", "authorizeEvidence", "draft",
+  "validateClaims", "validateWorkScope", "validateSemantics", "publishAtomically",
 ];
 
 function stageFailure(stage, result) {
@@ -33,19 +25,28 @@ export async function runAnswerPipeline(request, dependencies) {
       return { published: false, stage: "input", reason: "invalid_pipeline_contract" };
     }
 
-    const context = await dependencies.resolveContext(request);
+    // Snapshot synchronously, before the first await. Caller-owned mutation cannot
+    // change the request subsequently seen by any stage.
+    let canonicalRequest;
+    try {
+      canonicalRequest = snapshotRequest(request);
+    } catch {
+      return { published: false, stage: "input", reason: "invalid_request_snapshot" };
+    }
+
+    const context = await dependencies.resolveContext(canonicalRequest);
     if (!context || context.ok !== true ||
         typeof context.progressRevision !== "string" || context.progressRevision.length === 0) {
       return stageFailure("resolveContext", context);
     }
 
-    const retrieved = await dependencies.retrieve({ request, context });
+    const retrieved = await dependencies.retrieve({ request: canonicalRequest, context });
     if (!retrieved || retrieved.ok !== true || !Array.isArray(retrieved.evidence)) {
       return stageFailure("retrieve", retrieved);
     }
 
     const authorized = await dependencies.authorizeEvidence({
-      request, context, evidence: retrieved.evidence,
+      request: canonicalRequest, context, evidence: retrieved.evidence,
     });
     if (!authorized || authorized.ok !== true ||
         !Array.isArray(authorized.evidence) || authorized.evidence.length === 0) {
@@ -53,10 +54,9 @@ export async function runAnswerPipeline(request, dependencies) {
     }
 
     const draft = await dependencies.draft({
-      request, context, evidence: authorized.evidence,
+      request: canonicalRequest, context, evidence: authorized.evidence,
     });
-    if (!draft || draft.ok !== true || !Array.isArray(draft.claims) ||
-        draft.claims.length === 0) {
+    if (!draft || draft.ok !== true || !Array.isArray(draft.claims) || draft.claims.length === 0) {
       return stageFailure("draft", draft);
     }
 
@@ -66,12 +66,14 @@ export async function runAnswerPipeline(request, dependencies) {
       progressRevision: context.progressRevision,
     };
     for (const stage of ["validateClaims", "validateWorkScope", "validateSemantics"]) {
-      const result = await dependencies[stage]({ request, context, bundle, draft });
+      const result = await dependencies[stage]({
+        request: canonicalRequest, context, bundle, draft,
+      });
       if (!result || result.ok !== true) return stageFailure(stage, result);
     }
 
     const publication = await dependencies.publishAtomically({
-      request,
+      request: canonicalRequest,
       context,
       draft,
       bundle,

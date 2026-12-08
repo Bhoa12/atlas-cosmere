@@ -131,7 +131,8 @@ export async function runAnswerPipeline(request, dependencies, { signal } = {}) 
       expectedProgressRevision: context.progressRevision,
       signal,
     });
-    if (isAborted(signal)) return cancelled("publishAtomically");
+    // Once the publisher returns success, report the committed outcome even if
+    // cancellation raced with the commit; never misreport a published answer.
     if (!publication || publication.ok !== true) {
       return stageFailure("publishAtomically", publication);
     }

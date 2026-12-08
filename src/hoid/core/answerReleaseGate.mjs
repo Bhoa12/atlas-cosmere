@@ -10,12 +10,29 @@ function dense(values) {
   return true;
 }
 
+function readOwnDataRecord(value, requiredKeys) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return null;
+  const result = Object.create(null);
+  for (const key of requiredKeys) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.hasOwn(descriptor, "value")) return null;
+    result[key] = descriptor.value;
+  }
+  return result;
+}
+
 /**
  * Composes existing structural gates into a single fail-closed release decision.
  * This is not a semantic spoiler detector, source authenticator, or assessor.
  */
-export function authorizeAnswerRelease({ progress, evidenceRecords, claims, assessments } = {}) {
+export function authorizeAnswerRelease(input) {
   try {
+    const record = readOwnDataRecord(input, ["progress", "evidenceRecords", "claims", "assessments"]);
+    if (!record) return Object.freeze({ allowed: false, reason: "invalid_or_empty_input" });
+    const { progress, evidenceRecords, claims, assessments } = record;
+
     if (!dense(evidenceRecords) || evidenceRecords.length === 0 ||
         !dense(claims) || claims.length === 0 || !dense(assessments)) {
       return Object.freeze({ allowed: false, reason: "invalid_or_empty_input" });

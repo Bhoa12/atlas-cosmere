@@ -1,4 +1,5 @@
 import { snapshotRequest } from "./snapshotRequest.mjs";
+import { deepFreezeSnapshot } from "./deepFreezeSnapshot.mjs";
 
 /**
  * Provider-neutral answer pipeline.
@@ -25,11 +26,10 @@ export async function runAnswerPipeline(request, dependencies) {
       return { published: false, stage: "input", reason: "invalid_pipeline_contract" };
     }
 
-    // Snapshot synchronously, before the first await. Caller-owned mutation cannot
-    // change the request subsequently seen by any stage.
+    // Snapshot synchronously, then freeze the detached tree before any stage sees it.
     let canonicalRequest;
     try {
-      canonicalRequest = snapshotRequest(request);
+      canonicalRequest = deepFreezeSnapshot(snapshotRequest(request));
     } catch {
       return { published: false, stage: "input", reason: "invalid_request_snapshot" };
     }

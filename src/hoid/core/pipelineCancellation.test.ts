@@ -59,3 +59,15 @@ describe("pipeline cancellation", () => {
     expect(deps.publishAtomically.mock.calls[0][0].signal).toBe(controller.signal);
   });
 });
+
+  it("reports a successful commit if cancellation races after publication starts", async () => {
+    const controller = new AbortController();
+    const deps = dependencies({
+      publishAtomically: vi.fn(async () => {
+        controller.abort();
+        return { ok: true, result: "committed" };
+      }),
+    });
+    const result = await runAnswerPipeline({ prompt: "x" }, deps, { signal: controller.signal });
+    expect(result).toEqual({ published: true, result: "committed" });
+  });

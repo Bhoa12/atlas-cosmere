@@ -13,9 +13,9 @@ export function authorizeEvidenceAcrossWorks(input) {
     if (!args.ok) return invalid();
     const progressField = ownData(args.value, "progressByWork");
     const candidatesField = ownData(args.value, "candidates");
-    if (!progressField.ok || !candidatesField.ok ||
-        !Array.isArray(candidatesField.value) ||
-        candidatesField.value.length > MAX_CANDIDATES) return invalid();
+    if (!progressField.ok || !candidatesField.ok) return invalid();
+    const candidates = snapshotDenseArray(candidatesField.value);
+    if (!candidates.ok || candidates.value.length > MAX_CANDIDATES) return invalid();
 
     const progressByWork = readRecord(progressField.value);
     if (!progressByWork.ok) return invalid();
@@ -24,7 +24,7 @@ export function authorizeEvidenceAcrossWorks(input) {
     const allowedEvidenceIds = [];
     const rejected = [];
 
-    for (const candidate of candidatesField.value) {
+    for (const candidate of candidates.value) {
       const row = readRecord(candidate);
       if (!row.ok) return invalid();
       const idField = ownData(row.value, "evidenceId");
@@ -57,6 +57,29 @@ export function authorizeEvidenceAcrossWorks(input) {
   } catch {
     return invalid();
   }
+}
+
+
+// Snapshot a dense, plain array without invoking caller-controlled iterators or
+// indexed getters. Reject extra properties so the input has one unambiguous shape.
+function snapshotDenseArray(value) {
+  if (!Array.isArray(value)) return { ok: false };
+  const length = ownData(value, "length");
+  if (!length.ok || !Number.isSafeInteger(length.value) || length.value < 0 || length.value > MAX_CANDIDATES) {
+    return { ok: false };
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== length.value + 1 || keys.some(key =>
+    key !== "length" && !(typeof key === "string" && /^(0|[1-9]\\d*)$/.test(key) && Number(key) < length.value))) {
+    return { ok: false };
+  }
+  const items = [];
+  for (let i = 0; i < length.value; i++) {
+    const item = ownData(value, String(i));
+    if (!item.ok) return { ok: false };
+    items.push(item.value);
+  }
+  return { ok: true, value: items };
 }
 
 function readRecord(value) {

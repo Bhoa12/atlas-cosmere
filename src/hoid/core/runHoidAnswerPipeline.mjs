@@ -1,7 +1,8 @@
 /**
  * Provider-neutral answer pipeline.
  * Adapter functions are injected; no provider or storage implementation is assumed.
- * The generated draft is never returned unless progress remains unchanged.
+ * The generated draft is never returned unless progress remains unchanged and
+ * the exact draft passes a final safety/support assessment.
  */
 const isRecord = value => value !== null && typeof value === "object" &&
   (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
@@ -13,10 +14,10 @@ export async function runHoidAnswerPipeline(request, adapters) {
 
   const required = [
     "readProgress", "retrieveEvidence", "validateEvidenceLinks",
-    "assessClaimSupport", "authorizeSpoilers", "generateDraft"
+    "assessClaimSupport", "authorizeSpoilers", "generateDraft",
+    "validateGeneratedDraft"
   ];
-  if (required.some(name => typeof adapters[name] !== "function") ||
-      typeof adapters.readProgress !== "function") return blocked("missing_adapter");
+  if (required.some(name => typeof adapters[name] !== "function")) return blocked("missing_adapter");
 
   let progress;
   try {
@@ -69,7 +70,21 @@ export async function runHoidAnswerPipeline(request, adapters) {
   }
   if (typeof draft !== "string" || !draft.trim()) return blocked("empty_draft");
 
-  // Re-read after generation; never return a draft authorized against stale progress.
+  // Re-check the exact generated text: generation can introduce unsupported claims
+  // or spoilers even when the source evidence was authorized.
+  let finalAssessment;
+  try {
+    finalAssessment = await adapters.validateGeneratedDraft({
+      request, progress, evidence, support, draft
+    });
+  } catch {
+    return blocked("final_draft_unverified");
+  }
+  if (!isRecord(finalAssessment) || finalAssessment.status !== "safe_and_supported") {
+    return blocked("final_draft_unverified");
+  }
+
+  // Re-read after every content gate; never return a draft authorized against stale progress.
   let latest;
   try {
     latest = await adapters.readProgress(request.readerId, request.workId);

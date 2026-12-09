@@ -55,3 +55,32 @@ test("rejects accessor-backed progress map without invoking its getter", () => {
   assert.equal(invoked, false);
   assert.deepEqual(result.rejected, [{ evidenceId: "x", reason: "missing_work_progress" }]);
 });
+
+test("rejects accessor-backed candidate indices without invoking getters", () => {
+  let invoked = false;
+  const candidates = [];
+  Object.defineProperty(candidates, "0", {
+    configurable: true,
+    get() { invoked = true; return evidence("mistborn-1", 1, "x"); }
+  });
+  candidates.length = 1;
+  const result = authorizeEvidenceAcrossWorks({ progressByWork: progress, candidates });
+  assert.equal(result.valid, false);
+  assert.equal(invoked, false);
+});
+
+test("rejects custom iterator properties without invoking them", () => {
+  const candidates = [evidence("mistborn-1", 1, "x")];
+  Object.defineProperty(candidates, Symbol.iterator, {
+    configurable: true,
+    get() { throw new Error("must not execute"); }
+  });
+  const result = authorizeEvidenceAcrossWorks({ progressByWork: progress, candidates });
+  assert.equal(result.valid, false);
+});
+
+test("rejects sparse candidate arrays atomically", () => {
+  const result = authorizeEvidenceAcrossWorks({ progressByWork: progress, candidates: new Array(1) });
+  assert.equal(result.valid, false);
+  assert.deepEqual(result.allowedEvidenceIds, []);
+});

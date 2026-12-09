@@ -59,4 +59,6 @@ test('fails closed on malformed input and accessors', () => {
     enumerable: true, get() { throw new Error('must not execute'); }
   });
   assert.equal(authorizeEvidenceForProgress(hostile, evidence).reason, 'invalid_input');
+  const withSymbol = { ...progress, [Symbol('unexpected')]: true };
+  assert.equal(authorizeEvidenceForProgress(withSymbol, evidence).reason, 'invalid_input');
 });

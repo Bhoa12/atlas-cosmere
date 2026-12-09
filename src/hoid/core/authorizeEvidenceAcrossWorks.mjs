@@ -70,7 +70,7 @@ function snapshotDenseArray(value) {
   }
   const keys = Reflect.ownKeys(value);
   if (keys.length !== length.value + 1 || keys.some(key =>
-    key !== "length" && !(typeof key === "string" && /^(0|[1-9]\\d*)$/.test(key) && Number(key) < length.value))) {
+    key !== "length" && !(typeof key === "string" && /^(0|[1-9]\d*)$/.test(key) && Number(key) < length.value))) {
     return { ok: false };
   }
   const items = [];

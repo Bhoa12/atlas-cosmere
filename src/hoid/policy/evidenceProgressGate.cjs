@@ -6,8 +6,11 @@ function isRecord(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return false;
+  const keys = Reflect.ownKeys(value);
   const descriptors = Object.getOwnPropertyDescriptors(value);
-  for (const [key, descriptor] of Object.entries(descriptors)) {
+  for (const key of keys) {
+    if (typeof key !== 'string') return false;
+    const descriptor = descriptors[key];
     if (!('value' in descriptor) || !descriptor.enumerable) return false;
     if (!['workId', 'editionId', 'lastCompletedOrdinal', 'revision',
           'chapterOrdinal', 'locatorVerified', 'sourceVerified',

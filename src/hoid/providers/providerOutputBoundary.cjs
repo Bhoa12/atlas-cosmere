@@ -39,7 +39,7 @@ function denseDataArray(value, label, max) {
 
 function boundedText(value, label, max) {
   if (typeof value !== 'string' || value.length === 0 || value.length > max) fail(label + ' must be a non-empty string within its size limit');
-  if (value.includes('\\u0000')) fail(label + ' contains a NUL character');
+  if (value.includes('\u0000')) fail(label + ' contains a NUL character');
   return value;
 }
 

@@ -16,7 +16,7 @@ test('completes a chapter and advances current locator', () => {
 test('blocks a future chapter jump', () => {
   assert.equal(applyProgressEvent(initial,{type:'set_current',chapterId:'ch-03',expectedRevision:0},outline).code,'FUTURE_CHAPTER');
 });
-test('rejects stale concurrent updates', () => {
+test('cannot mark a later chapter complete while skipping unread chapters', () => {\n  assert.equal(applyProgressEvent(initial,{type:'complete_through',chapterId:'ch-03',expectedRevision:0},outline).code,'FUTURE_CHAPTER');\n});\ntest('rejects stale concurrent updates', () => {
   assert.equal(applyProgressEvent(initial,{type:'set_current',chapterId:'ch-01',expectedRevision:2},outline).code,'STALE_REVISION');
 });
 test('rewind immediately lowers the completed boundary', () => {

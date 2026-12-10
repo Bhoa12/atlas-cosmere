@@ -67,7 +67,7 @@ async function runSyntheticAcceptance({ request, ports }) {
     const candidateIds = new Set(candidates.map((item) => item.id));
     if (candidateIds.size !== candidates.length) return deny("duplicate-evidence-id");
 
-    const authorized = await ports.authorize({ request, progress: initial, candidates });
+    const authorized = snapshotJson(await ports.authorize({ request, progress: initial, candidates }));
     if (!Array.isArray(authorized) || authorized.some((id) => typeof id !== "string" || !candidateIds.has(id))) {
       return deny("authorization-outside-candidate-set");
     }

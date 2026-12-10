@@ -26,9 +26,10 @@ function fixture(overrides = {}) {
       calls.push('review');
       return { allow: true, complete: true, spoilerFree: true, claimsSupported: true };
     },
-    publishAnswer: async payload => {
+    publishAnswerIfCurrent: payload => {
       calls.push('publish');
       assert.equal(payload.receipt.progressRevision, 4);
+      assert.equal(payload.expectedProgress.revision, 4);
       return { published: true };
     },
     ...overrides
@@ -81,8 +82,8 @@ test('falla cerrado ante ausencia de evidencias', async () => {
   assert.equal(f.calls.includes('generate'), false);
 });
 
-test('no publica si el publicador no confirma la operación', async () => {
-  const f = fixture({ publishAnswer: async () => ({ published: false }) });
+test('no publica si el CAS no confirma la operación', async () => {
+  const f = fixture({ publishAnswerIfCurrent: () => ({ published: false }) });
   const result = await answerWithSafety({ query: 'x', workId: 'mistborn-1',
     editionId: 'edition-a' }, f.adapters);
   assert.equal(result.reason, 'publication_not_confirmed');
@@ -94,4 +95,11 @@ test('rechaza solicitudes y adaptadores incompletos', async () => {
   delete f.adapters.reviewAnswer;
   assert.equal((await answerWithSafety({ query: 'x', workId: 'mistborn-1',
     editionId: 'edition-a' }, f.adapters)).reason, 'missing_adapter');
+});
+
+test('rechaza un publicador asíncrono sin confirmación CAS síncrona', async () => {
+  const f = fixture({ publishAnswerIfCurrent: async () => ({ published: true }) });
+  const result = await answerWithSafety({ query: 'x', workId: 'mistborn-1',
+    editionId: 'edition-a' }, f.adapters);
+  assert.equal(result.reason, 'async_publisher_not_supported');
 });

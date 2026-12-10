@@ -2,8 +2,51 @@ const isRecord = (value) => value !== null && typeof value === "object" && !Arra
 const deny = (reason) => Object.freeze({ status: "blocked", reason });
 
 /**
- * Minimal provider-neutral acceptance slice. All security decisions are delegated
- * to explicit ports; this function enforces ordering and evidence-set confinement.
+ * Copy untrusted JSON-like data without invoking getters or iterators.
+ * Only plain records and dense ordinary arrays are accepted.
+ */
+function snapshotJson(value, state = { nodes: 0 }, depth = 0) {
+  if (depth > 12 || ++state.nodes > 10000) throw new TypeError("snapshot-limit");
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError("non-finite-number");
+    return value;
+  }
+  if (typeof value !== "object") throw new TypeError("non-json-value");
+
+  const proto = Object.getPrototypeOf(value);
+  if (Array.isArray(value)) {
+    if (proto !== Array.prototype) throw new TypeError("non-ordinary-array");
+    const keys = Reflect.ownKeys(value);
+    if (keys.some((key) => typeof key === "symbol" || (key !== "length" && !/^(0|[1-9]\\d*)$/.test(key)))) {
+      throw new TypeError("array-extra-property");
+    }
+    const out = [];
+    for (let i = 0; i < value.length; i += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+      if (!descriptor || !Object.hasOwn(descriptor, "value")) throw new TypeError("sparse-or-accessor-array");
+      out.push(snapshotJson(descriptor.value, state, depth + 1));
+    }
+    return Object.freeze(out);
+  }
+
+  if (proto !== Object.prototype && proto !== null) throw new TypeError("non-plain-record");
+  const keys = Reflect.ownKeys(value);
+  if (keys.some((key) => typeof key !== "string")) throw new TypeError("symbol-key");
+  const out = Object.create(null);
+  for (const key of keys) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.hasOwn(descriptor, "value") || !descriptor.enumerable) {
+      throw new TypeError("accessor-or-hidden-property");
+    }
+    out[key] = snapshotJson(descriptor.value, state, depth + 1);
+  }
+  return Object.freeze(out);
+}
+
+/**
+ * Provider-neutral acceptance slice. Security decisions are delegated to ports;
+ * candidate evidence is snapshotted before authorization and never reused by reference.
  */
 async function runSyntheticAcceptance({ request, ports }) {
   if (!isRecord(request) || !isRecord(ports)) return deny("invalid-input");
@@ -16,7 +59,8 @@ async function runSyntheticAcceptance({ request, ports }) {
       return deny("invalid-progress");
     }
 
-    const candidates = await ports.retrieve({ request, progress: initial });
+    const retrieved = await ports.retrieve({ request, progress: initial });
+    const candidates = snapshotJson(retrieved);
     if (!Array.isArray(candidates) || candidates.some((item) => !isRecord(item) || typeof item.id !== "string")) {
       return deny("invalid-candidates");
     }
@@ -29,7 +73,7 @@ async function runSyntheticAcceptance({ request, ports }) {
     }
     const authorizedIds = new Set(authorized);
     if (authorizedIds.size !== authorized.length) return deny("duplicate-authorized-id");
-    const safeEvidence = candidates.filter((item) => authorizedIds.has(item.id));
+    const safeEvidence = Object.freeze(candidates.filter((item) => authorizedIds.has(item.id)));
     if (safeEvidence.length === 0) return deny("no-authorized-evidence");
 
     const draft = await ports.generate({ request, evidence: safeEvidence });

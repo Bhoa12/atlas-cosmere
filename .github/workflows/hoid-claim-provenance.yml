@@ -1,0 +1,29 @@
+name: Hoid claim provenance
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/policy/claimProvenanceGate.*'
+      - 'docs/hoid/CLAIM_PROVENANCE_GATE.md'
+      - '.github/workflows/hoid-claim-provenance.yml'
+  push:
+    branches:
+      - 'feat/hoid-claim-provenance-gate-run13'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-claim-provenance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/policy/claimProvenanceGate.test.cjs

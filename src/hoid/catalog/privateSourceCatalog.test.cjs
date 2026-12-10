@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { getDeclaredBibliography, getWorkById } = require('./privateSourceCatalog');
+const { getDeclaredBibliography, getWorkById } = require('./privateSourceCatalog.cjs');
 
 test('expone las 17 obras declaradas en cosmere.epub sin afirmar indexación', () => {
   const catalog = getDeclaredBibliography();

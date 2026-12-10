@@ -92,3 +92,9 @@ test('rejects accessor-backed array entries without invoking them', () => {
   assert.throws(() => normalizeProviderOutput(refs));
   assert.equal(invoked, false);
 });
+
+test('rejects actual NUL characters in provider text', () => {
+  const value = valid();
+  value.answer = 'before' + String.fromCharCode(0) + 'after';
+  assert.throws(() => normalizeProviderOutput(value));
+});

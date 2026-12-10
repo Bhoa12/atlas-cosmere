@@ -2,11 +2,10 @@
 
 /**
  * Provider-neutral reference vertical slice.
- * Adapters are injected; this module owns ordering and fail-closed decisions.
- * No source text is persisted by this coordinator.
+ * Adapters are injected; publication is delegated to an atomic CAS port.
  */
 const REQUIRED = ['readProgress', 'retrieveEvidence', 'authorizeEvidence',
-  'generateAnswer', 'reviewAnswer', 'publishAnswer'];
+  'generateAnswer', 'reviewAnswer', 'publishAnswerIfCurrent'];
 
 function blocked(stage, reason) {
   return Object.freeze({ status: 'blocked', stage, reason });
@@ -96,9 +95,19 @@ async function answerWithSafety(input, adapters) {
     progressRevision: initial.revision, evidenceCount: authorized.length,
     review: 'approved'
   });
+
+  // This port MUST atomically compare the current persisted revision and release
+  // the answer in one transaction. A preceding read cannot close the race.
   try {
-    const published = await adapters.publishAnswer({ answer: generated.answer, receipt });
-    if (!published || published.published !== true) {
+    const publication = adapters.publishAnswerIfCurrent({
+      answer: generated.answer,
+      receipt,
+      expectedProgress: Object.freeze({ ...initial })
+    });
+    if (publication && typeof publication.then === 'function') {
+      return blocked('publication', 'async_publisher_not_supported');
+    }
+    if (!publication || publication.published !== true) {
       return blocked('publication', 'publication_not_confirmed');
     }
   } catch (_) { return blocked('publication', 'publication_failed'); }

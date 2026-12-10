@@ -1,0 +1,34 @@
+name: Hoid tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "feat/hoid-test-harness-run11"
+  pull_request:
+    paths:
+      - "src/hoid/**"
+      - "scripts/hoid-test-runner.mjs"
+      - "scripts/hoid-test-runner.test.mjs"
+      - ".github/workflows/hoid-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoid-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test the test-discovery utility
+        run: node --test scripts/hoid-test-runner.test.mjs
+      - name: Run every Hoid Node test
+        run: node scripts/hoid-test-runner.mjs

@@ -73,3 +73,22 @@ test('enforces bounded strings and bounded claim count', () => {
   }));
   assert.throws(() => normalizeProviderOutput(tooMany));
 });
+
+test('rejects accessor-backed array entries without invoking them', () => {
+  const value = valid();
+  let invoked = false;
+  Object.defineProperty(value.claims, '0', {
+    enumerable: true, configurable: true,
+    get() { invoked = true; return { id: 'claim-1', text: 'x', evidenceIds: ['evidence-1'] }; }
+  });
+  assert.throws(() => normalizeProviderOutput(value));
+  assert.equal(invoked, false);
+
+  const refs = valid();
+  Object.defineProperty(refs.claims[0].evidenceIds, '0', {
+    enumerable: true, configurable: true,
+    get() { invoked = true; return 'evidence-1'; }
+  });
+  assert.throws(() => normalizeProviderOutput(refs));
+  assert.equal(invoked, false);
+});

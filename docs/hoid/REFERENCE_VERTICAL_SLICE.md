@@ -1,48 +1,41 @@
-# Hoid reference vertical slice
+# Hoid reference vertical slice: atomic release contract
 
-This branch adds a small executable composition boundary, not a claim that private
-EPUBs have been ingested or that a semantic spoiler classifier is already proven.
+This follow-up tightens the publication boundary of the reference vertical slice.
 
 ## Contract
 
-`answerWithSafety(input, adapters)` coordinates seven injected operations:
-progress read, evidence retrieval, evidence authorization, generation, independent
-review, progress revalidation, and publication. Provider SDKs and storage engines
-remain outside this module.
+The coordinator reads progress before retrieval and revalidates it after independent
+review. That second read is an early stale-work check, **not** an atomicity guarantee.
+The final port is named `publishAnswerIfCurrent` and receives the exact immutable
+`expectedProgress` snapshot (work, edition, revision, completion boundary).
 
-The coordinator fails closed when an adapter is missing, throws, returns malformed
-data, returns no evidence, authorizes evidence not present in the retrieval result,
-or does not explicitly approve completeness, spoiler safety, and claim support.
-It re-reads the exact work/edition progress before invoking publication and rejects
-a changed revision or completion boundary.
+The adapter must compare persisted progress and release the answer in one database
+transaction or equivalent compare-and-swap operation. If the revision does not
+match, it must return `{ published: false }` and perform no release.
+
+The coordinator requires this port to be synchronous at the process boundary.
+Thenables are rejected. This does not make an arbitrary remote adapter atomic:
+the adapter must prove the conditional release committed before returning success.
 
 ## Adapter obligations
 
-- `readProgress(workId, editionId)`: return a trusted snapshot with workId,
-  editionId, monotonic revision, and completedThrough.
-- `retrieveEvidence(scope)`: use only the supplied work, edition, and progress
-  boundary; return provenance-bearing evidence objects.
-- `authorizeEvidence(evidence, snapshot)`: apply the canonical edition/localizer
-  and cross-work scope policies. Return only object references from its input.
-- `generateAnswer(context)`: use any provider; return an answer and claim records.
-- `reviewAnswer(candidate)`: independent review; all four positive booleans are
-  mandatory. An LLM's self-attestation is not an independent review.
-- `publishAnswer(payload)`: publish only after revalidation. Production adapters
-  should implement a transaction or compare-and-swap at the actual release boundary;
-  this in-process check alone cannot eliminate a race after the final read.
-  
-## Verification
+- Enforce expected work and edition in the same transaction.
+- Compare the exact monotonic progress revision.
+- Persist/release only if the comparison succeeds.
+- Return `{ published: true }` only after commit.
+- Return `{ published: false }` on stale revision without releasing.
+- Never treat the preceding `readProgress` call as the CAS itself.
 
-Run with Node's built-in test runner:
+## Verification
 
 ```sh
 node --test src/hoid/integration/answerWithSafety.test.cjs
 ```
 
-Tests use synthetic data only. They do not read, copy, or upload copyrighted books.
+Tests use synthetic identifiers only. They validate orchestration contract behavior,
+not a real database transaction or production storage adapter.
 
 ## Explicit non-goals
 
-This is not yet wired into Expo, not a durable progress store, not an EPUB parser,
-not a semantic spoiler detector, and not a production atomic publication system.
-Those adapters and their conformance tests must be implemented before release.
+This remains unwired to Expo and does not provide EPUB ingestion, durable progress,
+semantic entailment, or a proven spoiler classifier.

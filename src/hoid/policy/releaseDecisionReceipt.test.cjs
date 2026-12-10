@@ -65,6 +65,15 @@ test('rejects accessor properties without invoking them', () => {
   assert.equal(invoked, false);
 });
 
+test('rejects sparse arrays in evidence and spoiler coverage', () => {
+  const receipt = validReceipt();
+  receipt.spoilerAssessment.checkedEvidenceIds = new Array(1);
+  assert.equal(validateReleaseDecisionReceipt(receipt).ok, false);
+  const second = validReceipt();
+  second.evidence = new Array(1);
+  assert.equal(validateReleaseDecisionReceipt(second).ok, false);
+});
+
 test('rejects stale schemas and malformed input', () => {
   const receipt = validReceipt(); receipt.schemaVersion = 2;
   assert.equal(validateReleaseDecisionReceipt(receipt).reason, 'unsupported_schema');

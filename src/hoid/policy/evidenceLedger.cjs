@@ -54,8 +54,11 @@ function evaluateEvidenceScope({ manifest, session, evidence, grants = [] }) {
   const grant = grants.find(g => isRecord(g) && g.workId === evidence.workId &&
     g.editionId === evidence.editionId && g.manifestRevision === evidence.manifestRevision);
   if (!grant || !Number.isSafeInteger(grant.completedThrough) ||
+      !Array.isArray(grant.chapterIds) ||
       !Number.isSafeInteger(evidence.chapterOrdinal) ||
-      evidence.chapterOrdinal < 0 || evidence.chapterOrdinal > grant.completedThrough) {
+      evidence.chapterOrdinal < 0 || evidence.chapterOrdinal >= grant.chapterIds.length ||
+      evidence.chapterOrdinal > grant.completedThrough ||
+      grant.chapterIds[evidence.chapterOrdinal] !== evidence.chapterId) {
     return { allowed: false, reason: 'CROSS_WORK_NOT_AUTHORIZED' };
   }
   return { allowed: true, reason: 'EXPLICIT_CROSS_WORK_GRANT' };

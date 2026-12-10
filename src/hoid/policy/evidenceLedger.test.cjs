@@ -31,7 +31,7 @@ test('requires explicit cross-work grant with its own progress boundary', () => 
   assert.equal(evaluateEvidenceScope({ manifest, session, evidence: other }).allowed, false);
   assert.equal(evaluateEvidenceScope({ manifest, session, evidence: other,
     grants: [{ workId: 'elantris', editionId: 'es-elantris', manifestRevision: 'nav-1',
-      completedThrough: 2 }] }).allowed, true);
+      completedThrough: 2, chapterIds: ['e1', 'e2', 'e3'] }] }).allowed, true);
 });
 test('filters into separate allow and reject collections', () => {
   const result = filterEvidenceScope({ manifest, session, evidence: [evidence(0), evidence(3)] });

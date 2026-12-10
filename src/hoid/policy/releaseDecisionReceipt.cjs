@@ -50,7 +50,7 @@ function validateReleaseDecisionReceipt(receipt) {
     }
 
     const evidence = get('evidence');
-    if (!Array.isArray(evidence) || evidence.length === 0) return { ok: false, reason: 'no_evidence' };
+    if (!denseArray(evidence) || evidence.length === 0) return { ok: false, reason: 'no_evidence' };
     const evidenceById = new Map();
     for (const item of evidence) {
       if (!ownDataObject(item, EVIDENCE_KEYS)) return { ok: false, reason: 'invalid_evidence_shape' };
@@ -65,7 +65,7 @@ function validateReleaseDecisionReceipt(receipt) {
     }
 
     const claims = get('claims');
-    if (!Array.isArray(claims) || claims.length === 0) return { ok: false, reason: 'no_claims' };
+    if (!denseArray(claims) || claims.length === 0) return { ok: false, reason: 'no_claims' };
     const claimIds = [];
     const referencedEvidence = new Set();
     for (const claim of claims) {

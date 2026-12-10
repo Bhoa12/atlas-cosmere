@@ -6,10 +6,10 @@ function fixture(overrides = {}) {
   const calls = [];
   const ports = {
     readProgress: async () => ({ revision: 4 }),
-    retrieve: async () => [{ id: "past" }, { id: "future" }, { id: "other-work" }],
+    retrieve: async () => [{ id: "past", metadata: { locator: "chapter-3" } }, { id: "future" }, { id: "other-work" }],
     authorize: async () => ["past"],
     generate: async ({ evidence }) => {
-      calls.push({ generatedWith: evidence.map((item) => item.id) });
+      calls.push({ generatedWith: evidence.map((item) => item.id), locator: evidence[0].metadata.locator });
       return { text: "Synthetic answer", claims: [{ id: "claim-1", evidenceIds: ["past"] }] };
     },
     review: async ({ draft }) => ({ decision: "approve", uncertain: false, checkedClaimIds: draft.claims.map((claim) => claim.id) }),
@@ -27,6 +27,7 @@ test("releases only a fully reviewed answer grounded in authorized evidence", as
   const result = await runSyntheticAcceptance({ request: f.request, ports: f.ports });
   assert.deepEqual(result, { status: "released", releaseId: "release-1" });
   assert.deepEqual(f.calls[0].generatedWith, ["past"]);
+  assert.equal(f.calls[0].locator, "chapter-3");
   assert.equal(f.calls[1].expectedRevision, 4);
 });
 
@@ -34,6 +35,33 @@ test("never sends future or cross-work candidates to the generator", async () =>
   const f = fixture();
   await runSyntheticAcceptance({ request: f.request, ports: f.ports });
   assert.deepEqual(f.calls[0].generatedWith, ["past"]);
+});
+
+test("snapshots evidence before the authorizer can mutate the retriever-owned objects", async () => {
+  const source = [{ id: "past", metadata: { locator: "allowed-locator" } }];
+  const f = fixture({
+    retrieve: async () => source,
+    authorize: async () => {
+      source[0].id = "future";
+      source[0].metadata.locator = "tampered-locator";
+      return ["past"];
+    },
+  });
+  const result = await runSyntheticAcceptance({ request: f.request, ports: f.ports });
+  assert.equal(result.status, "released");
+  assert.deepEqual(f.calls[0].generatedWith, ["past"]);
+  assert.equal(f.calls[0].locator, "allowed-locator");
+});
+
+test("rejects accessor-backed evidence without invoking its getter", async () => {
+  let invoked = false;
+  const candidate = { id: "past" };
+  Object.defineProperty(candidate, "payload", { enumerable: true, get() { invoked = true; return "unsafe"; } });
+  const f = fixture({ retrieve: async () => [candidate] });
+  const result = await runSyntheticAcceptance({ request: f.request, ports: f.ports });
+  assert.equal(result.status, "blocked");
+  assert.equal(result.reason, "dependency-failure");
+  assert.equal(invoked, false);
 });
 
 test("blocks an authorization result containing an unknown evidence ID", async () => {

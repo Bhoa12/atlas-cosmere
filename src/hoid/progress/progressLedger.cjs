@@ -45,6 +45,7 @@ function applyProgressEvent(state, event, outline, now = new Date().toISOString(
   let nextCompleted = completed, nextCurrent = state.currentChapter;
   if (event.type === 'complete_through') {
     if (target < completed) return fail('USE_REWIND');
+    if (target > completed + 1) return fail('FUTURE_CHAPTER');
     nextCompleted = target;
     nextCurrent = target + 1 < outline.length ? outline[target + 1] : null;
   } else if (event.type === 'set_current') {

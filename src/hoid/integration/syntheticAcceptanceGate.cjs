@@ -18,7 +18,7 @@ function snapshotJson(value, state = { nodes: 0 }, depth = 0) {
   if (Array.isArray(value)) {
     if (proto !== Array.prototype) throw new TypeError("non-ordinary-array");
     const keys = Reflect.ownKeys(value);
-    if (keys.some((key) => typeof key === "symbol" || (key !== "length" && !/^(0|[1-9]\\d*)$/.test(key)))) {
+    if (keys.some((key) => typeof key === "symbol" || (key !== "length" && !(Number.isSafeInteger(Number(key)) && Number(key) >= 0 && String(Number(key)) === key)))) {
       throw new TypeError("array-extra-property");
     }
     const out = [];

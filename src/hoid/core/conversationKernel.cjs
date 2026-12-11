@@ -1,5 +1,7 @@
 'use strict';
 
+const { snapshotJson } = require('./snapshotJson.cjs');
+
 const REQUIRED = ['requestId', 'question', 'readingContext'];
 
 function assertObject(value, name) {
@@ -11,7 +13,7 @@ function assertObject(value, name) {
 function validateRequest(request) {
   assertObject(request, 'request');
   for (const key of REQUIRED) {
-    if (!(key in request)) throw new TypeError('Missing ' + key);
+    if (!Object.hasOwn(request, key)) throw new TypeError('Missing ' + key);
   }
   if (typeof request.requestId !== 'string' || !request.requestId.trim()) {
     throw new TypeError('requestId must be a non-empty string');
@@ -20,15 +22,21 @@ function validateRequest(request) {
     throw new TypeError('question must be a non-empty string');
   }
   assertObject(request.readingContext, 'readingContext');
-  if (!Array.isArray(request.readingContext.progress)) {
-    throw new TypeError('readingContext.progress must be an array');
+  if (!Array.isArray(request.readingContext.progress) ||
+      request.readingContext.progress.length === 0) {
+    throw new TypeError('readingContext.progress must be a non-empty array');
+  }
+  if (!Number.isSafeInteger(request.readingContext.revision) ||
+      request.readingContext.revision < 0) {
+    throw new TypeError('readingContext.revision must be a non-negative safe integer');
   }
   return request;
 }
 
 /**
- * Dependency-injected vertical slice. Adapters are deliberately provider-neutral.
- * publish() must perform an atomic compare-and-publish against the progress revision.
+ * Dependency-injected vertical slice. Every cross-adapter payload is a bounded,
+ * deeply frozen JSON snapshot. publish() must atomically compare the current
+ * progress revision and commit the answer in one transaction.
  */
 function createConversationKernel({ retrieve, generate, evaluate, publish }) {
   for (const [name, fn] of Object.entries({ retrieve, generate, evaluate, publish })) {
@@ -36,48 +44,52 @@ function createConversationKernel({ retrieve, generate, evaluate, publish }) {
   }
 
   return async function answer(rawRequest) {
-    let request;
     try {
-      request = validateRequest(rawRequest);
-      const retrieved = await retrieve(Object.freeze({
+      const request = validateRequest(snapshotJson(rawRequest));
+      const retrievalInput = snapshotJson({
         requestId: request.requestId,
         question: request.question,
         readingContext: request.readingContext
-      }));
+      });
+      const retrieved = snapshotJson(await retrieve(retrievalInput));
       assertObject(retrieved, 'retrieval result');
       if (!Array.isArray(retrieved.evidence) || retrieved.evidence.length === 0) {
         return { status: 'abstain', reason: 'NO_AUTHORIZED_EVIDENCE' };
       }
 
-      const draft = await generate(Object.freeze({
+      const generationInput = snapshotJson({
         requestId: request.requestId,
         question: request.question,
         evidence: retrieved.evidence
-      }));
+      });
+      const draft = snapshotJson(await generate(generationInput));
       assertObject(draft, 'model result');
       if (typeof draft.answer !== 'string' || !draft.answer.trim()) {
         return { status: 'abstain', reason: 'INVALID_MODEL_OUTPUT' };
       }
 
-      const verdict = await evaluate(Object.freeze({
+      const evaluationInput = snapshotJson({
         requestId: request.requestId,
         answer: draft.answer,
         evidence: retrieved.evidence,
         readingContext: request.readingContext
-      }));
+      });
+      const verdict = snapshotJson(await evaluate(evaluationInput));
       assertObject(verdict, 'evaluation result');
       if (verdict.approved !== true) {
         return { status: 'abstain', reason: 'SAFETY_REVIEW_REJECTED' };
       }
 
-      const result = await publish(Object.freeze({
+      const publicationInput = snapshotJson({
         requestId: request.requestId,
         answer: draft.answer,
         evidence: retrieved.evidence,
         progressRevision: request.readingContext.revision
-      }));
+      });
+      const result = snapshotJson(await publish(publicationInput));
       assertObject(result, 'publication result');
-      if (result.published !== true) {
+      if (result.published !== true ||
+          typeof result.publicationId !== 'string' || !result.publicationId.trim()) {
         return { status: 'abstain', reason: 'PUBLICATION_NOT_CONFIRMED' };
       }
       return { status: 'published', answer: draft.answer, publicationId: result.publicationId };

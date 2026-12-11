@@ -1,0 +1,21 @@
+name: Hoid evidence provenance
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/evidenceProvenanceLedger.*'
+      - 'docs/hoid/EVIDENCE_PROVENANCE_LEDGER.md'
+      - '.github/workflows/hoid-evidence-provenance.yml'
+  push:
+    branches:
+      - 'feat/hoid-evidence-provenance-ledger-run19'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/core/evidenceProvenanceLedger.test.cjs

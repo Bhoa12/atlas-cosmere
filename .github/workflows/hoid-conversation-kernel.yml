@@ -5,10 +5,12 @@ on:
     paths:
       - 'src/hoid/core/conversationKernel.cjs'
       - 'src/hoid/core/conversationKernel.test.cjs'
+      - 'src/hoid/core/snapshotJson.cjs'
       - '.github/workflows/hoid-conversation-kernel.yml'
   push:
     branches:
       - 'feat/hoid-first-vertical-slice-run24'
+      - 'fix/hoid-kernel-deep-snapshot-run25'
 
 permissions:
   contents: read

@@ -1,0 +1,20 @@
+name: Hoid narrative dependency policy
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/narrativeDependencyPolicy.cjs'
+      - 'src/hoid/core/narrativeDependencyPolicy.test.cjs'
+      - 'docs/hoid/NARRATIVE_DEPENDENCY_POLICY.md'
+      - '.github/workflows/hoid-narrative-dependency-policy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/core/narrativeDependencyPolicy.test.cjs

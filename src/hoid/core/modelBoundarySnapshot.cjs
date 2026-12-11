@@ -3,9 +3,40 @@
 const { types } = require('node:util');
 
 const DEFAULT_LIMITS = Object.freeze({ maxDepth: 12, maxNodes: 2000, maxStringLength: 20000 });
+const LIMIT_KEYS = new Set(Object.keys(DEFAULT_LIMITS));
 
 function failure(code) {
   return { ok: false, error: code };
+}
+
+function readLimits(input) {
+  if (input === undefined) return { ok: true, value: DEFAULT_LIMITS };
+  if (input === null || typeof input !== 'object' || types.isProxy(input)) {
+    return failure('snapshot:invalid_limits');
+  }
+  try {
+    const proto = Object.getPrototypeOf(input);
+    if (proto !== Object.prototype && proto !== null) return failure('snapshot:invalid_limits');
+    const keys = Reflect.ownKeys(input);
+    if (keys.some((key) => typeof key !== 'string' || !LIMIT_KEYS.has(key))) {
+      return failure('snapshot:invalid_limits');
+    }
+    const value = { ...DEFAULT_LIMITS };
+    for (const key of keys) {
+      const descriptor = Object.getOwnPropertyDescriptor(input, key);
+      if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, 'value')) {
+        return failure('snapshot:invalid_limits');
+      }
+      value[key] = descriptor.value;
+    }
+    if (![value.maxDepth, value.maxNodes, value.maxStringLength].every(Number.isSafeInteger) ||
+        value.maxDepth < 0 || value.maxNodes < 1 || value.maxStringLength < 0) {
+      return failure('snapshot:invalid_limits');
+    }
+    return { ok: true, value };
+  } catch {
+    return failure('snapshot:invalid_limits');
+  }
 }
 
 /**
@@ -13,16 +44,10 @@ function failure(code) {
  * Proxies are detected before reflection; only plain records and dense arrays
  * with enumerable data properties are accepted.
  */
-function snapshotJson(input, limits = {}) {
-  const maxDepth = limits.maxDepth ?? DEFAULT_LIMITS.maxDepth;
-  const maxNodes = limits.maxNodes ?? DEFAULT_LIMITS.maxNodes;
-  const maxStringLength = limits.maxStringLength ?? DEFAULT_LIMITS.maxStringLength;
-
-  if (![maxDepth, maxNodes, maxStringLength].every(Number.isSafeInteger) ||
-      maxDepth < 0 || maxNodes < 1 || maxStringLength < 0) {
-    return failure('snapshot:invalid_limits');
-  }
-
+function snapshotJson(input, limits) {
+  const checkedLimits = readLimits(limits);
+  if (!checkedLimits.ok) return checkedLimits;
+  const { maxDepth, maxNodes, maxStringLength } = checkedLimits.value;
   const seen = new WeakSet();
   let nodes = 0;
 
@@ -30,7 +55,6 @@ function snapshotJson(input, limits = {}) {
     if (depth > maxDepth) throw new Error('snapshot:depth_limit');
     nodes += 1;
     if (nodes > maxNodes) throw new Error('snapshot:node_limit');
-
     if (value === null || typeof value === 'boolean') return value;
     if (typeof value === 'string') {
       if (value.length > maxStringLength) throw new Error('snapshot:string_limit');
@@ -50,7 +74,6 @@ function snapshotJson(input, limits = {}) {
     if (isArray ? proto !== Array.prototype : proto !== Object.prototype && proto !== null) {
       throw new Error('snapshot:prototype_rejected');
     }
-
     const keys = Reflect.ownKeys(value);
     if (keys.some((key) => typeof key !== 'string')) throw new Error('snapshot:symbol_key');
     const output = isArray ? [] : Object.create(null);
@@ -75,7 +98,6 @@ function snapshotJson(input, limits = {}) {
         output[key] = visit(descriptor.value, depth + 1);
       }
     }
-
     seen.delete(value);
     return Object.freeze(output);
   }

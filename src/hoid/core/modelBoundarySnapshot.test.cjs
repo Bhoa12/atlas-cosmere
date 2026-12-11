@@ -58,7 +58,7 @@ test('enforces depth, node and string limits', () => {
   assert.equal(snapshotJson('long', { maxStringLength: 2 }).error, 'snapshot:string_limit');
 });
 
-test('rejects invalid limits and non-JSON values', () => {
+test('rejects hostile limit objects without invoking getters or proxy traps', () => {\n  let invoked = false;\n  const limits = {};\n  Object.defineProperty(limits, 'maxNodes', { enumerable: true, get() { invoked = true; return 10; } });\n  assert.equal(snapshotJson({}, limits).error, 'snapshot:invalid_limits');\n  assert.equal(invoked, false);\n  const hostile = new Proxy({}, { ownKeys() { invoked = true; throw new Error('trap'); } });\n  assert.equal(snapshotJson({}, hostile).error, 'snapshot:invalid_limits');\n  assert.equal(invoked, false);\n});\n\ntest('rejects invalid limits and non-JSON values', () => {
   assert.equal(snapshotJson({}, { maxNodes: 0 }).error, 'snapshot:invalid_limits');
   assert.equal(snapshotJson(Number.NaN).error, 'snapshot:non_finite_number');
   assert.equal(snapshotJson(() => {}).error, 'snapshot:non_json_value');

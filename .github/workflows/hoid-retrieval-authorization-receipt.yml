@@ -1,0 +1,21 @@
+name: Hoid retrieval authorization receipt
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/retrievalAuthorizationReceipt.cjs'
+      - 'src/hoid/core/retrievalAuthorizationReceipt.test.cjs'
+      - '.github/workflows/hoid-retrieval-authorization-receipt.yml'
+  push:
+    branches:
+      - 'feat/hoid-automation11-retrieval-receipts'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/core/retrievalAuthorizationReceipt.test.cjs

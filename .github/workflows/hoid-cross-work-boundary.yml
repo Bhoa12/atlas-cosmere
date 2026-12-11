@@ -1,0 +1,20 @@
+name: Hoid Cross-work Boundary
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/crossWorkAuthorization.cjs'
+      - 'src/hoid/core/crossWorkAuthorization.test.cjs'
+      - 'docs/hoid/CROSS_WORK_AUTHORIZATION.md'
+      - '.github/workflows/hoid-cross-work-boundary.yml'
+  push:
+    branches:
+      - 'fix/hoid-cross-work-input-boundary-run12'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/core/crossWorkAuthorization.test.cjs

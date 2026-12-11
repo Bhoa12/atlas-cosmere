@@ -1,0 +1,22 @@
+name: Hoid safety pipeline snapshot tests
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/**'
+      - '.github/workflows/hoid-safety-snapshot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hoid-safety-snapshot-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/core/snapshotJson.test.cjs src/hoid/core/answerSafetyPipeline.test.cjs

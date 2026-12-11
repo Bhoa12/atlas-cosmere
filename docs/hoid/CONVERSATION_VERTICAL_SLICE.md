@@ -5,15 +5,18 @@ spoiler detector or database publisher.
 
 ## Order of operations
 
-1. Validate the request envelope and per-work reading context.
-2. Retrieve evidence already filtered by the caller's authorization policy.
-3. Generate a draft through an injected model adapter.
-4. Evaluate the complete draft against evidence and reading context.
-5. Publish only after explicit approval.
+1. Take a bounded, deeply frozen JSON snapshot of the caller-owned request.
+2. Validate the snapshot and its per-work reading context.
+3. Retrieve evidence already filtered by the caller's authorization policy.
+4. Snapshot the retrieval result before using it.
+5. Generate a draft through an injected model adapter.
+6. Snapshot the model result and evaluate the complete draft.
+7. Publish only after explicit approval and an atomic progress-revision check.
 
-Any missing evidence, malformed result, thrown adapter error, rejected review,
-or unconfirmed publication produces an abstention. Draft text is never returned
-on an abstention.
+Every adapter receives a new bounded snapshot. The kernel rejects proxies,
+accessors, symbols, sparse arrays, custom prototypes, cycles, non-JSON values,
+and inputs exceeding configured depth, node or string limits. Adapter results
+are snapshotted before the next stage. A draft is never returned on abstention.
 
 ## Adapter contracts
 
@@ -27,15 +30,16 @@ on an abstention.
   coverage, provenance, cross-work dependencies and indirect spoilers.
 - `publish({ requestId, answer, evidence, progressRevision })` returns
   `{ published: true, publicationId }`. Production implementation must
-  atomically compare the current progress revision with
-  `progressRevision` and commit the answer in the same transaction.
+  atomically compare the current progress revision with `progressRevision`
+  and commit the answer in the same transaction.
 
 ## Explicit limitations
 
-The kernel cannot independently prove that retrieval is authorized, that the
-reviewer is semantically correct, or that publication is transactional. Those
-are adapter obligations and require integration tests against real persistence.
-The current tests use deterministic fakes and do not claim production safety.
+Snapshots protect the in-process adapter boundary; they do not authenticate
+retrieval, prove semantic entailment, detect all indirect spoilers, or make
+publication transactional. Those remain adapter obligations and require
+integration tests against real persistence. Current tests use deterministic
+fakes and do not claim production safety.
 
 No EPUB text, excerpts, credentials, or provider SDK dependencies belong in
 this module. Private EPUBs remain external; only verified metadata, reading

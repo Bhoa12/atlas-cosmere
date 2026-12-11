@@ -1,0 +1,22 @@
+name: Hoid receipt-bound claim gate
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/receiptBoundClaimGate.cjs'
+      - 'src/hoid/core/receiptBoundClaimGate.test.cjs'
+      - 'docs/hoid/RECEIPT_BOUND_CLAIM_GATE.md'
+      - '.github/workflows/hoid-receipt-bound-claims.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/core/receiptBoundClaimGate.test.cjs

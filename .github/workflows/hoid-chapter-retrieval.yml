@@ -1,0 +1,19 @@
+name: Hoid chapter-scoped retrieval
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/chapterScopedRetriever.cjs'
+      - 'src/hoid/core/chapterScopedRetriever.test.cjs'
+      - '.github/workflows/hoid-chapter-retrieval.yml'
+  push:
+    branches:
+      - 'feat/hoid-chapter-scoped-retrieval-run26'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/core/chapterScopedRetriever.test.cjs

@@ -18,13 +18,38 @@ test('snapshot rejects accessor properties without invoking them',()=>{
  let invoked=false;
  const value={safe:1};
  Object.defineProperty(value,'hostile',{enumerable:true,get(){invoked=true;throw Error('must not run');}});
- assert.throws(()=>snapshotJson(value),/snapshot_accessor_rejected/);
+ assert.throws(()=>snapshotJson(value),/snapshot_accessor_or_hidden_property/);
  assert.equal(invoked,false);
 });
 
-test('snapshot rejects proxies that throw during inspection',()=>{
- const hostile=new Proxy({}, {ownKeys(){throw Error('hostile proxy');}});
- assert.throws(()=>snapshotJson(hostile));
+test('snapshot rejects every Proxy before invoking its traps',()=>{
+ let invoked=false;
+ const hostile=new Proxy({}, {ownKeys(){invoked=true;throw Error('must not run');}});
+ assert.throws(()=>snapshotJson(hostile),/snapshot_non_json_value/);
+ assert.equal(invoked,false);
+ const revoked=Proxy.revocable({}, {});
+ revoked.revoke();
+ assert.throws(()=>snapshotJson(revoked.proxy),/snapshot_non_json_value/);
+});
+
+test('snapshot rejects hidden properties on records and arrays',()=>{
+ const record={visible:1};
+ Object.defineProperty(record,'hidden',{value:2,enumerable:false});
+ assert.throws(()=>snapshotJson(record),/snapshot_accessor_or_hidden_property/);
+ const array=['visible'];
+ Object.defineProperty(array,'hidden',{value:2,enumerable:false});
+ assert.throws(()=>snapshotJson(array),/snapshot_sparse_or_extended_array/);
+});
+
+test('snapshot rejects hostile limit objects without invoking accessors or proxy traps',()=>{
+ let invoked=false;
+ const limits={};
+ Object.defineProperty(limits,'maxDepth',{enumerable:true,get(){invoked=true;return 3;}});
+ assert.throws(()=>snapshotJson({ok:true},limits),/snapshot_invalid_limit_value/);
+ assert.equal(invoked,false);
+ const proxy=new Proxy({}, {ownKeys(){invoked=true;return [];}});
+ assert.throws(()=>snapshotJson({ok:true},proxy),/snapshot_invalid_limits/);
+ assert.equal(invoked,false);
 });
 
 test('snapshot rejects sparse arrays, symbols, cycles and non-finite numbers',()=>{

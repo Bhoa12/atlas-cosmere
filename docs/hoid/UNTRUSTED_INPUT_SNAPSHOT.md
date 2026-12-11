@@ -14,11 +14,13 @@ may not describe one stable payload.
 module reads caller data. It accepts only JSON-like primitives, arrays, and
 plain records. It rejects:
 
-- accessors and setters (without invoking them);
-- proxies that throw during structural inspection;
-- sparse arrays and arrays with extra properties;
-- symbol properties, cycles, and custom prototypes;
+- all JavaScript proxies before invoking their traps (using Node's
+  `util.types.isProxy`);
+- accessors and setters without invoking them;
+- non-enumerable own properties, symbol keys, sparse arrays, and array extras;
+- cycles, custom prototypes, and unsupported object types;
 - undefined, functions, bigint, non-finite numbers, and unsupported values;
+- invalid or accessor-backed limit configuration;
 - inputs exceeding depth, node-count, or string-length limits.
 
 The pipeline returns a typed denial for snapshot or downstream inspection
@@ -31,6 +33,9 @@ source-authentication mechanism. It does not establish that evidence is true,
 that a reviewer is independent, or that semantic spoiler assessment is correct.
 The final progress revision must still be compared atomically with publication
 by the persistence adapter.
+
+The implementation is Node-specific because it uses `node:util`; it must remain
+outside React Native bundles unless replaced by an equivalent trusted boundary.
 
 ## Validation
 

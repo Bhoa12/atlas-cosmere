@@ -21,7 +21,7 @@ function adapters(overrides = {}) {
   return {
     calls,
     retrieve: async () => { calls.push('retrieve'); return { evidence: [safeEvidence] }; },
-    generate: async input => { calls.push('generate'); assert.deepEqual(input.evidence.map(e => e.evidenceId), ['e1']); return { answer: 'Respuesta sintética.' }; },
+    generate: async input => { calls.push('generate'); assert.deepEqual(input.evidence.map(e => e.evidenceId), ['e1']); return { answer: 'Respuesta sintética.', claims: [{ claimId: 'c1', text: 'Hecho sintético respaldado.', kind: 'fact', evidenceIds: ['e1'] }] }; },
     evaluate: async () => { calls.push('evaluate'); return { approved: true }; },
     publish: async () => { calls.push('publish'); return { published: true, publicationId: 'p1' }; },
     ...overrides
@@ -94,4 +94,23 @@ test('rechaza evidencia duplicada', async () => {
   const a = adapters({ retrieve: async () => { a.calls.push('retrieve'); return { evidence: [safeEvidence, safeEvidence] }; } });
   await createConversationKernel(a)(request);
   assert.deepEqual(a.calls, ['retrieve']);
+});
+
+test('una afirmación sin referencias autorizadas no alcanza al evaluador', async () => {
+  const a = adapters({
+    generate: async () => { a.calls.push('generate'); return { answer: 'Afirmación no respaldada.', claims: [{ claimId: 'c1', text: 'Afirmación no respaldada.', kind: 'fact', evidenceIds: ['missing'] }] }; },
+    evaluate: async () => { a.calls.push('evaluate'); return { approved: true }; }
+  });
+  const result = await createConversationKernel(a)(request);
+  assert.equal(result.status, 'abstain');
+  assert.equal(a.calls.includes('evaluate'), false);
+  assert.equal(a.calls.includes('publish'), false);
+});
+
+test('la salida del modelo sin claims estructurados se rechaza', async () => {
+  const a = adapters({ generate: async () => { a.calls.push('generate'); return { answer: 'Texto sin trazabilidad.' }; } });
+  const result = await createConversationKernel(a)(request);
+  assert.equal(result.reason, 'INVALID_MODEL_OUTPUT');
+  assert.equal(a.calls.includes('evaluate'), false);
+  assert.equal(a.calls.includes('publish'), false);
 });

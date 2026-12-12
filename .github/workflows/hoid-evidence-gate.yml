@@ -1,0 +1,19 @@
+name: Hoid Evidence Gate
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/safety/**'
+      - 'docs/hoid/EVIDENCE_GATED_ANSWER_PIPELINE.md'
+      - '.github/workflows/hoid-evidence-gate.yml'
+  push:
+    branches:
+      - feat/hoid-evidence-gated-answer-pipeline-run11
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/safety/evidenceGatedAnswer.test.cjs

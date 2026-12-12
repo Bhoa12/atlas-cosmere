@@ -2,6 +2,7 @@
 
 const { snapshotJson } = require('./snapshotJson.cjs');
 const { authorizeEvidenceBatch } = require('./authorizedEvidenceBoundary.cjs');
+const { validateClaimEvidence } = require('./claimEvidenceBoundary.cjs');
 
 const REQUIRED = ['requestId', 'question', 'readingContext'];
 
@@ -73,13 +74,19 @@ function createConversationKernel({ retrieve, generate, evaluate, publish }) {
       });
       const draft = snapshotJson(await generate(generationInput));
       assertObject(draft, 'model result');
-      if (typeof draft.answer !== 'string' || !draft.answer.trim()) {
+      if (typeof draft.answer !== 'string' || !draft.answer.trim() || !Array.isArray(draft.claims)) {
         return { status: 'abstain', reason: 'INVALID_MODEL_OUTPUT' };
       }
 
+      const claimValidation = validateClaimEvidence({
+        claims: draft.claims,
+        authorizedEvidence: authorized.evidence,
+        authorizationReceipt: authorized.receipt
+      });
       const evaluationInput = snapshotJson({
         requestId: request.requestId,
         answer: draft.answer,
+        claims: claimValidation.claims,
         evidence: authorized.evidence,
         authorizationReceipt: authorized.receipt,
         readingContext: request.readingContext
@@ -91,6 +98,7 @@ function createConversationKernel({ retrieve, generate, evaluate, publish }) {
       const publicationInput = snapshotJson({
         requestId: request.requestId,
         answer: draft.answer,
+        claims: claimValidation.claims,
         evidence: authorized.evidence,
         authorizationReceipt: authorized.receipt,
         progressRevision: request.readingContext.revision,

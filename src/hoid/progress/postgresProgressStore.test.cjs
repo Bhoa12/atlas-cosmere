@@ -30,7 +30,7 @@ test('compare-and-swap uses one atomic conditional insert/update statement', asy
   assert.match(captured.sql, /INSERT INTO hoid_reader_progress/);
   assert.match(captured.sql, /WHERE \$4 = 0/);
   assert.match(captured.sql, /ON CONFLICT \(reader_id\) DO NOTHING/);
-  assert.equal((captured.sql.match(/\$4/g) || []).length, 2);
+  assert.equal((captured.sql.match(/\$4/g) || []).length, 3);
   assert.deepEqual(captured.params, ['reader-1', 1, JSON.stringify(envelope), 0]);
 });
 

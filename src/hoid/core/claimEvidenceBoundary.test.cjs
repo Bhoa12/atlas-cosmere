@@ -1,0 +1,16 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { validateClaimEvidence } = require('./claimEvidenceBoundary.cjs');
+const evidence = [{ evidenceId: 'e1', content: 'synthetic evidence one' }, { evidenceId: 'e2', content: 'synthetic evidence two' }];
+const receipt = { progressRevision: 9, evidenceIds: ['e1', 'e2'] };
+const claim = (overrides = {}) => ({ claimId: 'c1', text: 'A synthetic supported statement.', kind: 'fact', evidenceIds: ['e1'], ...overrides });
+const input = (claims, extra = {}) => ({ claims, authorizedEvidence: evidence, authorizationReceipt: receipt, ...extra });
+test('accepts a fact linked to authorized evidence', () => { const result = validateClaimEvidence(input([claim()])); assert.equal(result.progressRevision, 9); assert.deepEqual(result.claims[0].evidenceIds, ['e1']); });
+test('requires multiple evidence records for an inference', () => assert.throws(() => validateClaimEvidence(input([claim({ kind: 'inference' })])), { code: 'INFERENCE_REQUIRES_MULTIPLE_EVIDENCE' }));
+test('accepts an inference with multiple authorized evidence records', () => assert.equal(validateClaimEvidence(input([claim({ kind: 'inference', evidenceIds: ['e1', 'e2'] })])).claims.length, 1));
+test('rejects references outside the authorization receipt', () => assert.throws(() => validateClaimEvidence(input([claim({ evidenceIds: ['future-evidence'] })])), { code: 'CLAIM_REFERENCES_UNAUTHORIZED_EVIDENCE' }));
+test('rejects a receipt that does not match the evidence batch', () => assert.throws(() => validateClaimEvidence(input([claim()], { authorizationReceipt: { progressRevision: 9, evidenceIds: ['e1'] } })), { code: 'AUTHORIZATION_RECEIPT_MISMATCH' }));
+test('rejects duplicate claim identifiers', () => assert.throws(() => validateClaimEvidence(input([claim(), claim()])), { code: 'INVALID_CLAIM' }));
+test('rejects unclassified or empty claims', () => assert.throws(() => validateClaimEvidence(input([claim({ kind: 'guess' })])), { code: 'INVALID_CLAIM' }));
+test('returns immutable claim and evidence-reference snapshots', () => { const result = validateClaimEvidence(input([claim()])); assert.ok(Object.isFrozen(result)); assert.ok(Object.isFrozen(result.claims)); assert.ok(Object.isFrozen(result.claims[0].evidenceIds)); });

@@ -15,7 +15,7 @@ test('uses parameterized SQL for reads and returns null for missing readers', as
   assert.deepEqual(calls[0][1], ['reader-1']);
 });
 
-test('compare-and-swap uses one atomic conditional upsert', async () => {
+test('compare-and-swap uses one atomic conditional insert/update statement', async () => {
   let captured;
   const store = createPostgresProgressStore({ query: async (sql, params) => {
     captured = { sql, params };
@@ -23,8 +23,14 @@ test('compare-and-swap uses one atomic conditional upsert', async () => {
   }});
   const envelope = { payload: { revision: 1 }, signature: 'opaque' };
   assert.equal(await store.compareAndSwap('reader-1', 0, envelope), true);
-  assert.match(captured.sql, /ON CONFLICT/);
-  assert.match(captured.sql, /WHERE hoid_reader_progress\.revision = \$4/);
+  assert.match(captured.sql, /WITH updated AS/);
+  assert.match(captured.sql, /UPDATE hoid_reader_progress/);
+  assert.match(captured.sql, /AND revision = \$4/);
+  assert.match(captured.sql, /AND \$4 > 0/);
+  assert.match(captured.sql, /INSERT INTO hoid_reader_progress/);
+  assert.match(captured.sql, /WHERE \$4 = 0/);
+  assert.match(captured.sql, /ON CONFLICT \(reader_id\) DO NOTHING/);
+  assert.equal((captured.sql.match(/\$4/g) || []).length, 3);
   assert.deepEqual(captured.params, ['reader-1', 1, JSON.stringify(envelope), 0]);
 });
 

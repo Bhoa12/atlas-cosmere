@@ -1,0 +1,25 @@
+name: Hoid Progress Repository
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/progress/**'
+      - 'docs/hoid/PROGRESS_REPOSITORY_PORT.md'
+      - '.github/workflows/hoid-progress-repository.yml'
+  push:
+    branches:
+      - 'feat/hoid-progress-repository-port-run11'
+    paths:
+      - 'src/hoid/progress/**'
+      - 'docs/hoid/PROGRESS_REPOSITORY_PORT.md'
+      - '.github/workflows/hoid-progress-repository.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/progress/progressRepository.test.cjs

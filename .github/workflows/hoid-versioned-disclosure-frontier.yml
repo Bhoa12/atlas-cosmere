@@ -1,0 +1,19 @@
+name: Hoid Versioned Disclosure Frontier
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/versionedDisclosureFrontier.cjs'
+      - 'src/hoid/core/versionedDisclosureFrontier.test.cjs'
+      - 'docs/hoid/VERSIONED_DISCLOSURE_FRONTIER.md'
+      - '.github/workflows/hoid-versioned-disclosure-frontier.yml'
+
+jobs:
+  frontier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/core/versionedDisclosureFrontier.test.cjs

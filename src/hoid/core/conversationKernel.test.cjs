@@ -38,7 +38,7 @@ test('publica tras autorizar evidencias antes de generar', async () => {
 
 test('evidencia de capítulo futuro nunca llega al proveedor', async () => {
   const a = adapters({
-    retrieve: async () => ({ evidence: [{ ...safeEvidence, chapter: 3 }] }),
+    retrieve: async () => { a.calls.push('retrieve'); return { evidence: [{ ...safeEvidence, chapter: 3 }] }; },
     generate: async () => { a.calls.push('generate'); throw new Error('must not run'); }
   });
   const result = await createConversationKernel(a)(request);
@@ -48,7 +48,7 @@ test('evidencia de capítulo futuro nunca llega al proveedor', async () => {
 
 test('un lote mixto se rechaza completo antes de generar', async () => {
   const a = adapters({
-    retrieve: async () => ({ evidence: [safeEvidence, { ...safeEvidence, evidenceId: 'e2', chapter: 6 }] }),
+    retrieve: async () => { a.calls.push('retrieve'); return { evidence: [safeEvidence, { ...safeEvidence, evidenceId: 'e2', chapter: 6 }] }; },
     generate: async () => { a.calls.push('generate'); throw new Error('must not run'); }
   });
   await createConversationKernel(a)(request);
@@ -56,13 +56,13 @@ test('un lote mixto se rechaza completo antes de generar', async () => {
 });
 
 test('la evidencia debe coincidir con edición y manifiesto', async () => {
-  const a = adapters({ retrieve: async () => ({ evidence: [{ ...safeEvidence, editionId: 'wrong-edition' }] }) });
+  const a = adapters({ retrieve: async () => { a.calls.push('retrieve'); return { evidence: [{ ...safeEvidence, editionId: 'wrong-edition' }] }; } });
   await createConversationKernel(a)(request);
   assert.deepEqual(a.calls, ['retrieve']);
 });
 
 test('no genera cuando no hay evidencia', async () => {
-  const a = adapters({ retrieve: async () => ({ evidence: [] }) });
+  const a = adapters({ retrieve: async () => { a.calls.push('retrieve'); return { evidence: [] }; } });
   const result = await createConversationKernel(a)(request);
   assert.equal(result.reason, 'NO_EVIDENCE');
   assert.deepEqual(a.calls, ['retrieve']);
@@ -78,20 +78,20 @@ test('rechaza progreso sin identidad de edición/manifiesto antes de recuperar',
 });
 
 test('no publica si el evaluador rechaza', async () => {
-  const a = adapters({ evaluate: async () => ({ approved: false }) });
+  const a = adapters({ evaluate: async () => { a.calls.push('evaluate'); return { approved: false }; } });
   const result = await createConversationKernel(a)(request);
   assert.equal(result.reason, 'SAFETY_REVIEW_REJECTED');
   assert.equal(a.calls.includes('publish'), false);
 });
 
 test('no publica sin confirmación de publicación', async () => {
-  const a = adapters({ publish: async () => ({ published: false }) });
+  const a = adapters({ publish: async () => { a.calls.push('publish'); return { published: false }; } });
   const result = await createConversationKernel(a)(request);
   assert.equal(result.reason, 'PUBLICATION_NOT_CONFIRMED');
 });
 
 test('rechaza evidencia duplicada', async () => {
-  const a = adapters({ retrieve: async () => ({ evidence: [safeEvidence, safeEvidence] }) });
+  const a = adapters({ retrieve: async () => { a.calls.push('retrieve'); return { evidence: [safeEvidence, safeEvidence] }; } });
   await createConversationKernel(a)(request);
   assert.deepEqual(a.calls, ['retrieve']);
 });

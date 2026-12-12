@@ -19,7 +19,7 @@ function adapters(overrides = {}) {
 const request = {
   requestId: 'r1',
   question: 'Pregunta sintética',
-  readingContext: { revision: 7, progress: [{ workId: 'work-a', chapter: 2 }] }
+  readingContext: { revision: 7, progress: [{ workId: 'work-a', editionId: 'edition-a', manifestRevision: 'manifest-a-v1', chapter: 2 }] }
 };
 
 test('publica solo tras completar las cuatro etapas', async () => {

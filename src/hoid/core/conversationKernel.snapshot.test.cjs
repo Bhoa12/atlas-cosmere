@@ -7,7 +7,7 @@ const { createConversationKernel, validateRequest } = require('./conversationKer
 const makeRequest = () => ({
   requestId: 'snapshot-test',
   question: 'Pregunta sintética',
-  readingContext: { revision: 3, progress: [{ workId: 'synthetic-work', chapter: 4 }] }
+  readingContext: { revision: 3, progress: [{ workId: 'synthetic-work', editionId: 'synthetic-edition', manifestRevision: 'synthetic-manifest-v1', chapter: 4 }] }
 });
 
 function adapters(overrides = {}) {

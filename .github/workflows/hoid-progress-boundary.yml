@@ -1,0 +1,23 @@
+name: Hoid Progress Boundary
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/progress/**'
+      - 'docs/hoid/PROGRESS_AUTHORIZATION_BOUNDARY.md'
+      - '.github/workflows/hoid-progress-boundary.yml'
+  push:
+    branches:
+      - 'feat/hoid-progress-boundary-run12'
+    paths:
+      - 'src/hoid/progress/**'
+      - 'docs/hoid/PROGRESS_AUTHORIZATION_BOUNDARY.md'
+      - '.github/workflows/hoid-progress-boundary.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/progress/progressBoundary.test.cjs

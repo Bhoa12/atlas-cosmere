@@ -4,13 +4,16 @@ on:
   pull_request:
     paths:
       - 'src/hoid/progress/postgresProgressStore*'
+      - 'src/hoid/progress/schema.postgres.*'
       - '.github/workflows/hoid-postgres-progress-store.yml'
       - 'docs/hoid/POSTGRES_PROGRESS_STORE.md'
   push:
     branches:
       - 'feat/hoid-postgres-progress-store-run12'
+      - 'fix/hoid-postgres-envelope-constraints-run13'
     paths:
       - 'src/hoid/progress/postgresProgressStore*'
+      - 'src/hoid/progress/schema.postgres.*'
       - '.github/workflows/hoid-postgres-progress-store.yml'
       - 'docs/hoid/POSTGRES_PROGRESS_STORE.md'
 
@@ -22,4 +25,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test src/hoid/progress/postgresProgressStore.test.cjs
+      - run: node --test src/hoid/progress/postgresProgressStore.test.cjs src/hoid/progress/schema.postgres.test.cjs

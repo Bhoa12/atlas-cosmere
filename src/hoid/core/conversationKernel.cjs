@@ -1,6 +1,7 @@
 'use strict';
 
 const { snapshotJson } = require('./snapshotJson.cjs');
+const { validateReadingContext } = require('./readingContextPolicy.cjs');
 
 const REQUIRED = ['requestId', 'question', 'readingContext'];
 
@@ -23,12 +24,7 @@ function validateRequest(rawRequest) {
     throw new TypeError('question must be a non-empty string');
   }
   assertObject(request.readingContext, 'readingContext');
-  if (!Array.isArray(request.readingContext.progress) || request.readingContext.progress.length === 0) {
-    throw new TypeError('readingContext.progress must be a non-empty array');
-  }
-  if (!Number.isSafeInteger(request.readingContext.revision) || request.readingContext.revision < 0) {
-    throw new TypeError('readingContext.revision must be a non-negative safe integer');
-  }
+  validateReadingContext(request.readingContext);
   return request;
 }
 

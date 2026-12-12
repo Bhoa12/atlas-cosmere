@@ -7,7 +7,25 @@ const { createConversationKernel, validateRequest } = require('./conversationKer
 const makeRequest = () => ({
   requestId: 'snapshot-test',
   question: 'Pregunta sintética',
-  readingContext: { revision: 3, progress: [{ workId: 'synthetic-work', chapter: 4 }] }
+  readingContext: {
+    revision: 3,
+    progress: [{
+      workId: 'synthetic-work',
+      editionId: 'synthetic-edition',
+      manifestRevision: 'synthetic-manifest-v1',
+      chapter: 4
+    }]
+  }
+});
+
+const evidence = () => ({
+  evidenceId: 'e1',
+  workId: 'synthetic-work',
+  editionId: 'synthetic-edition',
+  manifestRevision: 'synthetic-manifest-v1',
+  chapter: 4,
+  sourceRef: 'synthetic-source-chapter-4',
+  content: 'Contenido sintético autorizado.'
 });
 
 function adapters(overrides = {}) {
@@ -18,16 +36,18 @@ function adapters(overrides = {}) {
       calls.push('retrieve');
       assert.ok(Object.isFrozen(input));
       assert.ok(Object.isFrozen(input.readingContext.progress[0]));
-      return { evidence: [{ id: 'e1', chapter: 4 }] };
+      return { evidence: [evidence()] };
     },
     generate: async input => {
       calls.push('generate');
       assert.ok(Object.isFrozen(input.evidence[0]));
+      assert.deepEqual(input.evidence.map(item => item.evidenceId), ['e1']);
       return { answer: 'Respuesta sintética.' };
     },
     evaluate: async input => {
       calls.push('evaluate');
       assert.ok(Object.isFrozen(input.readingContext));
+      assert.ok(Object.isFrozen(input.authorizationReceipt));
       return { approved: true };
     },
     publish: async input => {
@@ -70,28 +90,31 @@ test('snapshots caller input before the first asynchronous adapter', async () =>
   const gate = new Promise(resolve => { release = resolve; });
   const a = adapters({
     retrieve: async input => {
+      calls.push('retrieve');
       await gate;
       assert.equal(input.question, 'Pregunta sintética');
       assert.equal(input.readingContext.progress[0].chapter, 4);
-      return { evidence: [{ id: 'e1' }] };
+      return { evidence: [evidence()] };
     }
   });
+  const calls = a.calls;
   const pending = createConversationKernel(a)(request);
   request.question = 'mutated';
   request.readingContext.progress[0].chapter = 999;
   release();
   const result = await pending;
   assert.equal(result.status, 'published');
+  assert.deepEqual(calls, ['retrieve', 'generate', 'evaluate', 'publish']);
 });
 
-test('detaches and freezes each adapter result before the next stage', async () => {
+test('detaches and freezes each authorized adapter result before the next stage', async () => {
+  const raw = evidence();
+  raw.metadata = { unexpected: true };
   const a = adapters({
-    retrieve: async () => {
-      const evidence = { id: 'e1', nested: { chapter: 4 } };
-      return { evidence: [evidence] };
-    },
+    retrieve: async () => ({ evidence: [evidence()] }),
     generate: async input => {
-      assert.ok(Object.isFrozen(input.evidence[0].nested));
+      assert.ok(Object.isFrozen(input.evidence[0]));
+      assert.ok(Object.isFrozen(input.authorizationReceipt.evidenceIds));
       return { answer: 'Respuesta sintética.' };
     }
   });
@@ -105,9 +128,27 @@ test('rejects an invalid or unconfirmed publication receipt', async () => {
   assert.equal(result.reason, 'PUBLICATION_NOT_CONFIRMED');
 });
 
-test('keeps the normal four-stage path provider-neutral', async () => {
+test('keeps the normal provider-neutral path and passes only authorized evidence', async () => {
   const a = adapters();
   const result = await createConversationKernel(a)(makeRequest());
   assert.equal(result.status, 'published');
   assert.deepEqual(a.calls, ['retrieve', 'generate', 'evaluate', 'publish']);
+});
+
+test('never invokes generation when retrieval returns a future chapter', async () => {
+  const a = adapters({
+    retrieve: async () => ({ evidence: [{ ...evidence(), chapter: 5 }] })
+  });
+  const result = await createConversationKernel(a)(makeRequest());
+  assert.equal(result.status, 'abstain');
+  assert.deepEqual(a.calls, ['retrieve']);
+});
+
+test('never invokes generation for a mixed authorized and unauthorized batch', async () => {
+  const a = adapters({
+    retrieve: async () => ({ evidence: [evidence(), { ...evidence(), evidenceId: 'e2', chapter: 5 }] })
+  });
+  const result = await createConversationKernel(a)(makeRequest());
+  assert.equal(result.status, 'abstain');
+  assert.deepEqual(a.calls, ['retrieve']);
 });

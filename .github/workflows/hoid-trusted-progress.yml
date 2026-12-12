@@ -1,0 +1,20 @@
+name: Hoid Trusted Progress Contract
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/contracts/trustedProgress.cjs'
+      - 'src/hoid/contracts/trustedProgress.test.cjs'
+      - 'docs/hoid/TRUSTED_PROGRESS_BOUNDARY.md'
+      - '.github/workflows/hoid-trusted-progress.yml'
+  push:
+    branches:
+      - 'feat/hoid-progress-trust-boundary-run11'
+jobs:
+  trusted-progress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/contracts/trustedProgress.test.cjs

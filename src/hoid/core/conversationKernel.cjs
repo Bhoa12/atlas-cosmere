@@ -23,8 +23,19 @@ function validateRequest(rawRequest) {
   if (!Array.isArray(request.readingContext.progress) || request.readingContext.progress.length === 0) {
     throw new TypeError('readingContext.progress must be non-empty');
   }
-  if (!Number.isSafeInteger(request.readingContext.revision) || request.readingContext.revision < 0) {
-    throw new TypeError('Invalid readingContext revision');
+  if (!Number.isSafeInteger(request.readingContext.revision) || request.readingContext.revision < 0 ||
+      request.readingContext.progress.length > 32) throw new TypeError('Invalid readingContext revision');
+  const seenWorks = new Set();
+  for (const entry of request.readingContext.progress) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
+        Object.keys(entry).sort().join(',') !== 'chapter,editionId,manifestRevision,workId' ||
+        typeof entry.workId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(entry.workId) ||
+        typeof entry.editionId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(entry.editionId) ||
+        typeof entry.manifestRevision !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(entry.manifestRevision) ||
+        !Number.isSafeInteger(entry.chapter) || entry.chapter < 0 || seenWorks.has(entry.workId)) {
+      throw new TypeError('Invalid readingContext progress entry');
+    }
+    seenWorks.add(entry.workId);
   }
   return request;
 }

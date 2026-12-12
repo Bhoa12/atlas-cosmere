@@ -1,0 +1,22 @@
+name: Hoid claim provenance kernel integration
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/conversationKernel.cjs'
+      - 'src/hoid/core/conversationKernel.test.cjs'
+      - 'src/hoid/core/claimEvidenceBoundary.cjs'
+      - 'src/hoid/core/claimEvidenceBoundary.test.cjs'
+      - 'docs/hoid/CLAIM_PROVENANCE_KERNEL_INTEGRATION.md'
+      - '.github/workflows/hoid-claim-provenance-kernel.yml'
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/core/claimEvidenceBoundary.test.cjs src/hoid/core/conversationKernel.test.cjs

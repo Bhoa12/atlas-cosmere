@@ -1,0 +1,24 @@
+name: Hoid conversation vertical slice
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/conversationKernel.cjs'
+      - 'src/hoid/core/conversationKernel.test.cjs'
+      - '.github/workflows/hoid-conversation-kernel.yml'
+  push:
+    branches:
+      - 'feat/hoid-first-vertical-slice-run24'
+
+permissions:
+  contents: read
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/core/conversationKernel.test.cjs

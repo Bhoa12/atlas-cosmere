@@ -1,0 +1,22 @@
+name: Hoid Spoiler Gate
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/spoilerGate.cjs'
+      - 'src/hoid/core/spoilerGate.test.cjs'
+      - 'docs/hoid/SPOILER_GATE.md'
+      - '.github/workflows/hoid-spoiler-gate.yml'
+  push:
+    branches:
+      - 'feat/hoid-spoiler-authorization-core-run11'
+
+jobs:
+  spoiler-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/core/spoilerGate.test.cjs

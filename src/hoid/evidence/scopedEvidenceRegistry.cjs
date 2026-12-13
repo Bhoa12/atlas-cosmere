@@ -2,8 +2,29 @@
 
 const REQUIRED_RECEIPT = ['readerId','workId','editionId','manifestRevision','revision','completedThroughChapter','issuedAt','signature'];
 const REQUIRED_RECORD = ['id','workId','editionId','manifestRevision','chapterStart','chapterEnd','sourceId','sourceRevision','checksum','status'];
+const QUERY_FIELDS = ['workId','editionId','manifestRevision'];
 
 function invalid(code) { return Object.freeze({ allowed: false, code, records: Object.freeze([]) }); }
+
+function snapshotPlainObject(value, fields) {
+  try {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return null;
+    const keys = Reflect.ownKeys(value);
+    if (keys.some(key => typeof key !== 'string' || !fields.includes(key))) return null;
+    const descriptors = Object.getOwnPropertyDescriptors(value);
+    const copy = {};
+    for (const field of fields) {
+      const descriptor = descriptors[field];
+      if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) return null;
+      copy[field] = descriptor.value;
+    }
+    return Object.freeze(copy);
+  } catch {
+    return null;
+  }
+}
 
 function validateReceipt(receipt, query, authenticatedReaderId) {
   if (typeof authenticatedReaderId !== 'string' || !authenticatedReaderId.trim()) return 'MISSING_AUTHENTICATED_READER';
@@ -34,43 +55,45 @@ function validateRecord(record) {
 }
 
 /**
- * Requires an authenticated principal and a cryptographically verified,
- * per-work progress receipt. The principal ID is supplied by the server's
- * authentication middleware, never copied from the client request.
+ * Requires a server-authenticated principal and a cryptographically verified
+ * per-work receipt. Query and receipt are snapshotted as plain data before
+ * the first await to prevent caller mutation from widening authorization.
  */
 function createScopedEvidenceRegistry({ listRecords, verifyProgressReceipt, verifyProvenance }) {
   if (typeof listRecords !== 'function' || typeof verifyProgressReceipt !== 'function' ||
       typeof verifyProvenance !== 'function') throw new TypeError('All trust and storage ports are required');
 
   return Object.freeze({
-    async findAuthorized(query, receipt, authenticatedReaderId) {
-      if (!query || typeof query.workId !== 'string' || !query.workId.trim() ||
-          typeof query.editionId !== 'string' || !query.editionId.trim() ||
-          typeof query.manifestRevision !== 'string' || !query.manifestRevision.trim()) return invalid('INVALID_QUERY');
+    async findAuthorized(queryInput, receiptInput, authenticatedReaderId) {
+      const query = snapshotPlainObject(queryInput, QUERY_FIELDS);
+      const receipt = snapshotPlainObject(receiptInput, REQUIRED_RECEIPT);
+      if (!query || QUERY_FIELDS.some(k => typeof query[k] !== 'string' || !query[k].trim())) return invalid('INVALID_QUERY');
+      if (!receipt) return invalid('INVALID_PROGRESS_RECEIPT');
 
       const receiptError = validateReceipt(receipt, query, authenticatedReaderId);
       if (receiptError) return invalid(receiptError);
 
       let progressTrusted = false;
-      try { progressTrusted = await verifyProgressReceipt(Object.freeze({ ...receipt })); }
+      try { progressTrusted = await verifyProgressReceipt(receipt); }
       catch { return invalid('PROGRESS_VERIFICATION_FAILED'); }
       if (progressTrusted !== true) return invalid('UNTRUSTED_PROGRESS');
 
       let records;
-      try { records = await listRecords(Object.freeze({ ...query })); }
+      try { records = await listRecords(query); }
       catch { return invalid('REGISTRY_UNAVAILABLE'); }
       if (!Array.isArray(records)) return invalid('INVALID_REGISTRY_RESPONSE');
 
       const authorized = [], seen = new Set();
-      for (const record of records) {
-        if (!validateRecord(record) || seen.has(record.id)) continue;
+      for (const recordInput of records) {
+        const record = snapshotPlainObject(recordInput, [...REQUIRED_RECORD, 'locator']);
+        if (!record || !validateRecord(record) || seen.has(record.id)) continue;
         seen.add(record.id);
         if (record.workId !== query.workId || record.editionId !== query.editionId ||
             record.manifestRevision !== query.manifestRevision ||
             record.chapterEnd > receipt.completedThroughChapter) continue;
         let trusted = false;
-        try { trusted = await verifyProvenance(Object.freeze({ ...record })); } catch { trusted = false; }
-        if (trusted === true) authorized.push(Object.freeze({ ...record }));
+        try { trusted = await verifyProvenance(record); } catch { trusted = false; }
+        if (trusted === true) authorized.push(record);
       }
       return Object.freeze({
         allowed: true,
@@ -83,4 +106,4 @@ function createScopedEvidenceRegistry({ listRecords, verifyProgressReceipt, veri
   });
 }
 
-module.exports = { validateReceipt, validateRecord, createScopedEvidenceRegistry };
+module.exports = { snapshotPlainObject, validateReceipt, validateRecord, createScopedEvidenceRegistry };

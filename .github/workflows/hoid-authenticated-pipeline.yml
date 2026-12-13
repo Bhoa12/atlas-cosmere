@@ -1,0 +1,19 @@
+name: Hoid authenticated answer pipeline
+on:
+  pull_request:
+    paths:
+      - "src/hoid/pipeline/**"
+      - "docs/hoid/AUTHENTICATED_ATOMIC_ANSWER_PIPELINE.md"
+      - ".github/workflows/hoid-authenticated-pipeline.yml"
+  push:
+    branches:
+      - "fix/hoid-pipeline-bind-authenticated-reader-run18"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/pipeline/runHoidAnswerPipeline.test.mjs

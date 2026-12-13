@@ -82,3 +82,22 @@ test('rejects malformed queries before calling adapters', async () => {
   assert.equal((await registry.findAuthorized({},receipt(),principal)).code,'INVALID_QUERY');
   assert.equal(calls.list,0);
 });
+test('snapshots query and receipt before awaiting trust adapters', async () => {
+  let release;
+  const wait = new Promise(resolve => { release = resolve; });
+  let verifiedReceipt;
+  const {registry} = make({
+    verifyProgressReceipt: async value => { verifiedReceipt=value; await wait; return true; },
+    listRecords: async scope => [record({workId:scope.workId, editionId:scope.editionId, manifestRevision:scope.manifestRevision})]
+  });
+  const mutableQuery = {...query};
+  const mutableReceipt = receipt();
+  const pending = registry.findAuthorized(mutableQuery, mutableReceipt, principal);
+  mutableQuery.workId = 'work-b';
+  mutableReceipt.completedThroughChapter = 0;
+  release();
+  const result = await pending;
+  assert.equal(verifiedReceipt.workId, 'work-a');
+  assert.equal(result.records.length, 1);
+  assert.equal(result.records[0].workId, 'work-a');
+});

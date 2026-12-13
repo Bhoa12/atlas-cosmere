@@ -15,7 +15,7 @@ function snapshot(value) {
     if (depth > 8) throw new TypeError('Input too deep');
     if (node === null || typeof node === 'string' || typeof node === 'boolean') return node;
     if (typeof node === 'number') {
-      if (!Number.isSafeInteger(node) && !Number.isFinite(node)) throw new TypeError('Invalid number');
+      if (!Number.isFinite(node)) throw new TypeError('Invalid number');
       return node;
     }
     if (typeof node !== 'object' || seen.has(node)) throw new TypeError('Invalid or cyclic input');
@@ -56,7 +56,8 @@ function createReadingRecommendationService({ verifyCatalog, readReaderState }) 
       const state = snapshot(rawState);
       if (state.readerId !== authenticatedReaderId || !Array.isArray(state.completedWorkIds) ||
           state.completedWorkIds.length > MAX_WORKS ||
-          !Array.isArray(state.inProgressWorkIds) || state.inProgressWorkIds.length > MAX_WORKS) {
+          !Array.isArray(state.inProgressWorkIds) || state.inProgressWorkIds.length > MAX_WORKS ||
+          [...state.completedWorkIds, ...state.inProgressWorkIds].some(id => typeof id !== 'string' || !id)) {
         return { status: 'abstain', reason: 'INVALID_READER_STATE' };
       }
 
@@ -99,7 +100,7 @@ function createReadingRecommendationService({ verifyCatalog, readReaderState }) 
         prerequisites.set(edge.workId, list);
       }
 
-      // Reject cycles: a recommendation graph must be a reviewed DAG.
+      // Reject cycles: the reviewed prerequisite graph must be a DAG.
       const visiting = new Set(), visited = new Set();
       function visit(id) {
         if (visiting.has(id)) return false;

@@ -1,0 +1,20 @@
+name: Hoid Semantic Spoiler Gate
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/safety/semanticSpoilerGate.cjs'
+      - 'src/hoid/safety/semanticSpoilerGate.test.cjs'
+      - 'docs/hoid/SEMANTIC_SPOILER_GATE.md'
+      - '.github/workflows/hoid-semantic-spoiler-gate.yml'
+  push:
+    branches:
+      - 'feat/hoid-semantic-spoiler-gate-run16'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test src/hoid/safety/semanticSpoilerGate.test.cjs

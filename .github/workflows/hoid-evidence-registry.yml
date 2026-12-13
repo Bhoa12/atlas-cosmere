@@ -1,0 +1,19 @@
+name: Hoid Evidence Registry
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/evidence/**'
+      - 'docs/hoid/EVIDENCE_REGISTRY.md'
+      - '.github/workflows/hoid-evidence-registry.yml'
+  push:
+    branches:
+      - feat/hoid-evidence-registry-run11
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/evidence/evidenceRegistry.test.cjs

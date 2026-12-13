@@ -2,19 +2,19 @@ const SQL = Object.freeze({
   lock: "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
   select: `SELECT reader_id AS "readerId", work_id AS "workId", edition_id AS "editionId",
     manifest_revision AS "manifestRevision", completed_through_chapter AS "completedThroughChapter",
-    revision, updated_at::text AS "updatedAt" FROM hoid_reader_progress
+    revision::int AS revision, updated_at::text AS "updatedAt" FROM hoid_reader_progress
     WHERE reader_id = $1 AND work_id = $2 AND edition_id = $3 AND manifest_revision = $4 FOR UPDATE`,
   insert: `INSERT INTO hoid_reader_progress
     (reader_id, work_id, edition_id, manifest_revision, completed_through_chapter, revision, updated_at)
     VALUES ($1, $2, $3, $4, $5, $6, $7)
     RETURNING reader_id AS "readerId", work_id AS "workId", edition_id AS "editionId",
       manifest_revision AS "manifestRevision", completed_through_chapter AS "completedThroughChapter",
-      revision, updated_at::text AS "updatedAt"`,
+      revision::int AS revision, updated_at::text AS "updatedAt"`,
   update: `UPDATE hoid_reader_progress SET completed_through_chapter = $5, revision = $6, updated_at = $7
     WHERE reader_id = $1 AND work_id = $2 AND edition_id = $3 AND manifest_revision = $4 AND revision = $8
     RETURNING reader_id AS "readerId", work_id AS "workId", edition_id AS "editionId",
       manifest_revision AS "manifestRevision", completed_through_chapter AS "completedThroughChapter",
-      revision, updated_at::text AS "updatedAt"`
+      revision::int AS revision, updated_at::text AS "updatedAt"`
 });
 const parts = key => [key.readerId, key.workId, key.editionId, key.manifestRevision];
 

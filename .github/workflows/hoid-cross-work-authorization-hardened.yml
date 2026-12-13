@@ -1,0 +1,19 @@
+name: Hoid Cross-Work Authorization (hardened)
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/evidence/crossWorkAuthorization.*'
+      - 'docs/hoid/CROSS_WORK_AUTHORIZATION_HARDENED.md'
+      - '.github/workflows/hoid-cross-work-authorization-hardened.yml'
+  push:
+    branches:
+      - fix/hoid-cross-work-receipt-schema-run13
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/evidence/crossWorkAuthorization.test.cjs

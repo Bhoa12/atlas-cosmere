@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hoid.local/schemas/authorized-answer-envelope.schema.json",
+  "title": "Hoid Authorized Answer Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "requestId",
+    "reader",
+    "progressSnapshots",
+    "claims",
+    "publication"
+  ],
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "reader": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "readerId",
+        "authenticationRef"
+      ],
+      "properties": {
+        "readerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authenticationRef": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "progressSnapshots": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workId",
+          "editionId",
+          "manifestVersion",
+          "revision",
+          "chapterFrontier"
+        ],
+        "properties": {
+          "workId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "editionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "manifestVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "chapterFrontier": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "claimId",
+          "text",
+          "evidenceIds",
+          "workRanges"
+        ],
+        "properties": {
+          "claimId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidenceIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "workRanges": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "workId",
+                "chapterStart",
+                "chapterEnd"
+              ],
+              "properties": {
+                "workId": {
+                  "type": "string"
+                },
+                "chapterStart": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "chapterEnd": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idempotencyKey",
+        "expectedProgressRevisions"
+      ],
+      "properties": {
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expectedProgressRevisions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

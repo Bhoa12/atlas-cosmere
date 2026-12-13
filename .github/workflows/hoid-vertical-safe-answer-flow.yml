@@ -1,0 +1,19 @@
+name: Hoid vertical safe answer flow
+on:
+  pull_request:
+    paths:
+      - "src/hoid/integration/**"
+      - "docs/hoid/VERTICAL_SAFE_ANSWER_FLOW.md"
+      - ".github/workflows/hoid-vertical-safe-answer-flow.yml"
+  push:
+    branches:
+      - "feat/hoid-vertical-safe-answer-contract-run19"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/integration/safeAnswerFlow.test.cjs

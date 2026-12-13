@@ -1,0 +1,19 @@
+name: Hoid Scoped Evidence Authorization
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/evidence/scopedEvidenceRegistry.*'
+      - 'docs/hoid/SCOPED_EVIDENCE_AUTHORIZATION.md'
+      - '.github/workflows/hoid-scoped-evidence-authorization.yml'
+  push:
+    branches:
+      - fix/hoid-scoped-evidence-authorization-run11
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/evidence/scopedEvidenceRegistry.test.cjs

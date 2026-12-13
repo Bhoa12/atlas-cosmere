@@ -9,8 +9,8 @@ const abstain = reason => Object.freeze({ status: 'abstain', reason });
 const record = value => value !== null && typeof value === 'object' &&
   (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
 
-async function safely(fn, args, reason) {
-  try { return await fn(args); } catch { return { status: 'error', reason }; }
+async function safely(fn, args) {
+  try { return await fn(args); } catch { return null; }
 }
 
 function createSafeAnswerFlow(adapters) {
@@ -25,20 +25,23 @@ function createSafeAnswerFlow(adapters) {
       if (!record(request) || typeof request.question !== 'string' ||
           !request.question.trim() || !Array.isArray(request.workIds) ||
           request.workIds.length < 1 || request.workIds.length > 12 ||
+          new Set(request.workIds).size !== request.workIds.length ||
+          request.workIds.some(id => typeof id !== 'string' || !id.trim()) ||
+          typeof request.idempotencyKey !== 'string' || !request.idempotencyKey.trim() ||
           typeof provider?.generate !== 'function') return abstain('invalid_request');
 
-      const identity = await safely(adapters.authenticate, { request }, 'authentication_failed');
+      const identity = await safely(adapters.authenticate, { request });
       if (identity?.status !== 'authenticated' || typeof identity.readerId !== 'string' ||
           !identity.readerId.trim()) return abstain('authentication_failed');
       const readerId = identity.readerId;
 
       const context = await safely(adapters.loadAuthorizedContext,
-        { readerId, workIds: [...request.workIds] }, 'context_unavailable');
+        { readerId, workIds: [...request.workIds] });
       if (context?.status !== 'authorized' || typeof context.revision !== 'string' ||
           !context.revision || !record(context.payload)) return abstain('context_unavailable');
 
       const evidence = await safely(adapters.retrieveEvidence,
-        { readerId, context: context.payload }, 'evidence_unavailable');
+        { readerId, context: context.payload });
       if (evidence?.status !== 'verified' || !Array.isArray(evidence.items) ||
           evidence.items.length === 0) return abstain('evidence_unavailable');
 
@@ -47,15 +50,15 @@ function createSafeAnswerFlow(adapters) {
         question: request.question,
         context: context.payload,
         evidence: evidence.items
-      }, 'generation_failed');
+      });
       if (typeof draft?.text !== 'string' || !draft.text.trim()) return abstain('generation_failed');
 
       const validation = await safely(adapters.validateDraft, {
         readerId, context: context.payload, evidence: evidence.items, draft: draft.text
-      }, 'validation_unavailable');
+      });
       if (validation?.status !== 'approved') return abstain('answer_not_authorized');
 
-      const current = await safely(adapters.readProgressRevision, { readerId }, 'progress_unavailable');
+      const current = await safely(adapters.readProgressRevision, { readerId });
       if (current?.status !== 'verified' || current.revision !== context.revision) {
         return abstain('progress_changed');
       }
@@ -65,10 +68,9 @@ function createSafeAnswerFlow(adapters) {
         expectedRevision: context.revision,
         idempotencyKey: request.idempotencyKey,
         answer: draft.text
-      }, 'publication_uncertain');
-      if (publication?.status !== 'published' || typeof publication.answerId !== 'string') {
-        return abstain('publication_uncertain');
-      }
+      });
+      if (publication?.status !== 'published' || typeof publication.answerId !== 'string' ||
+          !publication.answerId) return abstain('publication_uncertain');
       return Object.freeze({ status: 'published', answerId: publication.answerId });
     }
   });

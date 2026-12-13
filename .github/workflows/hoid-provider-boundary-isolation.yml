@@ -1,0 +1,19 @@
+name: Hoid provider boundary isolation
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/security/snapshotJson.*'
+      - 'docs/hoid/PROVIDER_BOUNDARY_ISOLATION.md'
+      - '.github/workflows/hoid-provider-boundary-isolation.yml'
+  push:
+    branches:
+      - 'fix/hoid-provider-input-isolation-run11'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/security/snapshotJson.test.cjs

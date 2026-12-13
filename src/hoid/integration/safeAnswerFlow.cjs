@@ -15,7 +15,7 @@ async function safely(fn, args) {
 
 function createSafeAnswerFlow(adapters) {
   const required = ['authenticate', 'loadAuthorizedContext', 'retrieveEvidence',
-    'generate', 'validateDraft', 'readProgressRevision', 'publishAtomically'];
+    'validateDraft', 'readProgressRevision', 'publishAtomically'];
   if (!record(adapters) || required.some(key => typeof adapters[key] !== 'function')) {
     throw new TypeError('All trusted Hoid ports are required');
   }

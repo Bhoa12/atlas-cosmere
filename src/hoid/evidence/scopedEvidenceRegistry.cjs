@@ -6,6 +6,39 @@ const QUERY_FIELDS = ['workId','editionId','manifestRevision'];
 
 function invalid(code) { return Object.freeze({ allowed: false, code, records: Object.freeze([]) }); }
 
+// Copy bounded JSON-like data without invoking getters or retaining caller-owned references.
+function snapshotPlainData(value, seen = new WeakSet(), budget = { nodes: 0 }, depth = 0) {
+  if (depth > 8 || ++budget.nodes > 256) throw new TypeError('Snapshot limits exceeded');
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value !== 'object' || seen.has(value)) throw new TypeError('Unsupported snapshot value');
+  const proto = Object.getPrototypeOf(value);
+  if (Array.isArray(value)) {
+    if (proto !== Array.prototype || Reflect.ownKeys(value).some(k => k !== 'length' && (!Number.isInteger(Number(k)) || String(Number(k)) !== k || Number(k) < 0 || Number(k) >= value.length))) throw new TypeError('Invalid array');
+    seen.add(value);
+    const out = [];
+    for (let i = 0; i < value.length; i++) {
+      const d = Object.getOwnPropertyDescriptor(value, String(i));
+      if (!d || !Object.prototype.hasOwnProperty.call(d, 'value')) throw new TypeError('Sparse or accessor array');
+      out.push(snapshotPlainData(d.value, seen, budget, depth + 1));
+    }
+    seen.delete(value);
+    return Object.freeze(out);
+  }
+  if (proto !== Object.prototype && proto !== null) throw new TypeError('Custom prototype');
+  const keys = Reflect.ownKeys(value);
+  if (keys.some(k => typeof k !== 'string')) throw new TypeError('Symbol key');
+  seen.add(value);
+  const out = {};
+  for (const key of keys) {
+    const d = Object.getOwnPropertyDescriptor(value, key);
+    if (!d || !Object.prototype.hasOwnProperty.call(d, 'value')) throw new TypeError('Accessor property');
+    out[key] = snapshotPlainData(d.value, seen, budget, depth + 1);
+  }
+  seen.delete(value);
+  return Object.freeze(out);
+}
+
 function snapshotPlainObject(value, fields) {
   try {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -13,12 +46,11 @@ function snapshotPlainObject(value, fields) {
     if (proto !== Object.prototype && proto !== null) return null;
     const keys = Reflect.ownKeys(value);
     if (keys.some(key => typeof key !== 'string' || !fields.includes(key))) return null;
-    const descriptors = Object.getOwnPropertyDescriptors(value);
     const copy = {};
     for (const field of fields) {
-      const descriptor = descriptors[field];
+      const descriptor = Object.getOwnPropertyDescriptor(value, field);
       if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) return null;
-      copy[field] = descriptor.value;
+      copy[field] = snapshotPlainData(descriptor.value);
     }
     return Object.freeze(copy);
   } catch {
@@ -56,8 +88,7 @@ function validateRecord(record) {
 
 /**
  * Requires a server-authenticated principal and a cryptographically verified
- * per-work receipt. Query and receipt are snapshotted as plain data before
- * the first await to prevent caller mutation from widening authorization.
+ * per-work receipt. All nested locator data is deep-snapshotted before awaits.
  */
 function createScopedEvidenceRegistry({ listRecords, verifyProgressReceipt, verifyProvenance }) {
   if (typeof listRecords !== 'function' || typeof verifyProgressReceipt !== 'function' ||
@@ -106,4 +137,4 @@ function createScopedEvidenceRegistry({ listRecords, verifyProgressReceipt, veri
   });
 }
 
-module.exports = { snapshotPlainObject, validateReceipt, validateRecord, createScopedEvidenceRegistry };
+module.exports = { snapshotPlainData, snapshotPlainObject, validateReceipt, validateRecord, createScopedEvidenceRegistry };

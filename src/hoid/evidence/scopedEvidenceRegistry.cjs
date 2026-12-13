@@ -5,12 +5,14 @@ const REQUIRED_RECORD = ['id','workId','editionId','manifestRevision','chapterSt
 
 function invalid(code) { return Object.freeze({ allowed: false, code, records: Object.freeze([]) }); }
 
-function validateReceipt(receipt, query) {
+function validateReceipt(receipt, query, authenticatedReaderId) {
+  if (typeof authenticatedReaderId !== 'string' || !authenticatedReaderId.trim()) return 'MISSING_AUTHENTICATED_READER';
   if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt)) return 'INVALID_PROGRESS_RECEIPT';
   for (const key of REQUIRED_RECEIPT) if (receipt[key] === undefined || receipt[key] === null || receipt[key] === '') return 'INCOMPLETE_PROGRESS_RECEIPT';
   for (const key of ['readerId','workId','editionId','manifestRevision','signature']) {
     if (typeof receipt[key] !== 'string' || !receipt[key].trim()) return 'INVALID_PROGRESS_RECEIPT';
   }
+  if (receipt.readerId !== authenticatedReaderId) return 'READER_IDENTITY_MISMATCH';
   if (!Number.isSafeInteger(receipt.revision) || receipt.revision < 1 ||
       !Number.isSafeInteger(receipt.completedThroughChapter) || receipt.completedThroughChapter < 0 ||
       !Number.isSafeInteger(receipt.issuedAt) || receipt.issuedAt < 1) return 'INVALID_PROGRESS_RECEIPT';
@@ -32,21 +34,21 @@ function validateRecord(record) {
 }
 
 /**
- * Requires a cryptographically verified, per-work progress receipt. The
- * verifier is an upstream trust adapter; a plain progress-shaped object is
- * never sufficient. Registry access happens only after receipt verification.
+ * Requires an authenticated principal and a cryptographically verified,
+ * per-work progress receipt. The principal ID is supplied by the server's
+ * authentication middleware, never copied from the client request.
  */
 function createScopedEvidenceRegistry({ listRecords, verifyProgressReceipt, verifyProvenance }) {
   if (typeof listRecords !== 'function' || typeof verifyProgressReceipt !== 'function' ||
       typeof verifyProvenance !== 'function') throw new TypeError('All trust and storage ports are required');
 
   return Object.freeze({
-    async findAuthorized(query, receipt) {
+    async findAuthorized(query, receipt, authenticatedReaderId) {
       if (!query || typeof query.workId !== 'string' || !query.workId.trim() ||
           typeof query.editionId !== 'string' || !query.editionId.trim() ||
           typeof query.manifestRevision !== 'string' || !query.manifestRevision.trim()) return invalid('INVALID_QUERY');
 
-      const receiptError = validateReceipt(receipt, query);
+      const receiptError = validateReceipt(receipt, query, authenticatedReaderId);
       if (receiptError) return invalid(receiptError);
 
       let progressTrusted = false;
@@ -73,7 +75,7 @@ function createScopedEvidenceRegistry({ listRecords, verifyProgressReceipt, veri
       return Object.freeze({
         allowed: true,
         code: authorized.length ? 'AUTHORIZED_EVIDENCE' : 'NO_AUTHORIZED_EVIDENCE',
-        readerId: receipt.readerId,
+        readerId: authenticatedReaderId,
         progressRevision: receipt.revision,
         records: Object.freeze(authorized)
       });

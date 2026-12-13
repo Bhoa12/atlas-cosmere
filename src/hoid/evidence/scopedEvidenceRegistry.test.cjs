@@ -101,3 +101,21 @@ test('snapshots query and receipt before awaiting trust adapters', async () => {
   assert.equal(result.records.length, 1);
   assert.equal(result.records[0].workId, 'work-a');
 });
+
+test('deep-snapshots nested source locators before awaiting provenance verification', async () => {
+ let release;const wait=new Promise(resolve=>{release=resolve;});let verifiedLocator;
+ const mutableRecord=record({locator:{spine:{index:3,path:['chapter-3']}}});
+ const {registry}=make({listRecords:async()=>[mutableRecord],verifyProvenance:async value=>{verifiedLocator=value.locator;await wait;return true;}});
+ const pending=registry.findAuthorized(query,receipt(),principal);
+ await new Promise(resolve=>setImmediate(resolve));
+ mutableRecord.locator.spine.index=99;mutableRecord.locator.spine.path[0]='future-chapter';release();
+ const result=await pending;
+ assert.equal(verifiedLocator.spine.index,3);assert.equal(verifiedLocator.spine.path[0],'chapter-3');
+ assert.equal(result.records[0].locator.spine.index,3);assert.equal(Object.isFrozen(result.records[0].locator.spine.path),true);
+});
+test('rejects accessor, cyclic and over-depth locator structures', async () => {
+ const accessor=record({locator:{}});Object.defineProperty(accessor.locator,'path',{enumerable:true,get(){return'chapter-99';}});
+ const cyclicLocator={};cyclicLocator.self=cyclicLocator;const tooDeep={a:{b:{c:{d:{e:{f:{g:{h:{i:'x'}}}}}}}}};
+ const {registry}=make({listRecords:async()=>[accessor,record({id:'ev-cycle',locator:cyclicLocator}),record({id:'ev-deep',locator:tooDeep})]});
+ const result=await registry.findAuthorized(query,receipt(),principal);assert.equal(result.records.length,0);
+});

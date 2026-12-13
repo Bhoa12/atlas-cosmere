@@ -40,7 +40,7 @@ function snapshotJson(value, state = { nodes: 0 }, depth = 0) {
       if (!d || !Object.prototype.hasOwnProperty.call(d, 'value')) throw new TypeError('Invalid array entry');
       out.push(snapshotJson(d.value, state, depth + 1));
     }
-    if (Reflect.ownKeys(value).some(k => k !== 'length' && !(typeof k === 'string' && /^(0|[1-9]\\d*)$/.test(k) && Number(k) < value.length))) throw new TypeError('Invalid array property');
+    if (Reflect.ownKeys(value).some(k => k !== 'length' && !(typeof k === 'string' && /^(0|[1-9]\d*)$/.test(k) && Number(k) < value.length))) throw new TypeError('Invalid array property');
     return Object.freeze(out);
   }
   const fields = readDataProperties(value);
@@ -74,7 +74,7 @@ function validatePlan(input) {
     seen.add(scope.workId);
     scopes.push(scope);
   }
-  if (Reflect.ownKeys(input).some(k => k !== 'length' && !(typeof k === 'string' && /^(0|[1-9]\\d*)$/.test(k) && Number(k) < input.length))) return null;
+  if (Reflect.ownKeys(input).some(k => k !== 'length' && !(typeof k === 'string' && /^(0|[1-9]\d*)$/.test(k) && Number(k) < input.length))) return null;
   return Object.freeze(scopes);
 }
 function snapshotReceiptSet(input, scopes) {

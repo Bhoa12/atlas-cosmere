@@ -17,13 +17,13 @@ function snapshotPlainData(value,seen=new WeakSet(),budget={nodes:0},depth=0){
  }
  if(proto!==Object.prototype&&proto!==null)throw new TypeError('Custom prototype');
  const keys=Reflect.ownKeys(value);if(keys.some(k=>typeof k!=='string'))throw new TypeError('Symbol key');
- seen.add(value);const out={};
+ seen.add(value);const out=Object.create(null);
  for(const key of keys){const d=Object.getOwnPropertyDescriptor(value,key);if(!d||!Object.prototype.hasOwnProperty.call(d,'value'))throw new TypeError('Accessor property');out[key]=snapshotPlainData(d.value,seen,budget,depth+1);}
  seen.delete(value);return Object.freeze(out);
 }
 function snapshotPlainObject(value,fields){
  try{if(!value||typeof value!=='object'||Array.isArray(value))return null;const proto=Object.getPrototypeOf(value);if(proto!==Object.prototype&&proto!==null)return null;
- const keys=Reflect.ownKeys(value);if(keys.some(k=>typeof k!=='string'||!fields.includes(k)))return null;const copy={};
+ const keys=Reflect.ownKeys(value);if(keys.some(k=>typeof k!=='string'||!fields.includes(k)))return null;const copy=Object.create(null);
  for(const field of fields){const d=Object.getOwnPropertyDescriptor(value,field);if(!d||!Object.prototype.hasOwnProperty.call(d,'value'))return null;copy[field]=snapshotPlainData(d.value);}
  return Object.freeze(copy);}catch{return null;}
 }

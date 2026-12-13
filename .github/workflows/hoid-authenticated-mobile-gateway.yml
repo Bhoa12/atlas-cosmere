@@ -1,0 +1,21 @@
+name: Hoid authenticated mobile gateway
+
+on:
+  pull_request:
+    paths:
+      - "src/hoid/client/**"
+      - "docs/hoid/AUTHENTICATED_MOBILE_GATEWAY.md"
+      - ".github/workflows/hoid-authenticated-mobile-gateway.yml"
+  push:
+    branches:
+      - "feat/hoid-authenticated-mobile-gateway-run12"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/client/answerGateway.test.mjs

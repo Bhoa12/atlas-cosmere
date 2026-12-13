@@ -1,0 +1,21 @@
+name: Hoid Reading Context Core
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/core/**'
+      - 'docs/hoid/READING_CONTEXT_CORE.md'
+      - '.github/workflows/hoid-reading-context-core.yml'
+  push:
+    branches:
+      - 'feat/hoid-reading-context-core-run14'
+
+jobs:
+  reading-context:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test src/hoid/core/readingContext.test.cjs

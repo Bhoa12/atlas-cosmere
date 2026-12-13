@@ -83,6 +83,8 @@ function createSemanticSpoilerGate({ assessClaim, verifyEvidence, readProgress }
         const assessment = await assessClaim(claim);
         if (!plainObject(assessment) || assessment.status !== 'supported' ||
             assessment.semanticRisk !== 'none' || assessment.workId !== claim.workId ||
+            !validChapter(assessment.chapterStart) || !validChapter(assessment.chapterEnd) ||
+            assessment.chapterStart > assessment.chapterEnd ||
             assessment.chapterStart > claim.chapterStart ||
             assessment.chapterEnd < claim.chapterEnd) {
           return Object.freeze({ allowed: false, code: 'SEMANTIC_RISK_OR_UNVERIFIED' });

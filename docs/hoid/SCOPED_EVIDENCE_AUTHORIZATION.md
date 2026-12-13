@@ -7,11 +7,11 @@ Evidence for a work may be retrieved only after a cryptographically verified pro
 ## Flow
 
 1. Obtain `authenticatedReaderId` from trusted server-side authentication middleware.
-2. Validate the query and required receipt fields.
+2. Snapshot the query and receipt as plain own-data-property objects before the first asynchronous operation. Accessors, custom prototypes, symbols and unknown fields are rejected.
 3. Require exact equality between the authenticated principal and `receipt.readerId`.
 4. Compare receipt work, edition and manifest identifiers with the query.
 5. Invoke the injected `verifyProgressReceipt` trust adapter.
-6. Only after successful verification, query the evidence store.
+6. Only after successful verification, query the evidence store using the immutable query snapshot.
 7. Require verified, metadata-only evidence whose complete inclusive chapter range is at or before the receipt's completed chapter.
 8. Verify evidence provenance independently; fail closed on errors.
 
@@ -26,7 +26,7 @@ These adapters must not delegate trust decisions to the generation model. The re
 
 ## Fail-closed behavior
 
-Missing authenticated identity, principal/receipt mismatch, invalid scope, missing fields, verifier denial/errors, registry errors, malformed records, unverified provenance and future chapter ranges yield no evidence. A valid receipt for one reader cannot be replayed under another authenticated account.
+Missing authenticated identity, principal/receipt mismatch, mutable or malformed inputs, invalid scope, missing fields, verifier denial/errors, registry errors, malformed records, unverified provenance and future chapter ranges yield no evidence. A valid receipt for one reader cannot be replayed under another authenticated account.
 
 ## Copyright and source handling
 

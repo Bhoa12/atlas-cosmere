@@ -36,13 +36,16 @@ function createSessionTokenLifecycle({
       loaded = true;
     }
 
-    if (!cached || cached.expiresAt <= now()) throw new Error('session expired');
-    if (cached.expiresAt - now() > refreshSkewMs) return cached.accessToken;
+    if (!cached) throw new Error('no valid session');
+    if (cached.expiresAt > now() && cached.expiresAt - now() > refreshSkewMs) {
+      return cached.accessToken;
+    }
 
     if (!refreshInFlight) {
       const beforeRefresh = cached;
       const refreshGeneration = generation;
-      refreshInFlight = Promise.resolve()
+      let refreshPromise;
+      refreshPromise = Promise.resolve()
         .then(() => refreshSession({ ...beforeRefresh }))
         .then(next => {
           if (refreshGeneration !== generation) throw new Error('session changed');
@@ -50,7 +53,10 @@ function createSessionTokenLifecycle({
           cached = { accessToken: next.accessToken, expiresAt: next.expiresAt };
           return cached.accessToken;
         })
-        .finally(() => { refreshInFlight = null; });
+        .finally(() => {
+          if (refreshInFlight === refreshPromise) refreshInFlight = null;
+        });
+      refreshInFlight = refreshPromise;
     }
     return refreshInFlight;
   }

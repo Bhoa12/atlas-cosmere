@@ -1,0 +1,20 @@
+name: Hoid claim evidence validation
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/security/claimEvidenceValidation.cjs'
+      - 'src/hoid/security/claimEvidenceValidation.test.cjs'
+      - 'docs/hoid/CLAIM_EVIDENCE_VALIDATION.md'
+      - '.github/workflows/hoid-claim-evidence-validation.yml'
+  push:
+    branches:
+      - 'feat/hoid-claim-evidence-validation-run12'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test src/hoid/security/claimEvidenceValidation.test.cjs

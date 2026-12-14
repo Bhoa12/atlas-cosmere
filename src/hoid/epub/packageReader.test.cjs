@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');const{parsePackage,resolveHref}=require('./packageReader.cjs');
+const el=(name,attributes={},children=[],text='')=>({name,attributes,children,text});
+const doc=()=>el('package',{version:'3.0','unique-identifier':'uid'},[el('metadata',{},[el('title',{},[],'Libro'),el('language',{},[],'es'),el('identifier',{},[],'urn:test')]),el('manifest',{},[el('item',{id:'c',href:'Text/a.xhtml','media-type':'application/xhtml+xml'}),el('item',{id:'nav',href:'nav.xhtml','media-type':'application/xhtml+xml',properties:'nav'}),el('item',{id:'ncx',href:'toc.ncx','media-type':'application/x-dtbncx+xml'})]),el('spine',{toc:'ncx'},[el('itemref',{idref:'c'}),el('itemref',{idref:'c',linear:'no'})])]);
+test('metadata, manifest, spine and nav',()=>{const p=parsePackage({opfPath:'OPS/book.opf',opfXml:'x',xmlParser:doc,readEntry:()=>''});assert.equal(p.metadata.titles[0],'Libro');assert.equal(p.spine[1].linear,false);assert.equal(p.navigation.epub3,'OPS/nav.xhtml');assert.equal(p.navigation.ncx,'OPS/toc.ncx');});
+test('relative href',()=>assert.equal(resolveHref('OPS','Text/a.xhtml'),'OPS/Text/a.xhtml'));
+test('reject traversal',()=>assert.throws(()=>resolveHref('OPS','../../x'),/PATH_TRAVERSAL/));
+test('reject absolute and scheme href',()=>{assert.throws(()=>resolveHref('OPS','/x'),/UNSAFE_HREF/);assert.throws(()=>resolveHref('OPS','https://x'),/UNSAFE_HREF/)});
+test('reject unresolved spine id',()=>{const d=doc();d.children[2].children[0].attributes.idref='bad';assert.throws(()=>parsePackage({opfPath:'a.opf',opfXml:'x',xmlParser:()=>d,readEntry:()=>''}),/UNRESOLVED_SPINE_REFERENCE/)});
+test('reject duplicate manifest id',()=>{const d=doc();d.children[1].children[1].attributes.id='c';assert.throws(()=>parsePackage({opfPath:'a.opf',opfXml:'x',xmlParser:()=>d,readEntry:()=>''}),/DUPLICATE_MANIFEST_ID/)});
+test('reject incomplete package',()=>assert.throws(()=>parsePackage({opfPath:'a.opf',opfXml:'x',xmlParser:()=>el('package'),readEntry:()=>''}),/PACKAGE_STRUCTURE_INCOMPLETE/));

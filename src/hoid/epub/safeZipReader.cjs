@@ -15,9 +15,7 @@ function crc32(buffer) {
   let crc = 0xffffffff;
   for (const byte of buffer) {
     crc ^= byte;
-    for (let bit = 0; bit < 8; bit += 1) {
-      crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
-    }
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
   }
   return (crc ^ 0xffffffff) >>> 0;
 }
@@ -25,9 +23,7 @@ function crc32(buffer) {
 function safeEntryName(name) {
   if (typeof name !== 'string' || !name || name.length > 1024 ||
       name.includes('\\') || name.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(name) ||
-      /[\u0000-\u001f\u007f]/.test(name)) {
-    throw new TypeError('Unsafe ZIP entry name');
-  }
+      /[\u0000-\u001f\u007f]/.test(name)) throw new TypeError('Unsafe ZIP entry name');
   const decoded = name.split('/').map(part => {
     let value = part;
     for (let i = 0; i < 4; i += 1) {
@@ -48,7 +44,6 @@ function readSafeZip(input, overrides = {}) {
   const limits = { ...DEFAULTS, ...overrides };
   const bytes = Buffer.isBuffer(input) ? input : Buffer.from(input);
   if (bytes.length < 22 || bytes.length > limits.maxArchiveBytes) throw new RangeError('Archive size outside limits');
-
   let eocd = -1;
   const min = Math.max(0, bytes.length - 65557);
   for (let i = bytes.length - 22; i >= min; i -= 1) {
@@ -70,7 +65,6 @@ function readSafeZip(input, overrides = {}) {
   if (entryCount > limits.maxEntries || centralOffset + centralSize > eocd) {
     throw new RangeError('ZIP directory outside limits');
   }
-
   const entries = new Map();
   let cursor = centralOffset;
   let total = 0;
@@ -89,14 +83,9 @@ function readSafeZip(input, overrides = {}) {
     const localOffset = bytes.readUInt32LE(cursor + 42);
     const end = cursor + 46 + nameLength + extraLength + entryCommentLength;
     if (end > centralOffset + centralSize || compressedSize === 0xffffffff ||
-        uncompressedSize === 0xffffffff || localOffset === 0xffffffff) {
-      throw new TypeError('Unsupported ZIP64 or truncated entry');
-    }
-    if ((flags & 1) || (flags & 0x40) || ![0, 8].includes(method)) {
-      throw new TypeError('Encrypted or unsupported ZIP entry');
-    }
-    const nameBytes = bytes.subarray(cursor + 46, cursor + 46 + nameLength);
-    const name = safeEntryName(nameBytes.toString('utf8'));
+        uncompressedSize === 0xffffffff || localOffset === 0xffffffff) throw new TypeError('Unsupported ZIP64 or truncated entry');
+    if ((flags & 1) || (flags & 0x40) || ![0, 8].includes(method)) throw new TypeError('Encrypted or unsupported ZIP entry');
+    const name = safeEntryName(bytes.subarray(cursor + 46, cursor + 46 + nameLength).toString('utf8'));
     if (entries.has(name)) throw new TypeError('Duplicate ZIP entry');
     if (uncompressedSize > limits.maxEntryBytes ||
         (compressedSize === 0 && uncompressedSize > 0) ||
@@ -115,21 +104,17 @@ function readSafeZip(input, overrides = {}) {
     if (dataEnd > centralOffset || dataEnd < dataStart) throw new TypeError('ZIP entry data outside archive');
     const localName = bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength).toString('utf8');
     if (localName !== name) throw new TypeError('ZIP local/central filename mismatch');
-
-    const compressed = bytes.subarray(dataStart, dataEnd);
     let content;
     try {
+      const compressed = bytes.subarray(dataStart, dataEnd);
       content = method === 0 ? Buffer.from(compressed) :
         inflateRawSync(compressed, { maxOutputLength: limits.maxEntryBytes });
-    } catch {
-      throw new TypeError('ZIP entry decompression failed');
-    }
+    } catch { throw new TypeError('ZIP entry decompression failed'); }
     if (content.length !== uncompressedSize || crc32(content) !== expectedCrc) {
       throw new TypeError('ZIP entry integrity check failed');
     }
     entries.set(name, Object.freeze({
-      name,
-      size: content.length,
+      name, size: content.length,
       sha256: createHash('sha256').update(content).digest('hex'),
       content: Buffer.from(content)
     }));
@@ -144,10 +129,8 @@ function locateEpubPackage(entries) {
   const container = entries.get('META-INF/container.xml');
   if (!container) throw new TypeError('EPUB container.xml is missing');
   const xml = container.content.toString('utf8');
-  if (xml.length > 256 * 1024 || /<!DOCTYPE|<!ENTITY/i.test(xml)) {
-    throw new TypeError('Unsafe or oversized container.xml');
-  }
-  const matches = [...xml.matchAll(/<rootfile\\b([^>]*)\\/?\s*>/gi)];
+  if (xml.length > 256 * 1024 || /<!DOCTYPE|<!ENTITY/i.test(xml)) throw new TypeError('Unsafe or oversized container.xml');
+  const matches = [...xml.matchAll(/<rootfile\b([^>]*)>/gi)];
   for (const match of matches) {
     const attrs = match[1];
     const media = attrs.match(/full-path\s*=\s*["']([^"']+)["']/i);

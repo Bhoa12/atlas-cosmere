@@ -1,0 +1,21 @@
+name: Hoid provider input isolation
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/integration/**'
+      - 'docs/hoid/PROVIDER_INPUT_ISOLATION.md'
+      - '.github/workflows/hoid-provider-input-isolation.yml'
+  push:
+    paths:
+      - 'src/hoid/integration/**'
+      - 'docs/hoid/PROVIDER_INPUT_ISOLATION.md'
+      - '.github/workflows/hoid-provider-input-isolation.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/integration/snapshotJson.test.cjs src/hoid/integration/safeAnswerFlow.test.cjs

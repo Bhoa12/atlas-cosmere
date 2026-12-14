@@ -1,0 +1,24 @@
+name: Hoid EPUB navigation parser
+on:
+  push:
+    branches: [feat/hoid-navigation-document-parser-run11]
+    paths:
+      - 'src/hoid/epub/navigationParser.cjs'
+      - 'src/hoid/epub/navigationParser.test.cjs'
+      - 'docs/hoid/EPUB_NAVIGATION_PARSER.md'
+      - '.github/workflows/hoid-epub-navigation-parser.yml'
+  pull_request:
+    paths:
+      - 'src/hoid/epub/navigationParser.cjs'
+      - 'src/hoid/epub/navigationParser.test.cjs'
+      - 'docs/hoid/EPUB_NAVIGATION_PARSER.md'
+      - '.github/workflows/hoid-epub-navigation-parser.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/epub/navigationParser.test.cjs

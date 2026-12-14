@@ -50,8 +50,10 @@ test('rejects accessors without invoking them', () => {
   assert.equal(invoked, false);
 });
 
-test('rejects control characters in identifiers', () => {
-  assert.throws(() => normalizeProgressSnapshot({ ...base, readerId: 'reader\nforged' }, manifest));
+test('rejects C0, DEL, and C1 control characters in identifiers', () => {
+  for (const readerId of ['reader\nforged', 'reader\u007f forged', 'reader\u0085forged', 'reader\u009fforged']) {
+    assert.throws(() => normalizeProgressSnapshot({ ...base, readerId }, manifest));
+  }
 });
 
 test('rejects sparse arrays and array accessors without invoking them', () => {

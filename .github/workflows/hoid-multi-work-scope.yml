@@ -1,0 +1,19 @@
+name: Hoid multi-work scope isolation
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/context/multiWorkScope.cjs'
+      - 'src/hoid/context/multiWorkScope.test.cjs'
+      - '.github/workflows/hoid-multi-work-scope.yml'
+  push:
+    branches:
+      - 'feat/hoid-multibook-scope-isolation-clean-run11'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/context/multiWorkScope.test.cjs

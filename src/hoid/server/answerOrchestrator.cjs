@@ -36,8 +36,15 @@ function createAnswerOrchestrator(ports) {
           !Array.isArray(authorization.evidenceIds) ||
           authorization.evidenceIds.length !== evidence.length) return abstain('evidence_not_authorized');
 
-      const allowed = new Set(authorization.evidenceIds);
-      if (evidence.some(item => !item || typeof item.id !== 'string' || !allowed.has(item.id))) {
+      const evidenceIds = evidence.map(item => item && item.id);
+      const authorizedIds = authorization.evidenceIds;
+      if (evidenceIds.some(id => typeof id !== 'string' || !id.trim()) ||
+          authorizedIds.some(id => typeof id !== 'string' || !id.trim()) ||
+          new Set(evidenceIds).size !== evidenceIds.length ||
+          new Set(authorizedIds).size !== authorizedIds.length ||
+          evidenceIds.length !== authorizedIds.length ||
+          evidenceIds.some(id => !authorizedIds.includes(id)) ||
+          authorizedIds.some(id => !evidenceIds.includes(id))) {
         return abstain('evidence_not_authorized');
       }
 
@@ -49,11 +56,20 @@ function createAnswerOrchestrator(ports) {
         return abstain('generation_invalid');
       }
 
-      const claims = await ports.validateClaims({ claims: draft.claims, authorization, evidence });
-      if (!claims || claims.valid !== true) return abstain('claims_unverified');
+      const claimValidation = await ports.validateClaims({ claims: draft.claims, authorization, evidence });
+      if (!claimValidation || claimValidation.valid !== true ||
+          !Array.isArray(claimValidation.validatedClaims) ||
+          claimValidation.validatedClaims.length !== draft.claims.length ||
+          claimValidation.validatedClaims.some(claim => !claim || typeof claim !== 'object')) {
+        return abstain('claims_unverified');
+      }
+      // Only the validator's canonicalized claim records may cross the spoiler
+      // and publication boundaries; never reuse the provider's raw claim array.
+      const validatedClaims = claimValidation.validatedClaims.map(claim => Object.freeze({ ...claim }));
+      Object.freeze(validatedClaims);
 
       const spoilers = await ports.assessSpoilers({
-        text: draft.text, claims: draft.claims, progress: initial, evidence
+        text: draft.text, claims: validatedClaims, progress: initial, evidence
       });
       if (!spoilers || spoilers.safe !== true) return abstain('spoiler_risk');
 
@@ -69,7 +85,7 @@ function createAnswerOrchestrator(ports) {
       const publication = await ports.publishAtomically({
         readerId, workId, editionId, expectedRevision: initial.revision,
         manifestHash: initial.manifestHash, text: draft.text,
-        claims: draft.claims, evidenceIds: authorization.evidenceIds
+        claims: validatedClaims, evidenceIds: [...authorization.evidenceIds]
       });
       if (!publication || publication.status !== 'published' ||
           typeof publication.responseId !== 'string' || !publication.responseId) {

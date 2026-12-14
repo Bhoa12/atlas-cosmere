@@ -1,0 +1,20 @@
+name: Hoid guarded semantic ports
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/safety/guardSemanticPorts.cjs'
+      - 'src/hoid/safety/guardSemanticPorts.test.cjs'
+      - 'docs/hoid/GUARDED_SEMANTIC_PORTS.md'
+      - '.github/workflows/hoid-guarded-semantic-ports.yml'
+  push:
+    branches:
+      - 'fix/hoid-trusted-port-fail-closed-run13'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test src/hoid/safety/guardSemanticPorts.test.cjs

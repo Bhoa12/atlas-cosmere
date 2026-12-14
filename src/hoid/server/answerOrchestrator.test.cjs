@@ -14,7 +14,7 @@ function fixture(overrides = {}) {
     retrieveEvidence: async () => { calls.push('retrieve'); return [{ id: 'ev-1' }]; },
     authorizeEvidence: async () => { calls.push('authorize'); return { allowed: true, evidenceIds: ['ev-1'] }; },
     generate: async () => { calls.push('generate'); return { text: 'A supported explanation.', claims: [{ id: 'claim-1' }] }; },
-    validateClaims: async () => { calls.push('claims'); return { valid: true }; },
+    validateClaims: async ({ claims }) => { calls.push('claims'); return { valid: true, validatedClaims: claims.map(c => ({ ...c, validated: true })) }; },
     assessSpoilers: async () => { calls.push('spoilers'); return { safe: true }; },
     publishAtomically: async () => { calls.push('publish'); return { status: 'published', responseId: 'response-1' }; },
     ...overrides
@@ -48,7 +48,7 @@ test('abstains when authorization is incomplete', async () => {
   assert.equal((await f.answer(request)).reason, 'evidence_not_authorized');
 });
 test('abstains when claim validation fails', async () => {
-  const f = fixture({ validateClaims: async () => ({ valid: false }) });
+  const f = fixture({ validateClaims: async ({ claims }) => ({ valid: false, validatedClaims: claims }) });
   assert.equal((await f.answer(request)).reason, 'claims_unverified');
 });
 test('abstains when spoiler assessment is unsafe', async () => {
@@ -70,4 +70,37 @@ test('never returns generated text when publication fails', async () => {
 test('normalizes dependency exceptions to abstention', async () => {
   const f = fixture({ assessSpoilers: async () => { throw new Error('secret'); } });
   assert.deepEqual(await f.answer(request), { status: 'abstained', reason: 'dependency_failure' });
+});
+
+test('rejects duplicate evidence IDs instead of accepting a non-bijective authorization', async () => {
+  const f = fixture({ retrieveEvidence: async () => [{ id: 'ev-1' }, { id: 'ev-1' }] });
+  assert.equal((await f.answer(request)).reason, 'evidence_not_authorized');
+  assert.equal(f.calls.includes('generate'), false);
+});
+
+test('rejects authorization sets containing an extra or substituted evidence ID', async () => {
+  const f = fixture({ authorizeEvidence: async () => ({ allowed: true, evidenceIds: ['ev-1', 'ev-extra'] }) });
+  assert.equal((await f.answer(request)).reason, 'evidence_not_authorized');
+  assert.equal(f.calls.includes('generate'), false);
+});
+
+test('publishes validator-returned canonical claims, not provider raw claims', async () => {
+  let published;
+  const f = fixture({
+    validateClaims: async ({ claims }) => ({
+      valid: true, validatedClaims: claims.map(c => ({ id: c.id, normalized: true }))
+    }),
+    publishAtomically: async input => {
+      published = input.claims;
+      return { status: 'published', responseId: 'response-2' };
+    }
+  });
+  assert.equal((await f.answer(request)).status, 'published');
+  assert.deepEqual(published, [{ id: 'claim-1', normalized: true }]);
+});
+
+test('abstains when claim validator does not return canonical claims', async () => {
+  const f = fixture({ validateClaims: async () => ({ valid: true }) });
+  assert.equal((await f.answer(request)).reason, 'claims_unverified');
+  assert.equal(f.calls.includes('publish'), false);
 });

@@ -53,3 +53,11 @@ test('rejects getters without invoking them', () => {
   assert.throws(() => buildReadingManifest(input), /accessors/);
   assert.equal(called, false);
 });
+
+test('rejects double-encoded traversal and encoded absolute paths', () => {
+  for (const href of ['%252e%252e/outside.xhtml', '%25252e%25252e/outside.xhtml', '%2fprivate.xhtml', 'Text/%255csecret.xhtml']) {
+    const input = base();
+    input.navigation[0].href = href;
+    assert.throws(() => buildReadingManifest(input));
+  }
+});

@@ -49,3 +49,17 @@ Run tests with:
 ```sh
 node --test src/hoid/server/answerOrchestrator.test.cjs
 ```
+
+
+## Evidence-set and claim-binding hardening
+
+Before generation, the authorization receipt must describe an exact one-to-one set of
+retrieved evidence identifiers: duplicates, omissions, substitutions and extra IDs
+cause abstention. After claim validation, the validator must return
+`validatedClaims`; only those canonicalized records are passed to spoiler
+assessment and atomic publication. A boolean `valid` without canonical claims is
+insufficient. This prevents a provider's raw claim objects from bypassing the
+validator's normalized output.
+
+Focused regressions are included in
+`src/hoid/server/answerOrchestrator.test.cjs`.

@@ -50,6 +50,22 @@ test('rejects accessors without invoking them', () => {
   assert.equal(invoked, false);
 });
 
+test('rejects control characters in identifiers', () => {
+  assert.throws(() => normalizeProgressSnapshot({ ...base, readerId: 'reader\nforged' }, manifest));
+});
+
+test('rejects sparse arrays and array accessors without invoking them', () => {
+  const sparse = ['u-1', 'u-4'];
+  delete sparse[1];
+  assert.throws(() => normalizeProgressSnapshot({ ...base, completedUnitIds: sparse }, manifest));
+  let invoked = false;
+  const accessor = ['u-1'];
+  Object.defineProperty(accessor, '1', { enumerable: true, get() { invoked = true; return 'u-4'; } });
+  accessor.length = 2;
+  assert.throws(() => normalizeProgressSnapshot({ ...base, completedUnitIds: accessor }, manifest));
+  assert.equal(invoked, false);
+});
+
 test('rejects duplicate IDs in the manifest', () => {
   assert.throws(() => normalizeProgressSnapshot(base, { ...manifest, unitIds: ['u-1', 'u-1'] }));
 });

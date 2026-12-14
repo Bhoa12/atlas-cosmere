@@ -17,7 +17,7 @@ function snapshotJson(value, limits = {}) {
     let output;
     if (Array.isArray(input)) {
       const descriptors = Object.getOwnPropertyDescriptors(input);
-      if (Reflect.ownKeys(input).some(k => k !== 'length' && (!/^\\d+$/.test(String(k)) || Number(k) >= input.length))) {
+      if (Reflect.ownKeys(input).some(k => k !== 'length' && (!/^\d+$/.test(String(k)) || Number(k) >= input.length))) {
         throw new TypeError('array_extra_property');
       }
       output = [];

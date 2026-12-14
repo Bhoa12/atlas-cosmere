@@ -1,0 +1,22 @@
+name: Hoid safe EPUB container reader
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/epub/safeZipReader.cjs'
+      - 'src/hoid/epub/safeZipReader.test.cjs'
+      - 'docs/hoid/SAFE_EPUB_CONTAINER_READER.md'
+      - '.github/workflows/hoid-safe-epub-container-reader.yml'
+  push:
+    branches:
+      - feat/hoid-safe-epub-container-reader-run12
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/epub/safeZipReader.test.cjs

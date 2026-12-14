@@ -1,10 +1,6 @@
 'use strict';
 
-/**
- * End-to-end trust boundary for Hoid. All adapters are server-side ports.
- * Provider receives only an already-authorized context and its evidence.
- * This module deliberately does not log prompts, evidence, drafts or errors.
- */
+const { snapshotJson } = require('./snapshotJson.cjs');
 const abstain = reason => Object.freeze({ status: 'abstain', reason });
 const record = value => value !== null && typeof value === 'object' &&
   (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
@@ -45,12 +41,19 @@ function createSafeAnswerFlow(adapters) {
       if (evidence?.status !== 'verified' || !Array.isArray(evidence.items) ||
           evidence.items.length === 0) return abstain('evidence_unavailable');
 
-      // The provider never receives caller-supplied identity or unapproved context.
-      const draft = await safely(provider.generate, {
-        question: request.question,
-        context: context.payload,
-        evidence: evidence.items
-      });
+      // Provider receives a detached, deeply frozen JSON snapshot. Trusted originals
+      // remain private for validation and publication, preventing mutation/TOCTOU.
+      let providerInput;
+      try {
+        providerInput = snapshotJson({
+          question: request.question,
+          context: context.payload,
+          evidence: evidence.items
+        });
+      } catch {
+        return abstain('provider_input_invalid');
+      }
+      const draft = await safely(provider.generate, providerInput);
       if (typeof draft?.text !== 'string' || !draft.text.trim()) return abstain('generation_failed');
 
       const validation = await safely(adapters.validateDraft, {

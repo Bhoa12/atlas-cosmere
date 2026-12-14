@@ -1,0 +1,19 @@
+name: Hoid reading unit classifier
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/epub/readingUnitClassifier.*'
+      - 'docs/hoid/READING_UNIT_CLASSIFIER.md'
+      - '.github/workflows/hoid-reading-unit-classifier.yml'
+  push:
+    branches:
+      - 'feat/hoid-reading-unit-classifier-run12'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/epub/readingUnitClassifier.test.cjs

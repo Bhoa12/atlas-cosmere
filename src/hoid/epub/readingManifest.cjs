@@ -36,7 +36,7 @@ function safeHref(raw) {
     if (error instanceof TypeError && error.message === 'Excessively encoded href') throw error;
     throw new TypeError('Invalid href encoding');
   }
-  if (decoded.startsWith('/') || decoded.includes('\\\\') || /[\\u0000-\\u001f\\u007f]/.test(decoded)) {
+  if (decoded.startsWith('/') || decoded.includes('\\') || /[\u0000-\u001f\u007f]/.test(decoded)) {
     throw new TypeError('Navigation href must be a safe relative resource path');
   }
   const segments = decoded.split('/');

@@ -57,15 +57,15 @@ test('rejects missing and malformed sessions', async () => {
   await assert.rejects(lifecycle.getAccessToken(), /no valid session/);
 });
 
-test('does not refresh an already expired session', async () => {
+test('uses the refresh port for an expired access token', async () => {
   let refreshes = 0;
   const lifecycle = createSessionTokenLifecycle({
-    loadSession: async () => session('old', 99_999),
-    refreshSession: async () => { refreshes++; return session('new', 300_000); },
+    loadSession: async () => session('expired', 99_999),
+    refreshSession: async () => { refreshes++; return session('renewed', 300_000); },
     now: () => 100_000
   });
-  await assert.rejects(lifecycle.getAccessToken(), /expired/);
-  assert.equal(refreshes, 0);
+  assert.equal(await lifecycle.getAccessToken(), 'renewed');
+  assert.equal(refreshes, 1);
 });
 
 test('clearSession invalidates cached credentials', async () => {
@@ -93,4 +93,24 @@ test('rejects a refresh that completes after session invalidation', async () => 
   lifecycle.clearSession();
   finish(session('stale-refresh', 300_000));
   await assert.rejects(pending, /session changed/);
+});
+
+test('an old refresh cannot clear a newer in-flight refresh after logout', async () => {
+  const pendingResolvers = [];
+  let loads = 0;
+  const lifecycle = createSessionTokenLifecycle({
+    loadSession: async () => session('old-' + (++loads), 110_000),
+    refreshSession: () => new Promise(resolve => pendingResolvers.push(resolve)),
+    now: () => 100_000,
+    refreshSkewMs: 20_000
+  });
+  const first = lifecycle.getAccessToken();
+  await new Promise(resolve => setImmediate(resolve));
+  lifecycle.clearSession();
+  const second = lifecycle.getAccessToken();
+  await new Promise(resolve => setImmediate(resolve));
+  pendingResolvers[0](session('stale', 300_000));
+  await assert.rejects(first, /session changed/);
+  pendingResolvers[1](session('current', 400_000));
+  assert.equal(await second, 'current');
 });

@@ -22,7 +22,7 @@ The manifest supplies `workId`, `editionId`, `digest`, and the complete `unitIds
 1. Completion is an explicit set, not a scalar chapter frontier. Gaps remain gaps; non-linear interludes and skipped chapters are not silently marked read.
 2. A unit is eligible only when its ID exists in the exact verified manifest for the selected edition.
 3. Changing work, edition, or manifest digest invalidates the snapshot.
-4. The validator rejects accessors, symbols, unknown fields, duplicate IDs, malformed IDs, and unsafe revisions.
+4. The validator rejects accessors, symbols, unknown fields, duplicate IDs, malformed IDs, Unicode Cc control characters (including C0, DEL, and C1), and unsafe revisions.
 5. The returned snapshot is detached and frozen. This is in-process immutability, not process isolation.
 6. This module does not authenticate the reader, persist progress, establish monotonic revisions, or authorize evidence.
 

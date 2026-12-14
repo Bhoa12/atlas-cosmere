@@ -31,10 +31,36 @@ function readDataRecord(value, expectedKeys, label) {
 
 function requireId(value, label) {
   if (typeof value !== 'string' || value.length < 1 || value.length > 200 ||
-      value.trim() !== value || /[\\u0000-\\u001f\\u007f]/.test(value)) {
+      value.trim() !== value) {
     throw new TypeError(label + ' is invalid');
   }
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) throw new TypeError(label + ' contains control characters');
+  }
   return value;
+}
+
+function readDenseStringArray(value, label, maximum) {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
+      value.length > maximum) {
+    throw new TypeError(label + ' must be a bounded ordinary array');
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== value.length + 1 || keys.some((key) =>
+    key !== 'length' && (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key) ||
+      Number(key) >= value.length))) {
+    throw new TypeError(label + ' must be dense and contain no extra properties');
+  }
+  const result = [];
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+      throw new TypeError(label + ' must not contain holes or accessors');
+    }
+    result.push(requireId(descriptor.value, label + ' item'));
+  }
+  return result;
 }
 
 /**
@@ -57,26 +83,17 @@ function normalizeProgressSnapshot(input, manifest) {
   if (!Number.isSafeInteger(snapshot.revision) || snapshot.revision < 1) {
     throw new TypeError('revision must be a positive safe integer');
   }
-  if (!Array.isArray(manifestRecord.unitIds) || manifestRecord.unitIds.length > 100000) {
-    throw new TypeError('manifest unitIds must be a bounded array');
-  }
-  const known = new Set();
-  for (const id of manifestRecord.unitIds) {
-    requireId(id, 'manifest unit id');
-    if (known.has(id)) throw new TypeError('manifest contains duplicate unit ids');
-    known.add(id);
-  }
-  if (!Array.isArray(snapshot.completedUnitIds) || snapshot.completedUnitIds.length > known.size) {
-    throw new TypeError('completedUnitIds must be a bounded array');
-  }
-  const completed = [];
+
+  const manifestIds = readDenseStringArray(manifestRecord.unitIds, 'manifest unitIds', 100000);
+  const known = new Set(manifestIds);
+  if (known.size !== manifestIds.length) throw new TypeError('manifest contains duplicate unit ids');
+
+  const completed = readDenseStringArray(snapshot.completedUnitIds, 'completedUnitIds', known.size);
   const seen = new Set();
-  for (const id of snapshot.completedUnitIds) {
-    requireId(id, 'completed unit id');
+  for (const id of completed) {
     if (!known.has(id)) throw new Error('progress references a unit outside the manifest');
     if (seen.has(id)) throw new TypeError('completedUnitIds contains duplicates');
     seen.add(id);
-    completed.push(id);
   }
 
   return Object.freeze({

@@ -34,10 +34,8 @@ function requireId(value, label) {
       value.trim() !== value) {
     throw new TypeError(label + ' is invalid');
   }
-  for (let index = 0; index < value.length; index += 1) {
-    const code = value.charCodeAt(index);
-    if (code <= 0x1f || code === 0x7f) throw new TypeError(label + ' contains control characters');
-  }
+  // Unicode Cc includes C0, DEL, and the C1 control range.
+  if (/\p{Cc}/u.test(value)) throw new TypeError(label + ' contains control characters');
   return value;
 }
 

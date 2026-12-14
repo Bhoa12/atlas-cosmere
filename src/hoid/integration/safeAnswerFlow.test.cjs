@@ -12,7 +12,10 @@ function fixture(overrides = {}) {
       payload: { readerId, workIds, chapterCeilings: { a: 12, b: 4 } }
     }),
     retrieveEvidence: async () => ({ status: 'verified', items: [{ id: 'ev-a' }] }),
-    validateDraft: async ({ draft }) => ({ status: draft.includes('future') ? 'rejected' : 'approved' }),
+    validateDraft: async ({ context, evidence, draft }) => {
+      calls.push({ validatedCeiling: context.chapterCeilings.a, evidenceId: evidence[0].id });
+      return { status: draft.includes('future') ? 'rejected' : 'approved' };
+    },
     readProgressRevision: async () => ({ status: 'verified', revision: 'r7' }),
     publishAtomically: async args => {
       calls.push(args);
@@ -91,4 +94,17 @@ test('rejects malformed requests and missing provider', async () => {
   assert.equal((await flow.answer({ ...request, workIds: [] }, { generate: async () => ({ text: 'x' }) })).reason,
     'invalid_request');
   assert.equal((await flow.answer(request, {})).reason, 'invalid_request');
+});
+
+test('provider receives deeply frozen data and cannot mutate validator evidence', async () => {
+  const { flow, calls } = fixture();
+  const result = await flow.answer(request, { generate: async input => {
+    assert.equal(Object.isFrozen(input.context.chapterCeilings), true);
+    assert.throws(() => { input.context.chapterCeilings.a = 999; }, TypeError);
+    assert.throws(() => { input.evidence[0].id = 'forged'; }, TypeError);
+    return { text: 'safe answer' };
+  }});
+  assert.equal(result.status, 'published');
+  assert.equal(calls[0].validatedCeiling, 12);
+  assert.equal(calls[0].evidenceId, 'ev-a');
 });

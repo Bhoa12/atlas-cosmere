@@ -1,0 +1,20 @@
+name: Hoid publication policy gate
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/safety/publicationPolicy.cjs'
+      - 'src/hoid/safety/publicationPolicy.test.cjs'
+      - 'docs/hoid/PUBLICATION_POLICY_GATE.md'
+      - '.github/workflows/hoid-publication-policy-gate.yml'
+  push:
+    branches:
+      - 'feat/hoid-publication-policy-gate-run11'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/safety/publicationPolicy.test.cjs

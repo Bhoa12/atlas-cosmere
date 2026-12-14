@@ -20,11 +20,27 @@ function safeHref(raw) {
       raw.includes('\\') || /^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith('//')) {
     throw new TypeError('Navigation href must be a relative EPUB resource path');
   }
-  const withoutFragment = raw.split('#', 1)[0];
-  let decoded;
-  try { decoded = decodeURIComponent(withoutFragment); } catch { throw new TypeError('Invalid href encoding'); }
+  const withoutFragment = raw.split('#', 1)[0].split('?', 1)[0];
+  let decoded = withoutFragment;
+  try {
+    // Decode repeatedly so double-encoded traversal cannot bypass this boundary.
+    for (let pass = 0; pass < 5; pass += 1) {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+      if (pass === 4 && /%[0-9a-f]{2}/i.test(decoded)) {
+        throw new TypeError('Excessively encoded href');
+      }
+    }
+  } catch (error) {
+    if (error instanceof TypeError && error.message === 'Excessively encoded href') throw error;
+    throw new TypeError('Invalid href encoding');
+  }
+  if (decoded.startsWith('/') || decoded.includes('\\\\') || /[\\u0000-\\u001f\\u007f]/.test(decoded)) {
+    throw new TypeError('Navigation href must be a safe relative resource path');
+  }
   const segments = decoded.split('/');
-  if (segments.some(segment => segment === '..' || segment === '.')) {
+  if (segments.some(segment => segment === '..' || segment === '.' || segment === '')) {
     throw new TypeError('Navigation href must not traverse directories');
   }
   return raw;

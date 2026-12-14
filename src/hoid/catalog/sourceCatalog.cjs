@@ -14,7 +14,7 @@ const COSMERE_WORKS = Object.freeze([
   ['white_sand_2', 'Arena blanca vol. 2'],
   ['white_sand_3', 'Arena blanca vol. 3'],
   ['tress', 'Trenza del mar Esmeralda'],
-  [' yumi', 'Yumi y el pintor de pesadillas'],
+  ['yumi', 'Yumi y el pintor de pesadillas'],
   ['sunlit_man', 'El Hombre Iluminado'],
   ['darkside_isles', 'Islas de la ascuaoscura'],
   ['arcanum_unbounded', 'Arcanum ilimitado']

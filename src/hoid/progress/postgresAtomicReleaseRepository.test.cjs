@@ -57,7 +57,7 @@ test('inserts the answer with an idempotency uniqueness boundary', async () => {
     manifestDigest: 'm', evidenceDigest: 'ev', decisionId: 'd',
     idempotencyKey: 'k', answer: 'safe'
   }));
-  assert.equal(id.id, '22');
+  assert.equal(id.id, 22);
   assert.match(pool.calls.find(x => x.sql.includes('INSERT INTO hoid_answers')).sql, /ON CONFLICT/);
 });
 

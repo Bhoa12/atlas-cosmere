@@ -9,7 +9,50 @@ function canonical(value) {
 }
 
 function digest(value) {
-  return createHash('sha256').update('hoid-runtime-v1\0' + canonical(value)).digest('hex');
+  return createHash('sha256').update('hoid-runtime-v1\\0' + canonical(value)).digest('hex');
+}
+
+// Copy bounded plain JSON into detached, deeply frozen data before crossing a trust boundary.
+function snapshotJson(value, limits = {}) {
+  const maxDepth = limits.maxDepth ?? 24;
+  const maxNodes = limits.maxNodes ?? 20000;
+  const seen = new WeakSet();
+  let nodes = 0;
+  function copy(input, depth) {
+    if (++nodes > maxNodes || depth > maxDepth) throw new TypeError('snapshot_limit');
+    if (input === null || typeof input === 'string' || typeof input === 'boolean') return input;
+    if (typeof input === 'number' && Number.isFinite(input)) return input;
+    if (typeof input !== 'object') throw new TypeError('non_json_value');
+    if (seen.has(input)) throw new TypeError('cyclic_value');
+    seen.add(input);
+    let output;
+    if (Array.isArray(input)) {
+      const descriptors = Object.getOwnPropertyDescriptors(input);
+      if (Reflect.ownKeys(input).some(k => k !== 'length' && (!/^(0|[1-9]\\d*)$/.test(String(k)) || Number(k) >= input.length))) {
+        throw new TypeError('array_extra_property');
+      }
+      output = [];
+      for (let i = 0; i < input.length; i++) {
+        const d = descriptors[String(i)];
+        if (!d || !Object.hasOwn(d, 'value')) throw new TypeError('sparse_or_accessor');
+        output.push(copy(d.value, depth + 1));
+      }
+    } else {
+      const proto = Object.getPrototypeOf(input);
+      if (proto !== Object.prototype && proto !== null) throw new TypeError('exotic_object');
+      const descriptors = Object.getOwnPropertyDescriptors(input);
+      if (Reflect.ownKeys(descriptors).some(k => typeof k !== 'string')) throw new TypeError('symbol_key');
+      output = Object.create(null);
+      for (const key of Object.keys(descriptors)) {
+        const d = descriptors[key];
+        if (!d.enumerable || !Object.hasOwn(d, 'value')) throw new TypeError('accessor_or_hidden_property');
+        output[key] = copy(d.value, depth + 1);
+      }
+    }
+    seen.delete(input);
+    return Object.freeze(output);
+  }
+  return copy(value, 0);
 }
 
 function requireFunction(name, value) {
@@ -56,13 +99,32 @@ function createHoidRuntime(ports) {
         e.chapterOrdinal > scope.maxChapterOrdinal || typeof e.evidenceId !== 'string')) {
         return { status: 'abstain', reason: 'evidence-out-of-scope' };
       }
+      if (new Set(evidence.map(e => e.evidenceId)).size !== evidence.length) {
+        return { status: 'abstain', reason: 'duplicate-evidence' };
+      }
 
-      const draft = await ports.generateDraft({ question: command.question, scope, evidence });
+      let providerInput;
+      try {
+        providerInput = snapshotJson({ question: command.question, scope, evidence });
+      } catch {
+        return { status: 'abstain', reason: 'provider-input-invalid' };
+      }
+      const draft = await ports.generateDraft(providerInput);
       if (!draft || !Array.isArray(draft.claims) || draft.claims.length === 0) {
         return { status: 'abstain', reason: 'invalid-draft' };
       }
-      const payloadDigest = digest({ claims: draft.claims, evidenceIds: evidence.map(e => e.evidenceId) });
-      const review = await ports.reviewClaims({ claims: draft.claims, evidence, scope, payloadDigest });
+
+      let reviewInput;
+      let payloadDigest;
+      try {
+        const claims = snapshotJson(draft.claims);
+        const evidenceForReview = snapshotJson(evidence);
+        payloadDigest = digest({ claims, evidenceIds: evidence.map(e => e.evidenceId) });
+        reviewInput = snapshotJson({ claims, evidence: evidenceForReview, scope, payloadDigest });
+      } catch {
+        return { status: 'abstain', reason: 'review-payload-invalid' };
+      }
+      const review = await ports.reviewClaims(reviewInput);
       if (!review || review.approved !== true || review.payloadDigest !== payloadDigest ||
           typeof review.reviewerId !== 'string' || !review.reviewerId ||
           !Array.isArray(review.decisions) || review.decisions.length !== draft.claims.length ||
@@ -94,4 +156,4 @@ function createHoidRuntime(ports) {
   });
 }
 
-module.exports = { createHoidRuntime, digest };
+module.exports = { createHoidRuntime, digest, snapshotJson };

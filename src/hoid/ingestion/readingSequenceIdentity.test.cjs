@@ -57,3 +57,28 @@ test('rejects non-XHTML spine resources and accessor-backed records', () => {
   Object.defineProperty(accessor, 'id', { enumerable: true, get() { return 'c1'; } });
   assert.throws(() => buildReadingSequence({ ...base, manifestItems: [accessor], spine: [] }), /data properties/);
 });
+
+test('rejects sparse arrays, accessor indices and custom array properties', () => {
+  const sparse = base.spine.slice();
+  delete sparse[1];
+  assert.throws(() => buildReadingSequence({ ...base, spine: sparse }), /holes or accessors/);
+  const accessorArray = base.spine.slice();
+  Object.defineProperty(accessorArray, '1', { enumerable: true, get() { return { idref: 'c1' }; } });
+  assert.throws(() => buildReadingSequence({ ...base, spine: accessorArray }), /holes or accessors/);
+  const decorated = base.manifestItems.slice();
+  decorated.extra = true;
+  assert.throws(() => buildReadingSequence({ ...base, manifestItems: decorated }), /custom or symbol/);
+});
+
+test('rejects percent-encoded traversal, separators and malformed escapes', () => {
+  for (const href of ['%2e%2e/outside.xhtml', 'text/%2E%2E/outside.xhtml', 'text/a%2fb.xhtml', 'text/a%5cb.xhtml', 'text/%ZZ.xhtml']) {
+    const manifestItems = [{ id: 'x', href, mediaType: 'application/xhtml+xml' }];
+    assert.throws(() => buildReadingSequence({ ...base, manifestItems, spine: [{ idref: 'x' }] }), /encoded unsafe|malformed percent/);
+  }
+});
+
+test('rejects unknown input fields and control characters in labels', () => {
+  assert.throws(() => buildReadingSequence({ ...base, trusted: true }), /unknown properties/);
+  const navLabels = [{ href: 'text/chapter-01.xhtml', label: 'Chapter\u0085One' }];
+  assert.throws(() => buildReadingSequence({ ...base, navLabels }), /without controls/);
+});

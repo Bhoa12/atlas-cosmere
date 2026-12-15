@@ -25,3 +25,11 @@ test('rejects unknown or accessor properties', () => {
   const accessor={...progress}; Object.defineProperty(accessor,'workId',{enumerable:true,get(){return 'other';}});
   assert.throws(() => run({progressSnapshot:accessor}), /accessor/);
 });
+
+test('rejects sparse and accessor-bearing evidence arrays without reading getters', () => {
+  const sparse = new Array(1);
+  assert.throws(() => run({ evidence:sparse }), /dense array/);
+  const hostile = [evidence[0]];
+  Object.defineProperty(hostile, '0', { enumerable:true, configurable:true, get(){ throw new Error('getter executed'); } });
+  assert.throws(() => run({ evidence:hostile }), /dense array/);
+});

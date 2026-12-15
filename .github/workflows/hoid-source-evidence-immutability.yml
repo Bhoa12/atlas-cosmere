@@ -5,7 +5,7 @@ on:
       - 'src/hoid/catalog/sourceVerificationContract.*'
       - '.github/workflows/hoid-source-evidence-immutability.yml'
   push:
-    branches: [fix/hoid-source-evidence-immutability-run20]
+    branches: [fix/hoid-source-evidence-immutability-run20b]
 jobs:
   test:
     runs-on: ubuntu-latest

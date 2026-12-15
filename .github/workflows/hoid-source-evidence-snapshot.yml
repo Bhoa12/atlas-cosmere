@@ -1,0 +1,21 @@
+name: Hoid source evidence snapshot
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/catalog/sourceVerificationContract.cjs'
+      - 'src/hoid/catalog/sourceEvidenceSnapshot.cjs'
+      - 'src/hoid/catalog/sourceEvidenceSnapshot.test.cjs'
+      - 'docs/hoid/SOURCE_EVIDENCE_SNAPSHOT.md'
+      - '.github/workflows/hoid-source-evidence-snapshot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/catalog/sourceEvidenceSnapshot.test.cjs

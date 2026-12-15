@@ -1,0 +1,19 @@
+name: Hoid Runtime Conformance
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/runtime/createHoidRuntime.cjs'
+      - 'src/hoid/runtime/createHoidRuntime.test.cjs'
+      - 'docs/hoid/RUNTIME_CONFORMANCE_GATE.md'
+      - '.github/workflows/hoid-runtime-conformance.yml'
+  push:
+    branches: ['feat/hoid-runtime-conformance-gate-run11']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/runtime/createHoidRuntime.test.cjs

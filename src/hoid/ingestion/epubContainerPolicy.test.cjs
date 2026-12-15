@@ -7,19 +7,21 @@ const { safeArchivePath, validateArchiveEntries } = require('./epubContainerPoli
 const entry = (name, compressedBytes = 100, uncompressedBytes = 100, extra = {}) =>
   ({ name, compressedBytes, uncompressedBytes, ...extra });
 
-test('accepts bounded relative EPUB paths and returns immutable metadata', () => {
+test('accepts bounded relative paths including normal ZIP directory entries', () => {
   const result = validateArchiveEntries([
     entry('mimetype', 20, 20),
+    entry('OEBPS/'),
     entry('OEBPS/content/chapter1.xhtml'),
     entry('META-INF/container.xml'),
   ]);
-  assert.equal(result.entries.length, 3);
+  assert.equal(result.entries.length, 4);
+  assert.equal(result.entries[1].path, 'OEBPS/');
   assert.equal(Object.isFrozen(result.entries[0]), true);
   assert.equal(Object.isFrozen(result.entries), true);
 });
 
 test('rejects traversal, absolute, drive, URL and backslash paths', () => {
-  for (const path of ['../secret', 'a/../secret', '/etc/passwd', 'C:/book', 'https://x/y', 'a\\\\b']) {
+  for (const path of ['../secret', 'a/../secret', '/etc/passwd', 'C:/book', 'https://x/y', 'a\\\\b', 'a//b', 'a/./b']) {
     assert.throws(() => safeArchivePath(path));
   }
 });

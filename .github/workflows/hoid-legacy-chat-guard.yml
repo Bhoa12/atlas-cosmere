@@ -1,0 +1,22 @@
+name: Hoid legacy chat guard
+on:
+  push:
+    branches: [fix/hoid-disable-unsafe-client-chat-run11]
+    paths:
+      - 'src/hoid/mobile/legacyChatGuard.mjs'
+      - 'src/hoid/mobile/legacyChatGuard.test.mjs'
+      - '.github/workflows/hoid-legacy-chat-guard.yml'
+  pull_request:
+    paths:
+      - 'src/hoid/mobile/legacyChatGuard.mjs'
+      - 'src/hoid/mobile/legacyChatGuard.test.mjs'
+      - '.github/workflows/hoid-legacy-chat-guard.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/mobile/legacyChatGuard.test.mjs

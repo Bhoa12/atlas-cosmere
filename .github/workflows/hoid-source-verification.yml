@@ -1,0 +1,20 @@
+name: Hoid source verification contract
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/catalog/sourceVerificationContract.*'
+      - '.github/workflows/hoid-source-verification.yml'
+  push:
+    branches: [feat/hoid-source-verification-state-run19]
+    paths:
+      - 'src/hoid/catalog/sourceVerificationContract.*'
+      - '.github/workflows/hoid-source-verification.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/catalog/sourceVerificationContract.test.cjs

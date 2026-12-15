@@ -16,25 +16,34 @@ async function recordAuthoritativeProgress(input, deps) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
       !deps || typeof deps !== 'object') return invalid('INVALID_REQUEST');
 
-  const allowed = ['readerId', 'workId', 'editionId', 'manifestDigest', 'ordinal', 'expectedRevision'];
+  const allowed = ['workId', 'editionId', 'manifestDigest', 'ordinal', 'expectedRevision'];
   const keys = Object.keys(input);
   if (keys.some((key) => !allowed.includes(key)) || keys.some((key) => {
     const descriptor = Object.getOwnPropertyDescriptor(input, key);
     return !descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value');
   })) return invalid('INVALID_REQUEST');
 
-  const { readerId, workId, editionId, manifestDigest, ordinal, expectedRevision } = input;
-  if (![readerId, workId, editionId].every((v) => typeof v === 'string' && IDENTIFIER.test(v)) ||
+  const { workId, editionId, manifestDigest, ordinal, expectedRevision } = input;
+  if (![workId, editionId].every((v) => typeof v === 'string' && IDENTIFIER.test(v)) ||
       typeof manifestDigest !== 'string' || !DIGEST.test(manifestDigest) ||
       !Number.isSafeInteger(ordinal) || ordinal < 0 ||
       !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
     return invalid('INVALID_REQUEST');
   }
 
-  if (!deps.catalog || typeof deps.catalog.resolveEdition !== 'function' ||
+  if (typeof deps.getAuthenticatedReaderId !== 'function' ||
+      !deps.catalog || typeof deps.catalog.resolveEdition !== 'function' ||
       !deps.store || typeof deps.store.compareAndAdvance !== 'function') {
     return invalid('AUTHORITY_UNAVAILABLE');
   }
+
+  let readerId;
+  try {
+    readerId = await deps.getAuthenticatedReaderId();
+  } catch {
+    return invalid('AUTHENTICATION_UNAVAILABLE');
+  }
+  if (typeof readerId !== 'string' || !IDENTIFIER.test(readerId)) return invalid('UNAUTHENTICATED');
 
   let edition;
   try {

@@ -28,6 +28,20 @@ function text(value, label, max = 160) {
   return value;
 }
 
+function denseValues(value, label, max = 100) {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
+      value.length < 1 || value.length > max) throw new TypeError(label + ' must be a bounded dense array');
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== value.length + 1 || !keys.includes('length')) throw new TypeError(label + ' must be dense');
+  const result = [];
+  for (let i = 0; i < value.length; i++) {
+    const d = Object.getOwnPropertyDescriptor(value, String(i));
+    if (!d || !Object.prototype.hasOwnProperty.call(d, 'value')) throw new TypeError(label + ' must contain data values only');
+    result.push(d.value);
+  }
+  return result;
+}
+
 function denseStrings(value, label, max = 50) {
   if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
       value.length < 1 || value.length > max) throw new TypeError(label + ' must be a bounded non-empty array');
@@ -44,10 +58,10 @@ function denseStrings(value, label, max = 50) {
 }
 
 function validateSemanticReview({ claims, review }) {
-  if (!Array.isArray(claims) || claims.length < 1 || claims.length > 100) throw new TypeError('claims must be bounded');
+  const claimItems = denseValues(claims, 'claims', 100);
   const claimMap = new Map();
-  for (let i = 0; i < claims.length; i++) {
-    const claim = exactRecord(claims[i], ['id', 'evidenceIds'], 'claim[' + i + ']');
+  for (let i = 0; i < claimItems.length; i++) {
+    const claim = exactRecord(claimItems[i], ['id', 'evidenceIds'], 'claim[' + i + ']');
     const id = text(claim.id, 'claim id');
     if (claimMap.has(id)) throw new TypeError('duplicate claim id');
     claimMap.set(id, new Set(denseStrings(claim.evidenceIds, 'claim evidenceIds', 20)));
@@ -58,12 +72,13 @@ function validateSemanticReview({ claims, review }) {
   const reviewerId = text(r.reviewerId, 'reviewerId');
   const reviewerVersion = text(r.reviewerVersion, 'reviewerVersion');
   const decisionId = text(r.decisionId, 'decisionId');
-  if (!Array.isArray(r.claimReviews) || r.claimReviews.length !== claimMap.size) {
+  const reviewItems = denseValues(r.claimReviews, 'claimReviews', 100);
+  if (reviewItems.length !== claimMap.size) {
     throw new Error('review must contain exactly one result per claim');
   }
   const seen = new Set();
-  for (let i = 0; i < r.claimReviews.length; i++) {
-    const item = exactRecord(r.claimReviews[i], CLAIM_REVIEW_KEYS, 'claimReview[' + i + ']');
+  for (let i = 0; i < reviewItems.length; i++) {
+    const item = exactRecord(reviewItems[i], CLAIM_REVIEW_KEYS, 'claimReview[' + i + ']');
     const claimId = text(item.claimId, 'review claimId');
     const allowedEvidence = claimMap.get(claimId);
     if (!allowedEvidence || seen.has(claimId)) throw new Error('review contains unknown or duplicate claim');

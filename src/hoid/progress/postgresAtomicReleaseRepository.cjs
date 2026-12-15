@@ -1,6 +1,7 @@
 'use strict';
 
 const { createHash } = require('node:crypto');
+const { parseSafePgInteger } = require('./postgresIntegerCodec.cjs');
 
 class IdempotencyConflictError extends Error {
   constructor() {
@@ -17,6 +18,7 @@ function digestAnswer(answer) {
  * PostgreSQL adapter for atomicAnswerRelease.cjs.
  * pool must expose connect(); the returned client must expose query() and release().
  * All reads/writes in one callback use the same checked-out client and transaction.
+ * PostgreSQL int8 values are decoded without lossy Number coercion.
  */
 function createPostgresAtomicReleaseRepository(pool) {
   if (!pool || typeof pool.connect !== 'function') {
@@ -47,7 +49,7 @@ function createPostgresAtomicReleaseRepository(pool) {
               workId: row.work_id,
               editionId: row.edition_id,
               manifestDigest: row.manifest_digest,
-              revision: Number(row.revision)
+              revision: parseSafePgInteger(row.revision, 'progress revision')
             };
           },
           async insertAnswer(record) {
@@ -63,7 +65,9 @@ function createPostgresAtomicReleaseRepository(pool) {
                record.manifestDigest, record.evidenceDigest, record.decisionId,
                record.idempotencyKey, record.answer, answerDigest]
             );
-            if (inserted.rows[0]) return { id: inserted.rows[0].answer_id };
+            if (inserted.rows[0]) {
+              return { id: parseSafePgInteger(inserted.rows[0].answer_id, 'answer id') };
+            }
 
             const existing = await client.query(
               `SELECT answer_id, answer_digest, work_id, edition_id, progress_revision,
@@ -76,13 +80,16 @@ function createPostgresAtomicReleaseRepository(pool) {
             const row = existing.rows[0];
             if (!row || row.answer_digest !== answerDigest ||
                 row.work_id !== record.workId || row.edition_id !== record.editionId ||
-                Number(row.progress_revision) !== record.progressRevision ||
+                parseSafePgInteger(row.progress_revision, 'stored progress revision') !== record.progressRevision ||
                 row.manifest_digest !== record.manifestDigest ||
                 row.evidence_digest !== record.evidenceDigest ||
                 row.decision_id !== record.decisionId) {
               throw new IdempotencyConflictError();
             }
-            return { id: row.answer_id, replayed: true };
+            return {
+              id: parseSafePgInteger(row.answer_id, 'answer id'),
+              replayed: true
+            };
           }
         });
         const value = await callback(tx);

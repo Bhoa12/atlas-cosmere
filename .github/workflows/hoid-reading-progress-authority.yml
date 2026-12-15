@@ -1,0 +1,23 @@
+name: Hoid reading progress authority
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/progress/**'
+      - 'docs/hoid/READING_PROGRESS_AUTHORITY.md'
+      - '.github/workflows/hoid-reading-progress-authority.yml'
+  push:
+    branches:
+      - 'feat/hoid-progress-authority-command-run11'
+    paths:
+      - 'src/hoid/progress/**'
+      - 'docs/hoid/READING_PROGRESS_AUTHORITY.md'
+      - '.github/workflows/hoid-reading-progress-authority.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/progress/recordReadingProgress.test.cjs

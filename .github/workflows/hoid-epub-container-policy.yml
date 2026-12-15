@@ -1,0 +1,22 @@
+name: Hoid EPUB container policy
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/ingestion/**'
+      - 'docs/hoid/EPUB_CONTAINER_SECURITY.md'
+      - '.github/workflows/hoid-epub-container-policy.yml'
+  push:
+    branches: ['feat/hoid-epub-container-safety-run22']
+    paths:
+      - 'src/hoid/ingestion/**'
+      - 'docs/hoid/EPUB_CONTAINER_SECURITY.md'
+      - '.github/workflows/hoid-epub-container-policy.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/ingestion/epubContainerPolicy.test.cjs

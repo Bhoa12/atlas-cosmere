@@ -10,7 +10,7 @@ const FIELDS = Object.freeze({
   indexed: Object.freeze(['indexDigest', 'indexedUnitCount', 'contentPolicy'])
 });
 
-function ownDataRecord(value, label) {
+function ownDataRecord(value, label, nestedKeys = new Set()) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError(label + ' must be a plain record');
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) throw new TypeError(label + ' must be a plain record');
@@ -22,7 +22,7 @@ function ownDataRecord(value, label) {
       throw new TypeError(label + ' cannot contain accessors');
     }
     const item = descriptor.value;
-    if (item !== null && !['string', 'number', 'boolean'].includes(typeof item)) {
+    if (nestedKeys.has(key)) {\n      if (!item || typeof item !== 'object' || Array.isArray(item)) throw new TypeError(label + ' nested field must be a plain record');\n      const nestedProto = Object.getPrototypeOf(item);\n      if (nestedProto !== Object.prototype && nestedProto !== null) throw new TypeError(label + ' nested field must be a plain record');\n      result[key] = item;\n      continue;\n    }\n    if (item !== null && !['string', 'number', 'boolean'].includes(typeof item)) {
       throw new TypeError(label + ' values must be JSON primitives');
     }
     if (typeof item === 'number' && !Number.isFinite(item)) throw new TypeError(label + ' numbers must be finite');
@@ -47,7 +47,7 @@ function snapshotEvidence(status, evidence) {
 }
 
 function createVerifiedSourceRecord(input) {
-  const record = ownDataRecord(input, 'source record');
+  const record = ownDataRecord(input, 'source record', new Set(['evidence']));
   const allowed = new Set(['sourceId', 'sourceClass', 'status', 'evidence']);
   for (const key of Object.keys(record)) if (!allowed.has(key)) throw new TypeError('unexpected source record field: ' + key);
   for (const key of allowed) if (!Object.prototype.hasOwnProperty.call(record, key)) throw new TypeError('missing source record field: ' + key);

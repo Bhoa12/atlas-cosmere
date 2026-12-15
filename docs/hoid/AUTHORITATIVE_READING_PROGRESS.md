@@ -8,7 +8,7 @@ The mobile application may propose a reading position, but it never authorizes n
 
 `recordAuthoritativeProgress(input, { catalog, store })` accepts only:
 
-- `readerId`: authenticated server-side identity (never copied from an untrusted request body).
+- Reader identity: injected by the authentication adapter through `getAuthenticatedReaderId()`; it is never accepted from the request body.
 - `workId`, `editionId`: catalog identifiers.
 - `manifestDigest`: SHA-256 digest of the verified EPUB navigation/spine manifest.
 - `ordinal`: zero-based verified reading-unit ordinal.

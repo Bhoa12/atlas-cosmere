@@ -29,7 +29,7 @@ function plainRecord(value, label) {
 
 function nonEmpty(value, label) {
   if (typeof value !== 'string' || value.length === 0 || value.trim() !== value ||
-      /[\\p{Cc}]/u.test(value)) throw new TypeError(label + ' is invalid');
+      /\p{Cc}/u.test(value)) throw new TypeError(label + ' is invalid');
   return value;
 }
 

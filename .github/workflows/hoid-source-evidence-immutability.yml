@@ -1,0 +1,17 @@
+name: Hoid source evidence immutability
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/catalog/sourceVerificationContract.*'
+      - '.github/workflows/hoid-source-evidence-immutability.yml'
+  push:
+    branches: [fix/hoid-source-evidence-immutability-run20]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/catalog/sourceVerificationContract.test.cjs

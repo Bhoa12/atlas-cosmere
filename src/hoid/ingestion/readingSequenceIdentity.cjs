@@ -19,22 +19,53 @@ function plainRecord(value, label) {
   return value;
 }
 
+function denseDataArray(value, label, maximum) {
+  if (!Array.isArray(value) || value.length > maximum) {
+    throw new TypeError(label + ' must be a bounded dense array');
+  }
+  const keys = Reflect.ownKeys(value);
+  if (keys.some((key) => key !== 'length' && (typeof key !== 'string' || !/^(0|[1-9][0-9]*)$/.test(key)))) {
+    throw new TypeError(label + ' must not contain custom or symbol properties');
+  }
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || !descriptor.enumerable || !('value' in descriptor)) {
+      throw new TypeError(label + ' must not contain holes or accessors');
+    }
+  }
+  return value;
+}
+
 function nonEmpty(value, label) {
-  if (typeof value !== 'string' || value.length === 0 || value.trim() !== value) {
-    throw new TypeError(label + ' must be a non-empty trimmed string');
+  if (typeof value !== 'string' || value.length === 0 || value.trim() !== value ||
+      /[\u0000-\u001f\u007f-\u009f]/u.test(value)) {
+    throw new TypeError(label + ' must be a non-empty trimmed string without controls');
   }
   return value;
 }
 
 function safeHref(value, label) {
   nonEmpty(value, label);
-  if (value.startsWith('/') || value.includes('\\') || /^[a-z][a-z0-9+.-]*:/i.test(value)) {
-    throw new TypeError(label + ' must be a package-relative href');
+  if (value.startsWith('/') || value.includes('\\') || value.includes('?') ||
+      /^[a-z][a-z0-9+.-]*:/i.test(value)) {
+    throw new TypeError(label + ' must be a package-relative href without query strings');
   }
   const path = value.split('#', 1)[0];
   const segments = path.split('/');
   if (segments.some((part) => part === '' || part === '.' || part === '..')) {
     throw new TypeError(label + ' contains an unsafe path segment');
+  }
+  for (const segment of segments) {
+    let decoded;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      throw new TypeError(label + ' contains malformed percent encoding');
+    }
+    if (decoded === '.' || decoded === '..' || decoded.includes('/') || decoded.includes('\\') ||
+        /[\u0000-\u001f\u007f-\u009f]/u.test(decoded)) {
+      throw new TypeError(label + ' contains an encoded unsafe path segment');
+    }
   }
   return value;
 }
@@ -49,15 +80,19 @@ function digest(value) {
  */
 function buildReadingSequence(input) {
   plainRecord(input, 'input');
+  const allowed = new Set(['workId', 'editionId', 'manifestDigest', 'manifestItems', 'spine', 'navLabels']);
+  if (Reflect.ownKeys(input).some((key) => !allowed.has(key))) {
+    throw new TypeError('input contains unknown properties');
+  }
   const workId = nonEmpty(input.workId, 'workId');
   const editionId = nonEmpty(input.editionId, 'editionId');
   const manifestDigest = nonEmpty(input.manifestDigest, 'manifestDigest');
   if (!/^[a-f0-9]{64}$/i.test(manifestDigest)) {
     throw new TypeError('manifestDigest must be a SHA-256 hex digest');
   }
-  if (!Array.isArray(input.manifestItems) || !Array.isArray(input.spine)) {
-    throw new TypeError('manifestItems and spine must be arrays');
-  }
+  denseDataArray(input.manifestItems, 'manifestItems', 20000);
+  denseDataArray(input.spine, 'spine', 20000);
+  const navLabels = input.navLabels === undefined ? [] : denseDataArray(input.navLabels, 'navLabels', 20000);
   const items = new Map();
   for (const raw of input.manifestItems) {
     const item = plainRecord(raw, 'manifest item');
@@ -68,7 +103,7 @@ function buildReadingSequence(input) {
     items.set(id, Object.freeze({ id, href, mediaType: item.mediaType }));
   }
   const labels = new Map();
-  for (const raw of (input.navLabels || [])) {
+  for (const raw of navLabels) {
     const entry = plainRecord(raw, 'navigation label');
     const href = safeHref(entry.href, 'navigation href');
     const label = nonEmpty(entry.label, 'navigation label text');

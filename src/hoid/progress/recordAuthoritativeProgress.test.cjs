@@ -6,7 +6,7 @@ const { recordAuthoritativeProgress } = require('./recordAuthoritativeProgress.c
 
 const digest = 'a'.repeat(64);
 const input = {
-  readerId: 'reader-1', workId: 'mistborn-era-1', editionId: 'edition-en-1',
+  workId: 'mistborn-era-1', editionId: 'edition-en-1',
   manifestDigest: digest, ordinal: 12, expectedRevision: 4
 };
 const catalog = {
@@ -22,48 +22,48 @@ const store = {
 };
 
 test('records only a catalog-verified position with a newer revision', async () => {
-  const result = await recordAuthoritativeProgress(input, { catalog, store });
+  const result = await recordAuthoritativeProgress(input, { catalog, store, getAuthenticatedReaderId: async () => 'reader-1' });
   assert.equal(result.status, 'recorded');
   assert.equal(result.revision, 5);
 });
 
 test('rejects a client position outside the verified edition', async () => {
-  const result = await recordAuthoritativeProgress({ ...input, ordinal: 41 }, { catalog, store });
+  const result = await recordAuthoritativeProgress({ ...input, ordinal: 41 }, { catalog, store, getAuthenticatedReaderId: async () => 'reader-1' });
   assert.equal(result.code, 'EDITION_OR_POSITION_NOT_VERIFIED');
 });
 
 test('rejects an edition manifest mismatch', async () => {
-  const result = await recordAuthoritativeProgress({ ...input, manifestDigest: 'b'.repeat(64) }, { catalog, store });
+  const result = await recordAuthoritativeProgress({ ...input, manifestDigest: 'b'.repeat(64) }, { catalog, store, getAuthenticatedReaderId: async () => 'reader-1' });
   assert.equal(result.code, 'EDITION_OR_POSITION_NOT_VERIFIED');
 });
 
 test('fails closed on a stale concurrent update', async () => {
   const result = await recordAuthoritativeProgress(input, {
-    catalog, store: { async compareAndAdvance() { return { status: 'conflict' }; } }
+    catalog, getAuthenticatedReaderId: async () => 'reader-1', store: { async compareAndAdvance() { return { status: 'conflict' }; } }
   });
   assert.equal(result.code, 'PROGRESS_CONFLICT');
 });
 
 test('does not trust an adapter that fails to confirm persistence', async () => {
   const result = await recordAuthoritativeProgress(input, {
-    catalog, store: { async compareAndAdvance() { return { status: 'advanced', revision: 4 }; } }
+    catalog, getAuthenticatedReaderId: async () => 'reader-1', store: { async compareAndAdvance() { return { status: 'advanced', revision: 4 }; } }
   });
   assert.equal(result.code, 'PERSISTENCE_UNCONFIRMED');
 });
 
 test('rejects unknown fields instead of silently accepting client authority', async () => {
-  const result = await recordAuthoritativeProgress({ ...input, isAdmin: true }, { catalog, store });
+  const result = await recordAuthoritativeProgress({ ...input, readerId: 'attacker', isAdmin: true }, { catalog, store, getAuthenticatedReaderId: async () => 'reader-1' });
   assert.equal(result.code, 'INVALID_REQUEST');
 });
 
 test('fails closed when the catalog is unavailable', async () => {
   const result = await recordAuthoritativeProgress(input, {
-    catalog: { async resolveEdition() { throw new Error('offline'); } }, store
+    catalog: { async resolveEdition() { throw new Error('offline'); } }, store, getAuthenticatedReaderId: async () => 'reader-1'
   });
   assert.equal(result.code, 'CATALOG_UNAVAILABLE');
 });
 
 test('fails closed when the persistence adapter is unavailable', async () => {
-  const result = await recordAuthoritativeProgress(input, { catalog });
+  const result = await recordAuthoritativeProgress(input, { catalog, getAuthenticatedReaderId: async () => 'reader-1' });
   assert.equal(result.code, 'AUTHORITY_UNAVAILABLE');
 });

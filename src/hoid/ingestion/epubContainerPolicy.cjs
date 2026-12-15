@@ -21,11 +21,12 @@ function safeArchivePath(name) {
       name.startsWith('/') || /^[a-z]:/i.test(name)) {
     fail('EPUB_PATH_UNSAFE', 'Absolute, URL-like, drive and backslash paths are forbidden');
   }
-  const parts = name.split('/');
+  const isDirectory = name.endsWith('/');
+  const parts = (isDirectory ? name.slice(0, -1) : name).split('/');
   if (parts.some(part => part === '..' || part === '.' || part.length === 0)) {
     fail('EPUB_PATH_TRAVERSAL', 'Dot segments and empty path segments are forbidden');
   }
-  return parts.join('/');
+  return parts.join('/') + (isDirectory ? '/' : '');
 }
 
 function validateArchiveEntries(entries, limits = {}) {
@@ -39,11 +40,9 @@ function validateArchiveEntries(entries, limits = {}) {
   if (entries.length === 0 || entries.length > policy.maxEntries) {
     fail('EPUB_ENTRY_COUNT', 'Archive entry count is outside configured bounds');
   }
-
   const seen = new Set();
   let total = 0;
   const accepted = [];
-
   for (const entry of entries) {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
       fail('EPUB_ENTRY_INVALID', 'Malformed archive entry');
@@ -52,7 +51,6 @@ function validateArchiveEntries(entries, limits = {}) {
     const folded = path.normalize('NFC').toLocaleLowerCase('en-US');
     if (seen.has(folded)) fail('EPUB_DUPLICATE_PATH', 'Duplicate or case-colliding archive path');
     seen.add(folded);
-
     if (entry.symlink === true || entry.encrypted === true) {
       fail('EPUB_ENTRY_UNSUPPORTED', 'Symlinks and encrypted entries are not accepted');
     }

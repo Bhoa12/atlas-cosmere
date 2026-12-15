@@ -1,13 +1,16 @@
 'use strict';
 
 const STATES = Object.freeze([
-  'declared-index',
-  'located',
-  'parsed',
-  'manifest-verified',
-  'indexed'
+  'declared-index', 'located', 'parsed', 'manifest-verified', 'indexed'
 ]);
 const SOURCE_CLASSES = Object.freeze(['private-epub', 'public-candidate']);
+const EVIDENCE_FIELDS = Object.freeze({
+  'declared-index': ['catalogEntryId'],
+  located: ['catalogEntryId', 'storageRef', 'byteLength', 'sha256'],
+  parsed: ['catalogEntryId', 'storageRef', 'byteLength', 'sha256', 'containerFormat', 'packageDocumentPath'],
+  'manifest-verified': ['catalogEntryId', 'storageRef', 'byteLength', 'sha256', 'containerFormat', 'packageDocumentPath', 'manifestDigest', 'unitCount'],
+  indexed: ['catalogEntryId', 'storageRef', 'byteLength', 'sha256', 'containerFormat', 'packageDocumentPath', 'manifestDigest', 'unitCount', 'indexDigest', 'indexedUnitCount', 'contentPolicy']
+});
 
 function plainRecord(value, label) {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
@@ -16,8 +19,8 @@ function plainRecord(value, label) {
   }
   for (const key of Reflect.ownKeys(value)) {
     if (typeof key !== 'string') throw new TypeError(label + ' cannot contain symbol keys');
-    const d = Object.getOwnPropertyDescriptor(value, key);
-    if (!d || !Object.prototype.hasOwnProperty.call(d, 'value')) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
       throw new TypeError(label + ' cannot contain accessors');
     }
   }
@@ -26,54 +29,75 @@ function plainRecord(value, label) {
 
 function nonEmpty(value, label) {
   if (typeof value !== 'string' || value.length === 0 || value.trim() !== value ||
-      /[\p{Cc}]/u.test(value)) throw new TypeError(label + ' is invalid');
+      /\p{Cc}/u.test(value)) throw new TypeError(label + ' is invalid');
   return value;
 }
 
-function safeCount(value, label) {
-  if (!Number.isSafeInteger(value) || value < 0) throw new TypeError(label + ' must be a non-negative safe integer');
+function safeCount(value, label, positive = false) {
+  if (!Number.isSafeInteger(value) || value < (positive ? 1 : 0)) {
+    throw new TypeError(label + ' must be a ' + (positive ? 'positive' : 'non-negative') + ' safe integer');
+  }
   return value;
 }
 
-function validateEvidence(state, evidence) {
-  plainRecord(evidence, 'evidence');
-  const required = {
-    'declared-index': ['catalogEntryId'],
-    located: ['storageRef', 'byteLength', 'sha256'],
-    parsed: ['containerFormat', 'packageDocumentPath'],
-    'manifest-verified': ['manifestDigest', 'unitCount'],
-    indexed: ['indexDigest', 'indexedUnitCount', 'contentPolicy']
-  }[state];
-  for (const key of required) {
-    if (!Object.prototype.hasOwnProperty.call(evidence, key)) throw new TypeError('missing evidence: ' + key);
+function digest(value, label) {
+  if (typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value)) {
+    throw new TypeError(label + ' must be a lowercase SHA-256 digest');
   }
-  if (state === 'declared-index') nonEmpty(evidence.catalogEntryId, 'catalogEntryId');
-  if (state === 'located') {
-    nonEmpty(evidence.storageRef, 'storageRef');
-    if (safeCount(evidence.byteLength, 'byteLength') < 1) throw new TypeError('byteLength must be positive');
-    if (!/^[a-f0-9]{64}$/.test(evidence.sha256)) throw new TypeError('sha256 must be lowercase hex');
+}
+
+function snapshotEvidence(value, state) {
+  plainRecord(value, 'evidence');
+  const allowed = EVIDENCE_FIELDS[state];
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== 'string' || !allowed.includes(key)) {
+      throw new TypeError('evidence contains unknown field: ' + String(key));
+    }
   }
-  if (state === 'parsed') {
-    if (evidence.containerFormat !== 'epub') throw new TypeError('unsupported container format');
-    nonEmpty(evidence.packageDocumentPath, 'packageDocumentPath');
+  for (const key of allowed) {
+    if (!Object.prototype.hasOwnProperty.call(value, key)) {
+      throw new TypeError('missing evidence: ' + key);
+    }
   }
-  if (state === 'manifest-verified') {
-    if (!/^[a-f0-9]{64}$/.test(evidence.manifestDigest)) throw new TypeError('invalid manifestDigest');
-    if (safeCount(evidence.unitCount, 'unitCount') < 1) throw new TypeError('unitCount must be positive');
+
+  const copy = Object.create(null);
+  for (const key of allowed) {
+    const item = value[key];
+    if (item !== null && typeof item === 'object') {
+      throw new TypeError('evidence values must be immutable primitives');
+    }
+    copy[key] = item;
   }
-  if (state === 'indexed') {
-    if (!/^[a-f0-9]{64}$/.test(evidence.indexDigest)) throw new TypeError('invalid indexDigest');
-    if (safeCount(evidence.indexedUnitCount, 'indexedUnitCount') < 1) throw new TypeError('indexedUnitCount must be positive');
-    if (evidence.contentPolicy !== 'metadata-and-original-summaries') {
+
+  nonEmpty(copy.catalogEntryId, 'catalogEntryId');
+  if (allowed.includes('storageRef')) {
+    nonEmpty(copy.storageRef, 'storageRef');
+    safeCount(copy.byteLength, 'byteLength', true);
+    digest(copy.sha256, 'sha256');
+  }
+  if (allowed.includes('containerFormat')) {
+    if (copy.containerFormat !== 'epub') throw new TypeError('unsupported container format');
+    nonEmpty(copy.packageDocumentPath, 'packageDocumentPath');
+  }
+  if (allowed.includes('manifestDigest')) {
+    digest(copy.manifestDigest, 'manifestDigest');
+    safeCount(copy.unitCount, 'unitCount', true);
+  }
+  if (allowed.includes('indexDigest')) {
+    digest(copy.indexDigest, 'indexDigest');
+    safeCount(copy.indexedUnitCount, 'indexedUnitCount', true);
+    if (copy.contentPolicy !== 'metadata-and-original-summaries') {
       throw new TypeError('protected source text must not be copied into the index');
     }
   }
+  return Object.freeze(copy);
 }
 
 function createSourceVerificationRecord(input) {
   plainRecord(input, 'source record');
   const keys = ['sourceId', 'sourceClass', 'status', 'evidence'];
-  if (Reflect.ownKeys(input).length !== keys.length || keys.some(k => !Object.prototype.hasOwnProperty.call(input, k))) {
+  if (Reflect.ownKeys(input).length !== keys.length ||
+      keys.some(key => !Object.prototype.hasOwnProperty.call(input, key))) {
     throw new TypeError('source record has missing or unknown fields');
   }
   const sourceId = nonEmpty(input.sourceId, 'sourceId');
@@ -82,12 +106,11 @@ function createSourceVerificationRecord(input) {
   if (input.sourceClass === 'public-candidate' && input.status !== 'declared-index') {
     throw new Error('public candidates cannot be treated as privately ingested sources');
   }
-  validateEvidence(input.status, input.evidence);
   return Object.freeze({
     sourceId,
     sourceClass: input.sourceClass,
     status: input.status,
-    evidence: Object.freeze({ ...input.evidence })
+    evidence: snapshotEvidence(input.evidence, input.status)
   });
 }
 
@@ -96,18 +119,21 @@ function advanceSourceVerification(current, nextStatus, evidence) {
   const from = STATES.indexOf(record.status);
   const to = STATES.indexOf(nextStatus);
   if (to !== from + 1) throw new Error('source verification must advance exactly one state');
-  const mergedEvidence = { ...record.evidence, ...plainRecord(evidence, 'new evidence') };
+  const additions = plainRecord(evidence, 'new evidence');
+  const merged = Object.assign(Object.create(null), record.evidence);
+  for (const key of Reflect.ownKeys(additions)) {
+    if (typeof key !== 'string' || Object.prototype.hasOwnProperty.call(merged, key)) {
+      throw new TypeError('new evidence cannot replace or duplicate an existing field');
+    }
+    const descriptor = Object.getOwnPropertyDescriptor(additions, key);
+    merged[key] = descriptor.value;
+  }
   return createSourceVerificationRecord({
     sourceId: record.sourceId,
     sourceClass: record.sourceClass,
     status: nextStatus,
-    evidence: mergedEvidence
+    evidence: merged
   });
 }
 
-module.exports = {
-  STATES,
-  SOURCE_CLASSES,
-  createSourceVerificationRecord,
-  advanceSourceVerification
-};
+module.exports = { STATES, SOURCE_CLASSES, createSourceVerificationRecord, advanceSourceVerification };

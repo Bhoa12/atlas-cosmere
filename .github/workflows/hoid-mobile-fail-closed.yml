@@ -1,0 +1,19 @@
+name: Hoid mobile fail-closed check
+on:
+  pull_request:
+    paths:
+      - 'src/screens/HoidScreen.tsx'
+      - 'src/hoid/mobile/HoidScreen.security.test.mjs'
+      - '.github/workflows/hoid-mobile-fail-closed.yml'
+  push:
+    branches:
+      - 'fix/hoid-mobile-legacy-entrypoint-run11'
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/mobile/HoidScreen.security.test.mjs

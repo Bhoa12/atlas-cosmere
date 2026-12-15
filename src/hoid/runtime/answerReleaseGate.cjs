@@ -46,11 +46,19 @@ function validateClaims(raw,evidence){
   return Object.freeze({text:c.text,evidenceIds:Object.freeze(ids)});
  }));
 }
-function prepareAnswerRelease({progressSnapshot,currentProgressSnapshot,evidence,claims,semanticReview}){
+async function prepareAnswerRelease({progressSnapshot,evidence,claims,semanticReview,readCurrentProgress}){
  const before=validateSnapshot(progressSnapshot);const admittedEvidence=validateEvidenceBatch(evidence,before);const admittedClaims=validateClaims(claims,admittedEvidence);
  if(typeof semanticReview!=='function')throw new Error('semantic reviewer is required; abstaining');
- if(semanticReview({claims:admittedClaims,evidence:admittedEvidence,progress:before})!==true)throw new Error('semantic review did not approve every claim; abstaining');
- const current=validateSnapshot(currentProgressSnapshot);if(!sameSnapshot(before,current))throw new Error('reading progress changed during generation; discard draft');
+ if(typeof readCurrentProgress!=='function')throw new Error('authoritative progress reader is required; abstaining');
+ let approved;
+ try{approved=await semanticReview({claims:admittedClaims,evidence:admittedEvidence,progress:before});}
+ catch{throw new Error('semantic review failed; abstaining');}
+ if(approved!==true)throw new Error('semantic review did not approve every claim; abstaining');
+ let latestRaw;
+ try{latestRaw=await readCurrentProgress({readerSessionId:before.readerSessionId,workId:before.workId,editionId:before.editionId});}
+ catch{throw new Error('authoritative progress re-read failed; abstaining');}
+ const latest=validateSnapshot(latestRaw);
+ if(!sameSnapshot(before,latest))throw new Error('reading progress changed during generation; discard draft');
  return Object.freeze({status:'authorized-draft',workId:before.workId,editionId:before.editionId,manifestRevision:before.manifestRevision,progressRevision:before.progressRevision,claims:admittedClaims});
 }
 module.exports={prepareAnswerRelease,validateSnapshot,validateEvidenceBatch,validateClaims};

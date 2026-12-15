@@ -1,0 +1,23 @@
+name: Hoid answer release gate
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/runtime/**'
+      - 'docs/hoid/ANSWER_RELEASE_GATE.md'
+      - '.github/workflows/hoid-answer-release-gate.yml'
+  push:
+    branches:
+      - 'feat/hoid-provider-neutral-release-gate-run11'
+    paths:
+      - 'src/hoid/runtime/**'
+      - 'docs/hoid/ANSWER_RELEASE_GATE.md'
+      - '.github/workflows/hoid-answer-release-gate.yml'
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/runtime/answerReleaseGate.test.cjs

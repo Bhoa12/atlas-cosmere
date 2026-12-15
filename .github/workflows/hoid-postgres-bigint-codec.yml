@@ -1,0 +1,19 @@
+name: Hoid PostgreSQL BIGINT codec
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/progress/postgresIntegerCodec.cjs'
+      - 'src/hoid/progress/postgresIntegerCodec.test.cjs'
+      - '.github/workflows/hoid-postgres-bigint-codec.yml'
+  push:
+    branches:
+      - 'fix/hoid-postgres-bigint-boundary-run17'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/progress/postgresIntegerCodec.test.cjs

@@ -1,0 +1,19 @@
+name: Hoid authoritative progress contract
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/progress/**'
+      - 'docs/hoid/AUTHORITATIVE_READING_PROGRESS.md'
+      - '.github/workflows/hoid-authoritative-progress.yml'
+  workflow_dispatch:
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/progress/recordAuthoritativeProgress.test.cjs

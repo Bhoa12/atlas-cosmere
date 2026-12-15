@@ -1,0 +1,25 @@
+name: Hoid reading sequence identity
+
+on:
+  pull_request:
+    paths:
+      - 'src/hoid/ingestion/readingSequenceIdentity.cjs'
+      - 'src/hoid/ingestion/readingSequenceIdentity.test.cjs'
+      - 'docs/hoid/READING_SEQUENCE_IDENTITY.md'
+      - '.github/workflows/hoid-reading-sequence-identity.yml'
+  push:
+    branches:
+      - 'feat/hoid-reading-sequence-identity-run11'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/ingestion/readingSequenceIdentity.test.cjs

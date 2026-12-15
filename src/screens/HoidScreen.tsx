@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList, KeyboardAvoidingView, Platform } from 'react-native';
 import { legacyChatDecision } from '../hoid/mobile/legacyChatGuard.mjs';
 
 interface Mensaje {
@@ -9,7 +9,6 @@ interface Mensaje {
 }
 
 export const HoidScreen: React.FC = () => {
-  const [cargando, setCargando] = useState(false);
   const [mensajes, setMensajes] = useState<Mensaje[]>([{
     id: '1',
     emisor: 'hoid',
@@ -19,7 +18,7 @@ export const HoidScreen: React.FC = () => {
 
   const enviarMensaje = () => {
     const pregunta = input.trim();
-    if (!pregunta || cargando) return;
+    if (!pregunta) return;
 
     const decision = legacyChatDecision();
     setMensajes(prev => [
@@ -49,7 +48,6 @@ export const HoidScreen: React.FC = () => {
           </View>
         )}
       />
-      {cargando && <ActivityIndicator color="#818cf8" style={{ marginVertical: 8 }} />}
       <View style={styles.inputContainer}>
         <TextInput
           style={styles.input}

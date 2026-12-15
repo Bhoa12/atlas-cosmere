@@ -55,3 +55,14 @@ test('rejects unknown fields, accessors and unsupported schema versions', () => 
   assert.throws(() => validateSemanticReview({ claims, review: hostile }), /accessor/);
   assert.throws(() => validateSemanticReview({ claims, review: { ...review, schemaVersion: 2 } }), /schema/);
 });
+
+test('rejects sparse and accessor-bearing claim and review arrays without invoking getters', () => {
+  const sparseClaims = new Array(2);
+  assert.throws(() => validateSemanticReview({ claims: sparseClaims, review }), /dense/);
+  const hostileClaims = [claims[0], claims[1]];
+  Object.defineProperty(hostileClaims, '0', { enumerable: true, configurable: true, get() { throw new Error('claim getter executed'); } });
+  assert.throws(() => validateSemanticReview({ claims: hostileClaims, review }), /data values only/);
+  const hostileReviews = [review.claimReviews[0], review.claimReviews[1]];
+  Object.defineProperty(hostileReviews, '1', { enumerable: true, configurable: true, get() { throw new Error('review getter executed'); } });
+  assert.throws(() => validateSemanticReview({ claims, review: { ...review, claimReviews: hostileReviews } }), /data values only/);
+});

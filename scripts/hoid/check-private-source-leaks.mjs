@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 
 const BLOCKED_EXTENSIONS = new Set([
   '.epub', '.mobi', '.azw', '.azw3', '.fb2', '.djvu'
@@ -38,13 +40,10 @@ export function inspectPath(path, byteSize) {
 }
 
 function main() {
-  const paths = process.stdin.read ? '' : '';
-  void paths;
-  const input = process.stdin;
   let raw = '';
-  input.setEncoding('utf8');
-  input.on('data', (chunk) => { raw += chunk; });
-  input.on('end', () => {
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (chunk) => { raw += chunk; });
+  process.stdin.on('end', () => {
     const violations = [];
     for (const path of raw.split(/\\r?\\n/).filter(Boolean)) {
       const result = spawnSync('git', ['cat-file', '-s', `HEAD:${path}`], { encoding: 'utf8' });
@@ -66,4 +65,4 @@ function main() {
   });
 }
 
-if (process.argv[1] && new URL(import.meta.url).pathname === process.argv[1]) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

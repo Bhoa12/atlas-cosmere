@@ -1,13 +1,13 @@
 name: Hoid Source Provenance Contract
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/hoid-source-provenance-contract-run12]
     paths:
       - 'src/hoid/catalog/source-provenance-record.*'
       - 'docs/hoid/SOURCE_PROVENANCE_LIFECYCLE.md'
       - '.github/workflows/hoid-source-provenance.yml'
   push:
-    branches: [feat/hoid-source-provenance-contract-run12]
+    branches: [feat/hoid-source-provenance-contract-run12, fix/hoid-source-provenance-deep-validation-run11]
     paths:
       - 'src/hoid/catalog/source-provenance-record.*'
       - 'docs/hoid/SOURCE_PROVENANCE_LIFECYCLE.md'

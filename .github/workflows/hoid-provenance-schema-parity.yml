@@ -1,0 +1,23 @@
+name: Hoid Provenance Schema Parity
+on:
+  push:
+    branches: [fix/hoid-provenance-schema-runtime-parity-run11]
+    paths:
+      - 'src/hoid/catalog/source-provenance-record.schema.json'
+      - 'src/hoid/catalog/source-provenance-schema.test.mjs'
+      - '.github/workflows/hoid-provenance-schema-parity.yml'
+  pull_request:
+    branches: [fix/hoid-source-provenance-deep-validation-run11]
+    paths:
+      - 'src/hoid/catalog/source-provenance-record.schema.json'
+      - 'src/hoid/catalog/source-provenance-schema.test.mjs'
+      - '.github/workflows/hoid-provenance-schema-parity.yml'
+jobs:
+  schema-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/catalog/source-provenance-record.test.mjs src/hoid/catalog/source-provenance-record.validator.test.mjs src/hoid/catalog/source-provenance-schema.test.mjs

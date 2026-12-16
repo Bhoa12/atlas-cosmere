@@ -82,10 +82,12 @@ function normalizeProgress(input) {
  * Validates and snapshots all untrusted claim/evidence/progress inputs before
  * invoking the metadata-only authorization core. No getters are executed.
  */
-export function authorizeClaimEvidenceInput({ claims, evidenceRecords, progress } = {}) {
-  const safeClaims = boundedDataArray(claims, MAX_CLAIMS);
-  const safeEvidence = boundedDataArray(evidenceRecords, MAX_EVIDENCE);
-  const safeProgress = normalizeProgress(progress);
+export function authorizeClaimEvidenceInput(input) {
+  const root = plainDataObject(input, ["claims", "evidenceRecords", "progress"]);
+  if (!root) return deny("INVALID_OR_UNSAFE_INPUT");
+  const safeClaims = boundedDataArray(root.claims, MAX_CLAIMS);
+  const safeEvidence = boundedDataArray(root.evidenceRecords, MAX_EVIDENCE);
+  const safeProgress = normalizeProgress(root.progress);
   if (!safeClaims || !safeEvidence || !safeProgress) return deny("INVALID_OR_UNSAFE_INPUT");
 
   const normalizedEvidence = [];

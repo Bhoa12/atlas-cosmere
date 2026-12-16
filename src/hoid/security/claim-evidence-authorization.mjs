@@ -2,6 +2,22 @@ import { authorizeEvidence } from "./evidence-spoiler-gate.mjs";
 
 const deny = (code, claimId = null) => ({ allowed: false, code, claimId });
 
+function hasExactDataKeys(value, expected) {
+  try {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return false;
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== expected.length || keys.some((key) => !expected.includes(key))) return false;
+    return keys.every((key) => {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      return descriptor && Object.hasOwn(descriptor, "value");
+    });
+  } catch {
+    return false;
+  }
+}
+
 /** Metadata-only, provider-neutral authorization of a complete claim set. */
 export function authorizeClaimEvidenceSet({ claims, evidenceRecords, progress }) {
   if (!Array.isArray(claims) || claims.length === 0 ||
@@ -12,8 +28,13 @@ export function authorizeClaimEvidenceSet({ claims, evidenceRecords, progress })
 
   const evidenceById = new Map();
   for (const record of evidenceRecords) {
-    if (!record || typeof record.id !== "string" || !record.id ||
-        evidenceById.has(record.id)) return deny("INVALID_OR_DUPLICATE_EVIDENCE");
+    if (!hasExactDataKeys(record, ["id", "sourceUnits"]) ||
+        typeof record.id !== "string" || !record.id || evidenceById.has(record.id) ||
+        !Array.isArray(record.sourceUnits) || record.sourceUnits.length === 0 ||
+        !record.sourceUnits.every((unit) =>
+          hasExactDataKeys(unit, ["workId", "editionId", "chapterOrdinal"]))) {
+      return deny("INVALID_OR_DUPLICATE_EVIDENCE");
+    }
     evidenceById.set(record.id, record);
   }
 
@@ -22,11 +43,11 @@ export function authorizeClaimEvidenceSet({ claims, evidenceRecords, progress })
   const referencedEvidence = new Set();
 
   for (const claim of claims) {
-    if (!claim || typeof claim.id !== "string" || !claim.id ||
-        claimIds.has(claim.id) ||
+    if (!hasExactDataKeys(claim, ["id", "kind", "evidenceIds"]) ||
+        typeof claim.id !== "string" || !claim.id || claimIds.has(claim.id) ||
         !["fact", "inference", "hypothesis"].includes(claim.kind) ||
         !Array.isArray(claim.evidenceIds) || claim.evidenceIds.length === 0) {
-      return deny("INVALID_OR_DUPLICATE_CLAIM", claim?.id ?? null);
+      return deny("INVALID_OR_DUPLICATE_CLAIM");
     }
     claimIds.add(claim.id);
 

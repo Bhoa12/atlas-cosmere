@@ -20,4 +20,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test src/hoid/catalog/source-provenance-record.test.mjs
+      - run: node --test src/hoid/catalog/source-provenance-record.test.mjs src/hoid/catalog/source-provenance-record.validator.test.mjs

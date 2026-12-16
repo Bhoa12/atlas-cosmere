@@ -55,7 +55,7 @@ function oneOf(value, set, path, errors) {
  * Validates untrusted runtime records against the complete source provenance contract.
  * It never reads accessor-backed properties and returns stable path/code diagnostics.
  */
-export function validateSourceProvenanceRecord(record) {
+function validateSourceProvenanceRecordUnsafe(record) {
   const errors = [];
   const root = plainRecord(record, '$', errors);
   if (!root) return errors;
@@ -87,7 +87,7 @@ export function validateSourceProvenanceRecord(record) {
       errors.push({ path: '$.ingestion.readingUnitCount', code: 'invalid_reading_unit_count' });
     }
     const verifiedAt = val(ingestion,'verifiedAt');
-    if (verifiedAt !== undefined && (typeof verifiedAt !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(verifiedAt) || !Number.isFinite(Date.parse(verifiedAt)))) {
+    if (verifiedAt !== undefined && (typeof verifiedAt !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(verifiedAt) || !Number.isFinite(Date.parse(verifiedAt)))) {
       errors.push({ path: '$.ingestion.verifiedAt', code: 'invalid_datetime' });
     }
   }
@@ -121,4 +121,13 @@ export function validateSourceProvenanceRecord(record) {
     }
   }
   return errors;
+}
+
+
+export function validateSourceProvenanceRecord(record) {
+  try {
+    return validateSourceProvenanceRecordUnsafe(record);
+  } catch {
+    return [{ path: '$', code: 'inspection_failed' }];
+  }
 }

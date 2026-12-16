@@ -87,7 +87,7 @@ function validateSourceProvenanceRecordUnsafe(record) {
       errors.push({ path: '$.ingestion.readingUnitCount', code: 'invalid_reading_unit_count' });
     }
     const verifiedAt = val(ingestion,'verifiedAt');
-    if (verifiedAt !== undefined && (typeof verifiedAt !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(verifiedAt) || !Number.isFinite(Date.parse(verifiedAt)))) {
+    if (verifiedAt !== undefined && (typeof verifiedAt !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(verifiedAt) || !Number.isFinite(Date.parse(verifiedAt)))) {
       errors.push({ path: '$.ingestion.verifiedAt', code: 'invalid_datetime' });
     }
   }

@@ -62,7 +62,10 @@ test('inserts the answer with an idempotency uniqueness boundary', async () => {
 });
 
 test('rolls back and releases the client when a transaction fails', async () => {
-  const pool = fakePool(async () => { throw new Error('synthetic failure'); });
+  const pool = fakePool(async (sql) => {
+    if (sql === 'BEGIN' || sql === 'ROLLBACK') return { rows: [] };
+    throw new Error('unexpected query: ' + sql);
+  });
   const repository = createPostgresAtomicReleaseRepository(pool);
   await assert.rejects(repository.transaction(async () => { throw new Error('callback failure'); }), /callback failure/);
   assert.ok(pool.calls.some(x => x.sql === 'ROLLBACK'));

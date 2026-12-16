@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hoid.invalid/schemas/source-provenance-record.schema.json",
+  "title": "Hoid Source Provenance Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "workId",
+    "editionId",
+    "sourceId",
+    "lifecycle",
+    "access",
+    "ingestion",
+    "narrativeAuthorization"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "workId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,79}$"
+    },
+    "editionId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,79}$"
+    },
+    "sourceId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,79}$"
+    },
+    "lifecycle": {
+      "enum": [
+        "declared_not_located",
+        "located_unverified",
+        "verified_metadata_only",
+        "structure_verified",
+        "evidence_indexed",
+        "quarantined"
+      ]
+    },
+    "access": {
+      "enum": [
+        "unavailable",
+        "metadata_only",
+        "local_bytes_verified"
+      ]
+    },
+    "ingestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_started",
+            "metadata_only",
+            "structure_only",
+            "evidence_indexed",
+            "failed"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "manifestSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "readingUnitCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "narrativeAuthorization": {
+      "enum": [
+        "disabled",
+        "metadata_only",
+        "evidence_scoped"
+      ]
+    },
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sourceType": {
+          "enum": [
+            "user_supplied_private",
+            "public_publisher_sample",
+            "public_metadata"
+          ]
+        },
+        "fullTextMayBeUploaded": {
+          "const": false
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "language": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 16
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "declared_not_located"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "access": {
+            "const": "unavailable"
+          },
+          "narrativeAuthorization": {
+            "const": "disabled"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "located_unverified"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "narrativeAuthorization": {
+            "const": "disabled"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "evidence_indexed"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "access": {
+            "const": "local_bytes_verified"
+          },
+          "ingestion": {
+            "properties": {
+              "status": {
+                "const": "evidence_indexed"
+              }
+            }
+          },
+          "narrativeAuthorization": {
+            "enum": [
+              "disabled",
+              "evidence_scoped"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

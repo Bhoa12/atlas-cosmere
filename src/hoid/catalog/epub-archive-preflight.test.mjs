@@ -22,6 +22,15 @@ test("rejects traversal, absolute paths and backslashes", () => {
   }
 });
 
+test("accepts explicit directory entries and rejects file/directory aliases", () => {
+  const input = valid();
+  input.entries.push({ path: "META-INF/", compressedSize: 0, uncompressedSize: 0, method: 0, encrypted: false, symlink: false });
+  assert.equal(validateEpubArchiveInventory(input).entryCount, 3);
+  const alias = valid();
+  alias.entries.push({ path: "META-INF/container.xml/", compressedSize: 0, uncompressedSize: 0, method: 0, encrypted: false, symlink: false });
+  assert.throws(() => validateEpubArchiveInventory(alias), /Duplicate/);
+});
+
 test("rejects duplicate paths case-insensitively", () => {
   const input = valid(); input.entries[1].path = "MIMETYPE";
   assert.throws(() => validateEpubArchiveInventory(input), /Duplicate/);

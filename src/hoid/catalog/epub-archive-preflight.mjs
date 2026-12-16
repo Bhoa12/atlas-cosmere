@@ -16,7 +16,9 @@ function ownData(object, key) {
 function safePath(value) {
   if (typeof value !== "string" || value.length === 0 || value.length > 1024) return false;
   if (value.includes("\\") || value.startsWith("/") || /^[A-Za-z]:/.test(value)) return false;
-  const segments = value.split("/");
+  const canonical = value.endsWith("/") ? value.slice(0, -1) : value;
+  if (!canonical) return false;
+  const segments = canonical.split("/");
   return segments.every((part, index) =>
     part.length > 0 && part !== "." && part !== ".." &&
     !/[\u0000-\u001f\u007f]/.test(part) &&
@@ -56,8 +58,9 @@ export function validateEpubArchiveInventory(input, overrides = {}) {
     const encrypted = ownData(entry, "encrypted");
     const symlink = ownData(entry, "symlink");
     if (!safePath(path)) throw new TypeError("Unsafe ZIP entry path");
-    if (seen.has(path.toLowerCase())) throw new TypeError("Duplicate ZIP entry path");
-    seen.add(path.toLowerCase());
+    const canonicalPath = path.endsWith("/") ? path.slice(0, -1) : path;
+    if (seen.has(canonicalPath.toLowerCase())) throw new TypeError("Duplicate ZIP entry path");
+    seen.add(canonicalPath.toLowerCase());
     if (![compressedSize, uncompressedSize].every(Number.isSafeInteger) ||
         compressedSize < 0 || uncompressedSize < 0) throw new TypeError("Invalid ZIP entry sizes");
     if (uncompressedSize > limits.maxEntryBytes) throw new RangeError("EPUB entry size limit exceeded");

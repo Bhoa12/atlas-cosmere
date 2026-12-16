@@ -133,86 +133,6 @@
           },
           "narrativeAuthorization": {
             "const": "disabled"
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "lifecycle": {
-            "const": "located_unverified"
-          }
-        },
-        "required": [
-          "lifecycle"
-        ]
-      },
-      "then": {
-        "properties": {
-          "narrativeAuthorization": {
-            "const": "disabled"
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "lifecycle": {
-            "const": "evidence_indexed"
-          }
-        },
-        "required": [
-          "lifecycle"
-        ]
-      },
-      "then": {
-        "properties": {
-          "access": {
-            "const": "local_bytes_verified"
-          },
-          "ingestion": {
-            "properties": {
-              "status": {
-                "const": "evidence_indexed"
-              }
-            },
-            "required": [
-              "status",
-              "sha256",
-              "manifestSha256",
-              "readingUnitCount",
-              "verifiedAt"
-            ]
-          },
-          "narrativeAuthorization": {
-            "enum": [
-              "disabled",
-              "evidence_scoped"
-            ]
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "lifecycle": {
-            "const": "declared_not_located"
-          }
-        },
-        "required": [
-          "lifecycle"
-        ]
-      },
-      "then": {
-        "properties": {
-          "access": {
-            "const": "unavailable"
-          },
-          "narrativeAuthorization": {
-            "const": "disabled"
           },
           "ingestion": {
             "properties": {
@@ -282,6 +202,45 @@
             "enum": [
               "disabled",
               "metadata_only"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "evidence_indexed"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "access": {
+            "const": "local_bytes_verified"
+          },
+          "ingestion": {
+            "properties": {
+              "status": {
+                "const": "evidence_indexed"
+              }
+            },
+            "required": [
+              "status",
+              "sha256",
+              "manifestSha256",
+              "readingUnitCount",
+              "verifiedAt"
+            ]
+          },
+          "narrativeAuthorization": {
+            "enum": [
+              "disabled",
+              "evidence_scoped"
             ]
           }
         }

@@ -5,7 +5,7 @@ const LIFECYCLES = new Set([
   'declared_not_located', 'located_unverified', 'verified_metadata_only',
   'structure_verified', 'evidence_indexed', 'quarantined'
 ]);
-const ACCESS = new Set(['unavailable', 'metadata_only', 'local_bytes_verified']);
+const ACCESS = new Set(['unavailable', 'metadata_only', 'local_bytes_unverified', 'local_bytes_verified']);
 const INGESTION = new Set(['not_started', 'metadata_only', 'structure_only', 'evidence_indexed', 'failed']);
 const AUTH = new Set(['disabled', 'metadata_only', 'evidence_scoped']);
 const SOURCE_TYPES = new Set(['user_supplied_private', 'public_publisher_sample', 'public_metadata']);
@@ -97,7 +97,11 @@ function validateSourceProvenanceRecordUnsafe(record) {
     if (auth !== 'disabled') errors.push({ path: '$.narrativeAuthorization', code: 'declared_must_be_disabled' });
     if (val(ingestion,'status') !== 'not_started') errors.push({ path: '$.ingestion.status', code: 'declared_must_not_be_ingested' });
   }
-  if (lifecycle === 'located_unverified' && auth !== 'disabled') errors.push({ path: '$.narrativeAuthorization', code: 'unverified_must_be_disabled' });
+  if (lifecycle === 'located_unverified') {
+    if (access !== 'local_bytes_unverified') errors.push({ path: '$.access', code: 'located_bytes_must_be_unverified' });
+    if (val(ingestion,'status') !== 'not_started') errors.push({ path: '$.ingestion.status', code: 'unverified_source_must_not_be_ingested' });
+    if (auth !== 'disabled') errors.push({ path: '$.narrativeAuthorization', code: 'unverified_must_be_disabled' });
+  }
   if (lifecycle === 'verified_metadata_only' && !['disabled','metadata_only'].includes(auth)) errors.push({ path: '$.narrativeAuthorization', code: 'metadata_only_scope_required' });
   if (lifecycle === 'structure_verified' && !['disabled','metadata_only'].includes(auth)) errors.push({ path: '$.narrativeAuthorization', code: 'structure_is_not_narrative_evidence' });
   if (lifecycle === 'evidence_indexed') {
@@ -109,7 +113,10 @@ function validateSourceProvenanceRecordUnsafe(record) {
     if (!Number.isSafeInteger(val(ingestion,'readingUnitCount')) || val(ingestion,'readingUnitCount') < 1) errors.push({ path: '$.ingestion.readingUnitCount', code: 'indexed_unit_count_required' });
     if (typeof val(ingestion,'verifiedAt') !== 'string' || !Number.isFinite(Date.parse(val(ingestion,'verifiedAt')))) errors.push({ path: '$.ingestion.verifiedAt', code: 'indexed_timestamp_required' });
   }
-  if (lifecycle === 'quarantined' && auth !== 'disabled') errors.push({ path: '$.narrativeAuthorization', code: 'quarantine_must_be_disabled' });
+  if (lifecycle === 'quarantined') {
+    if (auth !== 'disabled') errors.push({ path: '$.narrativeAuthorization', code: 'quarantine_must_be_disabled' });
+    if (val(ingestion,'status') === 'evidence_indexed') errors.push({ path: '$.ingestion.status', code: 'quarantine_cannot_expose_indexed_evidence' });
+  }
 
   if (Object.hasOwn(root,'language')) string(val(root,'language'), '$.language', errors, 2, 16);
   if (Object.hasOwn(root,'rights')) {

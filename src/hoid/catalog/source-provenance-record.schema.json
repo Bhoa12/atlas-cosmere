@@ -43,6 +43,7 @@
     "access": {
       "enum": [
         "unavailable",
+        "local_bytes_unverified",
         "metadata_only",
         "local_bytes_verified"
       ]
@@ -159,6 +160,19 @@
         "properties": {
           "narrativeAuthorization": {
             "const": "disabled"
+          },
+          "access": {
+            "const": "local_bytes_unverified"
+          },
+          "ingestion": {
+            "properties": {
+              "status": {
+                "const": "not_started"
+              }
+            },
+            "required": [
+              "status"
+            ]
           }
         }
       }
@@ -261,6 +275,15 @@
         "properties": {
           "narrativeAuthorization": {
             "const": "disabled"
+          },
+          "ingestion": {
+            "properties": {
+              "status": {
+                "not": {
+                  "const": "evidence_indexed"
+                }
+              }
+            }
           }
         }
       }

@@ -17,6 +17,7 @@ function isSafeJson(value, depth = 0, seen = new Set()) {
   seen.add(value);
   const keys = Object.keys(value);
   if (keys.some(key => key === '__proto__' || key === 'prototype' || key === 'constructor')) return false;
+  if (Array.isArray(value) && keys.length !== value.length) return false;
   const valid = keys.every(key => {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     return descriptor && Object.prototype.hasOwnProperty.call(descriptor, 'value') &&
@@ -26,12 +27,18 @@ function isSafeJson(value, depth = 0, seen = new Set()) {
   return valid;
 }
 
+function deepFreeze(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) deepFreeze(value[key]);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 /**
  * All-or-nothing response release.
- *
- * authorizeClaim must be a deterministic, provider-neutral authorization port.
- * publisher.publishIfRevisionMatches must compare the reader revision and write
- * the complete response in one database transaction.
+ * Authorization receives detached immutable snapshots. The publisher must
+ * compare the progress revision and persist the entire command transactionally.
  */
 function createAtomicResponseReleaseGate({ authorizeClaim, publisher }) {
   if (typeof authorizeClaim !== 'function') throw new TypeError('authorizeClaim port is required');
@@ -40,27 +47,31 @@ function createAtomicResponseReleaseGate({ authorizeClaim, publisher }) {
   }
 
   return async function releaseResponse(input) {
-    if (!isPlainRecord(input) || !isPlainRecord(input.snapshot) ||
-        typeof input.snapshot.readerId !== 'string' || !input.snapshot.readerId ||
-        !Number.isSafeInteger(input.snapshot.progressRevision) || input.snapshot.progressRevision < 0 ||
-        typeof input.snapshot.snapshotId !== 'string' || !input.snapshot.snapshotId ||
-        !Array.isArray(input.claims) || input.claims.length === 0 ||
-        !isPlainRecord(input.response) || !isSafeJson(input.response) ||
-        !Array.isArray(input.evidenceDigests) || input.evidenceDigests.length === 0 ||
-        !input.evidenceDigests.every(x => typeof x === 'string' && /^[a-f0-9]{64}$/i.test(x))) {
+    // Validate descriptors before reading properties: accessors must never execute.
+    if (!isPlainRecord(input) || !isSafeJson(input)) return DENY('INVALID_RELEASE_ENVELOPE');
+    const safeInput = JSON.parse(JSON.stringify(input));
+    if (!isPlainRecord(safeInput.snapshot) ||
+        typeof safeInput.snapshot.readerId !== 'string' || !safeInput.snapshot.readerId ||
+        !Number.isSafeInteger(safeInput.snapshot.progressRevision) || safeInput.snapshot.progressRevision < 0 ||
+        typeof safeInput.snapshot.snapshotId !== 'string' || !safeInput.snapshot.snapshotId ||
+        !Array.isArray(safeInput.claims) || safeInput.claims.length === 0 ||
+        !isPlainRecord(safeInput.response) ||
+        !Array.isArray(safeInput.evidenceDigests) || safeInput.evidenceDigests.length === 0 ||
+        !safeInput.evidenceDigests.every(x => typeof x === 'string' && /^[a-f0-9]{64}$/i.test(x))) {
       return DENY('INVALID_RELEASE_ENVELOPE');
     }
 
+    const trustedSnapshot = deepFreeze(safeInput.snapshot);
     const claimIds = new Set();
-    for (const claim of input.claims) {
+    for (const claim of safeInput.claims) {
       if (!isPlainRecord(claim) || typeof claim.claimId !== 'string' || !claim.claimId ||
-          claimIds.has(claim.claimId) || !isSafeJson(claim)) {
+          claimIds.has(claim.claimId)) {
         return DENY('INVALID_OR_DUPLICATE_CLAIM');
       }
       claimIds.add(claim.claimId);
       let decision;
       try {
-        decision = await authorizeClaim(claim, input.snapshot);
+        decision = await authorizeClaim(deepFreeze(claim), trustedSnapshot);
       } catch {
         return DENY('AUTHORIZATION_UNAVAILABLE');
       }
@@ -69,13 +80,13 @@ function createAtomicResponseReleaseGate({ authorizeClaim, publisher }) {
       }
     }
 
-    const command = Object.freeze({
-      readerId: input.snapshot.readerId,
-      expectedProgressRevision: input.snapshot.progressRevision,
-      snapshotId: input.snapshot.snapshotId,
-      response: JSON.parse(JSON.stringify(input.response)),
-      claimIds: Object.freeze([...claimIds]),
-      evidenceDigests: Object.freeze([...new Set(input.evidenceDigests.map(x => x.toLowerCase()))])
+    const command = deepFreeze({
+      readerId: trustedSnapshot.readerId,
+      expectedProgressRevision: trustedSnapshot.progressRevision,
+      snapshotId: trustedSnapshot.snapshotId,
+      response: safeInput.response,
+      claimIds: [...claimIds],
+      evidenceDigests: [...new Set(safeInput.evidenceDigests.map(x => x.toLowerCase()))]
     });
 
     let result;
@@ -86,14 +97,10 @@ function createAtomicResponseReleaseGate({ authorizeClaim, publisher }) {
     }
     if (!result || result.committed !== true ||
         !Number.isSafeInteger(result.currentRevision) ||
-        result.currentRevision !== input.snapshot.progressRevision) {
+        result.currentRevision !== trustedSnapshot.progressRevision) {
       return DENY('PROGRESS_REVISION_CONFLICT');
     }
-    return Object.freeze({
-      published: true,
-      code: 'PUBLISHED',
-      revision: result.currentRevision
-    });
+    return Object.freeze({ published: true, code: 'PUBLISHED', revision: result.currentRevision });
   };
 }
 

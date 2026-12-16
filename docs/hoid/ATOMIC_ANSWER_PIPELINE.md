@@ -23,3 +23,7 @@ This module is orchestration, not a complete production security boundary. Its p
 ## Copyright
 
 The repository contains only synthetic identifiers and opaque evidence handles in tests. Private EPUB bytes, excerpts, embeddings, and full-text passages must remain in the user's controlled storage.
+
+## Evidence payload boundary
+
+Evidence payload maps are read through an own-enumerable-data-property boundary. Accessor-backed values and non-plain objects are rejected before any payload is handed to the provider. Every adapter must still decode bounded JSON at its transport edge. JavaScript Proxy traps cannot be neutralized by reflective inspection; arbitrary Proxy objects are outside this boundary's accepted input model and must not be passed by adapters.

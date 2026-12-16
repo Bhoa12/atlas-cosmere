@@ -70,3 +70,21 @@ test('fails closed if authorization or atomic persistence is unavailable', async
   });
   assert.equal((await dbFailure(envelope())).code, 'ATOMIC_PUBLICATION_UNAVAILABLE');
 });
+
+test('authorization receives immutable detached snapshots and accessors are never executed', async () => {
+  const input = envelope();
+  let getterCalls = 0;
+  Object.defineProperty(input, 'unexpected', { enumerable: true, get() { getterCalls++; return 'unsafe'; } });
+  const guarded = createAtomicResponseReleaseGate({
+    authorizeClaim: async (claim, progressSnapshot) => {
+      assert.equal(Object.isFrozen(claim), true);
+      assert.equal(Object.isFrozen(progressSnapshot), true);
+      assert.equal(Object.isFrozen(claim.dependencies), true);
+      assert.throws(() => { progressSnapshot.progressRevision = 99; }, TypeError);
+      return { allowed: true, code: 'AUTHORIZED' };
+    },
+    publisher: { publishIfRevisionMatches: committed }
+  });
+  assert.equal((await guarded(input)).code, 'INVALID_RELEASE_ENVELOPE');
+  assert.equal(getterCalls, 0);
+});

@@ -1,18 +1,20 @@
 # Provenance schema/runtime parity
 
-The JSON Schema and the dependency-free runtime validator enforce the same lifecycle boundary. Neither layer treats a declared catalogue entry, verified metadata, or a parsed chapter structure as narrative evidence.
+The JSON Schema and runtime validator enforce identical lifecycle boundaries. A catalogue declaration, located-but-unverified file, verified metadata, or parsed chapter structure is never narrative evidence.
 
-| Lifecycle | Access | Ingestion requirement | Narrative authorization |
+| Lifecycle | Access | Ingestion | Narrative authorization |
 |---|---|---|---|
 | declared_not_located | unavailable | not_started | disabled |
-| located_unverified | any declared access state | status recorded | disabled |
-| verified_metadata_only | metadata-only boundary | status recorded | disabled or metadata_only |
-| structure_verified | structure only | status recorded | disabled or metadata_only |
+| located_unverified | local_bytes_unverified | not_started | disabled |
+| verified_metadata_only | metadata_only or a separately verified access state | recorded | disabled or metadata_only |
+| structure_verified | verified structural access | recorded | disabled or metadata_only |
 | evidence_indexed | local_bytes_verified | evidence_indexed plus hashes, unit count and timestamp | disabled or evidence_scoped |
-| quarantined | never trusted by this contract | status recorded | disabled |
+| quarantined | retained only for audit; never served | must not be evidence_indexed | disabled |
 
-The evidence_indexed state means evidence is available for claim review; it does not itself authorize a claim. Reader progress, work/edition scope, cross-work dependencies and atomic publication remain separate mandatory gates.
+The `local_bytes_unverified` access value is deliberately distinct from `local_bytes_verified`: finding a file is not proof of its integrity. Quarantine is terminal for serving purposes; retained metadata may support audit, but indexed evidence cannot be exposed from that record.
 
-The schema test guards the conditional lifecycle invariants without adding a third-party runtime dependency. The focused workflow runs the existing provenance contract tests, adversarial runtime validator tests and schema parity tests together.
+Even `evidence_indexed` does not authorize a claim by itself. Reader progress, work/edition scope, cross-work dependencies, semantic claim review and atomic publication remain mandatory independent gates.
+
+The schema tests assert the lifecycle invariants and the runtime tests exercise equivalent rejection codes. These checks do not replace a full JSON Schema engine test or integration tests against the production persistence adapter.
 
 No EPUB bytes, excerpts, chapter text, plot summaries or embeddings are stored in this change.

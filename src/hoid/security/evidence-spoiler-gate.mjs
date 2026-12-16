@@ -19,6 +19,9 @@ export function authorizeEvidence({ evidence, progress }) {
         !Number.isSafeInteger(unit.chapterOrdinal) || unit.chapterOrdinal < 1) {
       return deny("INVALID_SOURCE_UNIT");
     }
+    if (!Object.hasOwn(progress.byWork, unit.workId)) {
+      return deny("PROGRESS_MISSING_OR_EDITION_MISMATCH");
+    }
     const readerState = progress.byWork[unit.workId];
     if (!readerState || readerState.editionId !== unit.editionId ||
         !Number.isSafeInteger(readerState.throughChapter) || readerState.throughChapter < 0) {

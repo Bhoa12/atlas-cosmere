@@ -1,0 +1,19 @@
+name: Hoid EPUB Structure Contract
+on:
+  pull_request:
+    paths:
+      - "src/hoid/catalog/epub-structure-contract.mjs"
+      - "src/hoid/catalog/epub-structure-contract.test.mjs"
+      - "docs/hoid/EPUB_STRUCTURE_CONTRACT.md"
+      - ".github/workflows/hoid-epub-structure-contract.yml"
+  push:
+    branches: ["feat/hoid-epub-structure-contract-run13"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node --test src/hoid/catalog/epub-structure-contract.test.mjs

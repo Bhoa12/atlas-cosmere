@@ -1,4 +1,5 @@
 import { authorizeClaimEvidenceInput } from "../security/claim-evidence-input-boundary.mjs";
+import { readEvidencePayload } from "./evidence-payload-boundary.mjs";
 
 const deny = (code) => ({ status: "abstained", code });
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -54,10 +55,9 @@ export async function runAtomicHoidAnswer({ principalId, question, ports }) {
     );
     const evidence = Object.create(null);
     for (const id of allowedEvidenceIds) {
-      if (!Object.hasOwn(candidates.evidencePayloadById, id)) {
-        return deny("AUTHORIZED_EVIDENCE_PAYLOAD_MISSING");
-      }
-      evidence[id] = candidates.evidencePayloadById[id];
+      const payload = readEvidencePayload(candidates.evidencePayloadById, id);
+      if (!payload.ok) return deny("INVALID_EVIDENCE_PAYLOAD_BOUNDARY");
+      evidence[id] = payload.value;
     }
 
     // The provider receives only evidence whose identifiers passed the gate.

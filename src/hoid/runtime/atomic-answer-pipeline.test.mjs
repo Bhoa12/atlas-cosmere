@@ -1,0 +1,109 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { runAtomicHoidAnswer } from "./atomic-answer-pipeline.mjs";
+
+function fixture(overrides = {}) {
+  const calls = [];
+  const ports = {
+    async getAuthenticatedProgress() {
+      calls.push("progress");
+      return { revision: "rev-1", byWork: { mistborn: { editionId: "ed-1", throughChapter: 8 } } };
+    },
+    async retrieveCandidates() {
+      calls.push("retrieve");
+      return {
+        authorizationInput: {
+          claims: [{ id: "claim-1", kind: "fact", evidenceIds: ["ev-1"] }],
+          evidenceRecords: [{ id: "ev-1", sourceUnits: [{ workId: "mistborn", editionId: "ed-1", chapterOrdinal: 7 }] }],
+        },
+        evidencePayloadById: { "ev-1": { opaqueHandle: "private-store:1" } },
+      };
+    },
+    async generateDraft(input) {
+      calls.push("generate");
+      assert.deepEqual(Object.keys(input.authorizedEvidence), ["ev-1"]);
+      return { answer: "A synthetic supported answer.", claims: [{ id: "claim-1", evidenceIds: ["ev-1"] }] };
+    },
+    async validateDraft({ draft, authorizedReceipts }) {
+      calls.push("validate");
+      assert.equal(draft.claims[0].id, authorizedReceipts[0].claimId);
+      return { allowed: true };
+    },
+    async publishIfProgressUnchanged(input) {
+      calls.push("publish");
+      assert.equal(input.expectedRevision, "rev-1");
+      return { published: true, answerId: "answer-1" };
+    },
+    ...overrides,
+  };
+  return { ports, calls };
+}
+
+test("runs in order and publishes only after authorization and validation", async () => {
+  const { ports, calls } = fixture();
+  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Explain a concept", ports });
+  assert.equal(result.status, "published");
+  assert.deepEqual(calls, ["progress", "retrieve", "generate", "validate", "publish"]);
+});
+
+test("does not call provider when evidence exceeds reader progress", async () => {
+  const { ports, calls } = fixture({
+    async retrieveCandidates() {
+      calls.push("retrieve");
+      return {
+        authorizationInput: {
+          claims: [{ id: "c", kind: "fact", evidenceIds: ["e"] }],
+          evidenceRecords: [{ id: "e", sourceUnits: [{ workId: "mistborn", editionId: "ed-1", chapterOrdinal: 9 }] }],
+        },
+        evidencePayloadById: { e: { opaqueHandle: "private" } },
+      };
+    },
+  });
+  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
+  assert.equal(result.code, "EVIDENCE_NOT_AUTHORIZED");
+  assert.equal(calls.includes("generate"), false);
+});
+
+test("does not publish when the progress revision changed", async () => {
+  const { ports } = fixture({
+    async publishIfProgressUnchanged() { return { published: false }; },
+  });
+  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
+  assert.equal(result.code, "PROGRESS_CHANGED_OR_PUBLICATION_REJECTED");
+});
+
+test("fails closed when the provider invents a claim", async () => {
+  const { ports } = fixture({
+    async generateDraft() {
+      return { answer: "Unsupported.", claims: [{ id: "invented", evidenceIds: [] }] };
+    },
+    async validateDraft() { return { allowed: false }; },
+  });
+  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
+  assert.equal(result.code, "DRAFT_VALIDATION_FAILED");
+});
+
+test("fails closed if an authorized evidence payload is absent", async () => {
+  const { ports } = fixture({
+    async retrieveCandidates() {
+      return {
+        authorizationInput: {
+          claims: [{ id: "c", kind: "fact", evidenceIds: ["e"] }],
+          evidenceRecords: [{ id: "e", sourceUnits: [{ workId: "mistborn", editionId: "ed-1", chapterOrdinal: 2 }] }],
+        },
+        evidencePayloadById: {},
+      };
+    },
+  });
+  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
+  assert.equal(result.code, "AUTHORIZED_EVIDENCE_PAYLOAD_MISSING");
+});
+
+test("never exposes adapter exceptions or falls back to generation", async () => {
+  const { ports, calls } = fixture({
+    async getAuthenticatedProgress() { throw new Error("secret adapter detail"); },
+  });
+  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
+  assert.deepEqual(result, { status: "abstained", code: "RUNTIME_FAILURE" });
+  assert.equal(calls.includes("generate"), false);
+});

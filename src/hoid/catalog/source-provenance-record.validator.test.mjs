@@ -64,3 +64,16 @@ test('evidence-indexed records cannot claim metadata-only authorization scope', 
   const x = indexed(); x.narrativeAuthorization = 'metadata_only';
   assert.ok(codes(x).includes('indexed_authorization_scope_required'));
 });
+
+test('located but unverified bytes cannot be treated as verified or ingested', () => {
+  const x = declared(); x.lifecycle = 'located_unverified'; x.access = 'local_bytes_unverified';
+  assert.deepEqual(validate(x), []);
+  x.access = 'local_bytes_verified';
+  assert.ok(codes(x).includes('located_bytes_must_be_unverified'));
+  x.access = 'local_bytes_unverified'; x.ingestion.status = 'evidence_indexed';
+  assert.ok(codes(x).includes('unverified_source_must_not_be_ingested'));
+});
+test('quarantined sources cannot retain an evidence-indexed ingestion state', () => {
+  const x = indexed(); x.lifecycle = 'quarantined'; x.narrativeAuthorization = 'disabled';
+  assert.ok(codes(x).includes('quarantine_cannot_expose_indexed_evidence'));
+});

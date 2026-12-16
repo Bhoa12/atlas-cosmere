@@ -101,6 +101,7 @@ function validateSourceProvenanceRecordUnsafe(record) {
   if (lifecycle === 'verified_metadata_only' && !['disabled','metadata_only'].includes(auth)) errors.push({ path: '$.narrativeAuthorization', code: 'metadata_only_scope_required' });
   if (lifecycle === 'structure_verified' && !['disabled','metadata_only'].includes(auth)) errors.push({ path: '$.narrativeAuthorization', code: 'structure_is_not_narrative_evidence' });
   if (lifecycle === 'evidence_indexed') {
+    if (!['disabled','evidence_scoped'].includes(auth)) errors.push({ path: '$.narrativeAuthorization', code: 'indexed_authorization_scope_required' });
     if (access !== 'local_bytes_verified') errors.push({ path: '$.access', code: 'indexed_requires_verified_bytes' });
     if (val(ingestion,'status') !== 'evidence_indexed') errors.push({ path: '$.ingestion.status', code: 'indexed_status_required' });
     if (!SHA256.test(val(ingestion,'sha256') ?? '')) errors.push({ path: '$.ingestion.sha256', code: 'indexed_hash_required' });

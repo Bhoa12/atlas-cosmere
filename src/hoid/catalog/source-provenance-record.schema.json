@@ -177,13 +177,131 @@
               "status": {
                 "const": "evidence_indexed"
               }
-            }
+            },
+            "required": [
+              "status",
+              "sha256",
+              "manifestSha256",
+              "readingUnitCount",
+              "verifiedAt"
+            ]
           },
           "narrativeAuthorization": {
             "enum": [
               "disabled",
               "evidence_scoped"
             ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "declared_not_located"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "access": {
+            "const": "unavailable"
+          },
+          "narrativeAuthorization": {
+            "const": "disabled"
+          },
+          "ingestion": {
+            "properties": {
+              "status": {
+                "const": "not_started"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "located_unverified"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "narrativeAuthorization": {
+            "const": "disabled"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "verified_metadata_only"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "narrativeAuthorization": {
+            "enum": [
+              "disabled",
+              "metadata_only"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "structure_verified"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "narrativeAuthorization": {
+            "enum": [
+              "disabled",
+              "metadata_only"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "lifecycle": {
+            "const": "quarantined"
+          }
+        },
+        "required": [
+          "lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "narrativeAuthorization": {
+            "const": "disabled"
           }
         }
       }

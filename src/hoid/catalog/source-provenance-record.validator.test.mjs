@@ -59,3 +59,8 @@ test('rejects unsafe numeric unit counts and invalid timestamps', () => {
   assert.ok(codes(x).includes('invalid_reading_unit_count'));
   assert.ok(codes(x).includes('invalid_datetime'));
 });
+
+test('evidence-indexed records cannot claim metadata-only authorization scope', () => {
+  const x = indexed(); x.narrativeAuthorization = 'metadata_only';
+  assert.ok(codes(x).includes('indexed_authorization_scope_required'));
+});

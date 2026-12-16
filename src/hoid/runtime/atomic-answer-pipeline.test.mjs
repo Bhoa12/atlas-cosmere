@@ -97,7 +97,7 @@ test("fails closed if an authorized evidence payload is absent", async () => {
     },
   });
   const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
-  assert.equal(result.code, "AUTHORIZED_EVIDENCE_PAYLOAD_MISSING");
+  assert.equal(result.code, "INVALID_EVIDENCE_PAYLOAD_BOUNDARY");
 });
 
 test("never exposes adapter exceptions or falls back to generation", async () => {
@@ -126,4 +126,35 @@ test("copies only an own enumerable data payload", () => {
   assert.deepEqual(readEvidencePayload(payloadMap, "ev-1"), {
     ok: true, value: { opaqueHandle: "private-store:1" },
   });
+});
+
+
+test("blocks a cross-work answer when one work has no authenticated progress", async () => {
+  const { ports, calls } = fixture({
+    async retrieveCandidates() {
+      calls.push("retrieve");
+      return {
+        authorizationInput: {
+          claims: [{ id: "cross-work", kind: "fact", evidenceIds: ["known", "unknown-work"] }],
+          evidenceRecords: [
+            { id: "known", sourceUnits: [{ workId: "mistborn", editionId: "ed-1", chapterOrdinal: 3 }] },
+            { id: "unknown-work", sourceUnits: [{ workId: "stormlight", editionId: "ed-a", chapterOrdinal: 1 }] },
+          ],
+        },
+        evidencePayloadById: {
+          known: { opaqueHandle: "private-store:known" },
+          "unknown-work": { opaqueHandle: "private-store:unknown" },
+        },
+      };
+    },
+  });
+  const result = await runAtomicHoidAnswer({
+    principalId: "reader-1",
+    question: "Compare two works",
+    ports,
+  });
+  assert.equal(result.status, "abstained");
+  assert.equal(result.code, "EVIDENCE_NOT_AUTHORIZED");
+  assert.equal(calls.includes("generate"), false);
+  assert.equal(calls.includes("publish"), false);
 });

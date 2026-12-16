@@ -23,6 +23,8 @@ function fixture(overrides = {}) {
     async generateDraft(input) {
       calls.push("generate");
       assert.deepEqual(Object.keys(input.authorizedEvidence), ["ev-1"]);
+      assert.equal(Object.getPrototypeOf(input.authorizedEvidence["ev-1"]), null);
+      assert.equal(Object.isFrozen(input.authorizedEvidence["ev-1"]), true);
       return { answer: "A synthetic supported answer.", claims: [{ id: "claim-1", evidenceIds: ["ev-1"] }] };
     },
     async validateDraft({ draft, authorizedReceipts }) {
@@ -109,7 +111,7 @@ test("never exposes adapter exceptions or falls back to generation", async () =>
   assert.equal(calls.includes("generate"), false);
 });
 
-test("rejects accessor-backed evidence payloads without invoking the getter", async () => {
+test("rejects accessor-backed evidence payloads without invoking the getter", () => {
   let invoked = false;
   const payloadMap = {};
   Object.defineProperty(payloadMap, "ev-1", {
@@ -124,10 +126,9 @@ test("rejects accessor-backed evidence payloads without invoking the getter", as
 test("copies only an own enumerable data payload", () => {
   const payloadMap = Object.assign(Object.create(null), { "ev-1": { opaqueHandle: "private-store:1" } });
   assert.deepEqual(readEvidencePayload(payloadMap, "ev-1"), {
-    ok: true, value: { opaqueHandle: "private-store:1" },
+    ok: true, value: Object.assign(Object.create(null), { opaqueHandle: "private-store:1" }),
   });
 });
-
 
 test("blocks a cross-work answer when one work has no authenticated progress", async () => {
   const { ports, calls } = fixture({
@@ -157,4 +158,33 @@ test("blocks a cross-work answer when one work has no authenticated progress", a
   assert.equal(result.code, "EVIDENCE_NOT_AUTHORIZED");
   assert.equal(calls.includes("generate"), false);
   assert.equal(calls.includes("publish"), false);
+});
+
+test("rejects nested accessors inside an evidence payload without invoking them", () => {
+  let invoked = false;
+  const nested = {};
+  Object.defineProperty(nested, "opaqueHandle", {
+    enumerable: true,
+    get() { invoked = true; return "private-store:unsafe"; },
+  });
+  const result = readEvidencePayload({ "ev-1": nested }, "ev-1");
+  assert.deepEqual(result, { ok: false });
+  assert.equal(invoked, false);
+});
+
+test("rejects payload objects with extra fields instead of forwarding arbitrary data", () => {
+  const result = readEvidencePayload({
+    "ev-1": { opaqueHandle: "private-store:1", rawText: "must-not-be-forwarded" },
+  }, "ev-1");
+  assert.deepEqual(result, { ok: false });
+});
+
+test("returns a detached frozen opaque-handle record", () => {
+  const original = { opaqueHandle: "private-store:1" };
+  const result = readEvidencePayload({ "ev-1": original }, "ev-1");
+  assert.equal(result.ok, true);
+  assert.notEqual(result.value, original);
+  assert.equal(Object.getPrototypeOf(result.value), null);
+  assert.equal(Object.isFrozen(result.value), true);
+  assert.deepEqual({ ...result.value }, { opaqueHandle: "private-store:1" });
 });

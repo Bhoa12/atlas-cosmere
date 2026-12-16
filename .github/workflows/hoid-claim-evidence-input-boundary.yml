@@ -1,0 +1,23 @@
+name: Hoid Claim Evidence Input Boundary
+
+on:
+  pull_request:
+    paths:
+      - "src/hoid/security/claim-evidence-*.mjs"
+      - "src/hoid/security/claim-evidence-*.test.mjs"
+      - "src/hoid/security/evidence-spoiler-gate.mjs"
+      - ".github/workflows/hoid-claim-evidence-input-boundary.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  input-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/security/claim-evidence-input-boundary.test.mjs src/hoid/security/claim-evidence-authorization.test.mjs

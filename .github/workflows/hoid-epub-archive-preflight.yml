@@ -1,0 +1,20 @@
+name: Hoid EPUB archive preflight
+on:
+  pull_request:
+    paths:
+      - "src/hoid/catalog/epub-archive-preflight.mjs"
+      - "src/hoid/catalog/epub-archive-preflight.test.mjs"
+      - "docs/hoid/EPUB_ARCHIVE_PREFLIGHT.md"
+      - ".github/workflows/hoid-epub-archive-preflight.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test src/hoid/catalog/epub-archive-preflight.test.mjs

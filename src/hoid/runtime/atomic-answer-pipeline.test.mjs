@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { runAtomicHoidAnswer } from "./atomic-answer-pipeline.mjs";
+import { readEvidencePayload } from "./evidence-payload-boundary.mjs";
 
 function fixture(overrides = {}) {
   const calls = [];
@@ -106,4 +107,23 @@ test("never exposes adapter exceptions or falls back to generation", async () =>
   const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
   assert.deepEqual(result, { status: "abstained", code: "RUNTIME_FAILURE" });
   assert.equal(calls.includes("generate"), false);
+});
+
+test("rejects accessor-backed evidence payloads without invoking the getter", async () => {
+  let invoked = false;
+  const payloadMap = {};
+  Object.defineProperty(payloadMap, "ev-1", {
+    enumerable: true,
+    get() { invoked = true; return { opaqueHandle: "must-not-escape" }; },
+  });
+  const result = readEvidencePayload(payloadMap, "ev-1");
+  assert.deepEqual(result, { ok: false });
+  assert.equal(invoked, false);
+});
+
+test("copies only an own enumerable data payload", () => {
+  const payloadMap = Object.assign(Object.create(null), { "ev-1": { opaqueHandle: "private-store:1" } });
+  assert.deepEqual(readEvidencePayload(payloadMap, "ev-1"), {
+    ok: true, value: { opaqueHandle: "private-store:1" },
+  });
 });

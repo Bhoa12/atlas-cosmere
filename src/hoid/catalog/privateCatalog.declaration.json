@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "catalogId": "cosmere-private-user-sources",
+  "provenance": "user-declared-bibliography",
+  "policy": {
+    "defaultSourceState": "declared_not_ingested",
+    "allowNarrativeRetrieval": false,
+    "allowChapterAuthorization": false,
+    "allowProtectedTextStorage": false,
+    "requireVerifiedBytesAndManifestBeforeIngestion": true,
+    "requireOriginalEvidenceBackedSummaries": true
+  },
+  "collections": [
+    {
+      "id": "cosmere.epub",
+      "kind": "epub-container",
+      "state": "declared_not_ingested",
+      "works": [
+        { "id": "mistborn-era1-final-empire", "title": "El Imperio Final" },
+        { "id": "mistborn-era1-well-of-ascension", "title": "El Pozo de la Ascensión" },
+        { "id": "mistborn-era1-hero-of-ages", "title": "El Héroe de las Eras" },
+        { "id": "mistborn-era2-alloy-of-law", "title": "Aleación de ley" },
+        { "id": "mistborn-era2-shadows-of-self", "title": "Sombras de identidad" },
+        { "id": "mistborn-era2-bands-of-mourning", "title": "Brazales de Duelo" },
+        { "id": "mistborn-era2-lost-metal", "title": "El metal perdido" },
+        { "id": "warbreaker", "title": "El aliento de los dioses" },
+        { "id": "elantris", "title": "Elantris" },
+        { "id": "white-sand-vol-1", "title": "Arena blanca vol. 1" },
+        { "id": "white-sand-vol-2", "title": "Arena blanca vol. 2" },
+        { "id": "white-sand-vol-3", "title": "Arena blanca vol. 3" },
+        { "id": "tress-of-the-emerald-sea", "title": "Trenza del mar Esmeralda" },
+        { "id": "yumi-and-the-nightmare-painter", "title": "Yumi y el pintor de pesadillas" },
+        { "id": "the-sunlit-man", "title": "El Hombre Iluminado" },
+        { "id": "isles-of-the-emberdark", "title": "Islas de la ascuaoscura" },
+        { "id": "arcanum-unbounded", "title": "Arcanum ilimitado" }
+      ]
+    },
+    {
+      "id": "roshar-private-epubs",
+      "kind": "epub-collection",
+      "state": "declared_not_ingested",
+      "series": "El Archivo de las Tormentas",
+      "mainNovelCount": 5,
+      "additionalWorks": [
+        { "id": "edgedancer", "title": "Danzante del Filo" },
+        { "id": "dawnshard", "title": "Esquirla del amanecer" }
+      ],
+      "note": "Los títulos individuales de las cinco novelas principales no se enumeran aquí porque la declaración disponible solo especifica la cantidad."
+    }
+  ]
+}

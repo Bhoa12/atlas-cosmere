@@ -59,3 +59,15 @@ test("still denies evidence beyond reader progress", () => {
   const later = [{ id: "ev1", sourceUnits: [{ workId: "mistborn1", editionId: "edition1", chapterOrdinal: 9 }] }];
   assert.equal(run({ evidenceRecords: later }).allowed, false);
 });
+
+test("rejects top-level accessors without invoking them", () => {
+  let invoked = false;
+  const hostile = {};
+  Object.defineProperties(hostile, {
+    claims: { enumerable: true, get() { invoked = true; return claims; } },
+    evidenceRecords: { enumerable: true, value: evidence },
+    progress: { enumerable: true, value: progress },
+  });
+  assert.equal(authorizeClaimEvidenceInput(hostile).allowed, false);
+  assert.equal(invoked, false);
+});

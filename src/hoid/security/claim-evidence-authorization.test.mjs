@@ -83,3 +83,27 @@ test("rejects malformed or empty claim sets", () => {
     evidenceRecords: [evidence("e1")], progress
   }).code, "INVALID_OR_DUPLICATE_CLAIM");
 });
+
+test("rejects narrative payload fields instead of accepting text at this boundary", () => {
+  const result = authorizeClaimEvidenceSet({
+    claims: [{ id: "c1", kind: "fact", evidenceIds: ["e1"] }],
+    evidenceRecords: [{ ...evidence("e1"), passage: "must never enter this boundary" }],
+    progress
+  });
+  assert.equal(result.code, "INVALID_OR_DUPLICATE_EVIDENCE");
+});
+
+test("rejects accessors without executing them", () => {
+  let invoked = false;
+  const hostile = { id: "e1", sourceUnits: [] };
+  Object.defineProperty(hostile, "passage", {
+    enumerable: true,
+    get() { invoked = true; return "private text"; }
+  });
+  const result = authorizeClaimEvidenceSet({
+    claims: [{ id: "c1", kind: "fact", evidenceIds: ["e1"] }],
+    evidenceRecords: [hostile], progress
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(invoked, false);
+});

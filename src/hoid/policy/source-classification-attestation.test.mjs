@@ -95,3 +95,10 @@ test("returns immutable normalized scope and classifier records", () => {
   assert.equal(Object.isFrozen(result.scopes), true);
   assert.equal(Object.isFrozen(result.classifier), true);
 });
+
+test("rejects non-HTTPS and credential-bearing source identities", () => {
+  assert.equal(verifySourceClassification(attestation({ url: "http://example.org" }), expected, now).reason,
+    "invalid_attestation");
+  assert.equal(verifySourceClassification(attestation({ url: "https://user:pass@example.org" }), expected, now).reason,
+    "invalid_attestation");
+});

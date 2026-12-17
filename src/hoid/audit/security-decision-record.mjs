@@ -1,7 +1,7 @@
 const KEYS = ["schemaVersion","eventId","requestId","decision","policyVersion","progressRevision","evidenceIds","attestationIds","createdAt","previousDigest","digest"];
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const SHA = /^[a-f0-9]{64}$/;
-const TIME = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/;
+const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 function record(value) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
@@ -91,11 +91,29 @@ export function validateSecurityDecisionRecord(value) {
  * store.appendIfHeadMatches must be a transactional, durable implementation.
  * digestPort.sha256 accepts canonical UTF-8 bytes and returns a lowercase SHA-256 hex string.
  */
-export async function appendSecurityDecision({input,store,digestPort}) {
-  if (!store || typeof store.appendIfHeadMatches !== "function" ||
-      !digestPort || typeof digestPort.sha256 !== "function")
-    return {appended:false,reason:"missing_trusted_port"};
+export async function appendSecurityDecision(args) {
   try {
+    if (args === null || typeof args !== "object" || Array.isArray(args)) 
+      return {appended:false,reason:"invalid_request_envelope"};
+    const proto = Object.getPrototypeOf(args);
+    if (proto !== Object.prototype && proto !== null)
+      return {appended:false,reason:"invalid_request_envelope"};
+    const keys = Reflect.ownKeys(args);
+    const allowed = ["input","store","digestPort"];
+    if (keys.length !== allowed.length || keys.some(k => typeof k !== "string" || !allowed.includes(k)))
+      return {appended:false,reason:"invalid_request_envelope"};
+    const envelope = Object.create(null);
+    for (const key of allowed) {
+      const d = Object.getOwnPropertyDescriptor(args,key);
+      if (!d || !("value" in d) || !d.enumerable)
+        return {appended:false,reason:"invalid_request_envelope"};
+      envelope[key] = d.value;
+    }
+    const {input,store,digestPort} = envelope;
+    if (!store || typeof store.appendIfHeadMatches !== "function" ||
+        typeof store.readHead !== "function" ||
+        !digestPort || typeof digestPort.sha256 !== "function")
+      return {appended:false,reason:"missing_trusted_port"};
     const safeInput = requestInput(input);
     if (!safeInput || !validRequest(safeInput))
       return {appended:false,reason:"invalid_request_input"};

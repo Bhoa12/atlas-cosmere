@@ -32,7 +32,17 @@ function text(value, max = 256) {
   return typeof value === "string" && value.length > 0 && value.length <= max && value.trim() === value;
 }
 
-function safeHttpsUrl(value) {\n  if (!text(value, 2048)) return false;\n  try {\n    const parsed = new URL(value);\n    return parsed.protocol === "https:" && !parsed.username && !parsed.password;\n  } catch {\n    return false;\n  }\n}\n\nfunction canonicalInstant(value) {
+function safeHttpsUrl(value) {
+  if (!text(value, 2048)) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
+function canonicalInstant(value) {
   if (!text(value, 40)) return null;
   const milliseconds = Date.parse(value);
   if (!Number.isFinite(milliseconds)) return null;

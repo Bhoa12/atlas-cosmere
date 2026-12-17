@@ -102,3 +102,9 @@ test("rejects non-HTTPS and credential-bearing source identities", () => {
   assert.equal(verifySourceClassification(attestation({ url: "https://user:pass@example.org" }), expected, now).reason,
     "invalid_attestation");
 });
+
+test("fails closed when hostile proxy traps throw", () => {
+  const hostile = new Proxy({}, { ownKeys() { throw new Error("blocked"); } });
+  assert.equal(verifySourceClassification(hostile, expected, now).reason, "invalid_contract");
+  assert.equal(verifySourceClassification(attestation(), hostile, now).reason, "invalid_contract");
+});

@@ -17,6 +17,22 @@ function record(value) {
   return true;
 }
 
+function requestInput(value) {
+  const allowed = ["eventId","requestId","decision","policyVersion","progressRevision","evidenceIds","attestationIds","createdAt"];
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return null;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== allowed.length || keys.some(k => typeof k !== "string" || !allowed.includes(k))) return null;
+  const out = Object.create(null);
+  for (const key of allowed) {
+    const d = Object.getOwnPropertyDescriptor(value,key);
+    if (!d || !("value" in d) || !d.enumerable) return null;
+    out[key] = d.value;
+  }
+  return out;
+}
+
 function uniqueIds(value, max) {
   if (!Array.isArray(value) || value.length > max) return false;
   const seen = new Set();

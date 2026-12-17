@@ -94,3 +94,10 @@ test("rejects non-empty directory entries and unknown limit keys", () => {
   assert.throws(() => validateEpubArchiveInventory(directory), /directory/);
   assert.throws(() => validateEpubArchiveInventory(valid(), { maxArchiveBytes: 100 }), /unsupported fields/);
 });
+
+test("rejects control characters and a single Windows path separator", () => {
+  for (const path of ["META-INF\\evil", "META-INF/evil\u0000.xml", "META-INF/evil\u001f.xml", "META-INF/evil\u007f.xml"]) {
+    const input = valid(); input.entries[1].path = path;
+    assert.throws(() => validateEpubArchiveInventory(input), /path/i);
+  }
+});

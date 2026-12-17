@@ -3,14 +3,29 @@ import { authorizeClaimEvidenceInput } from "../security/claim-evidence-input-bo
 const deny = (code) => ({ status: "abstained", code });
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
-function ownDataRecord(value, allowedKeys) {
+function ownDataRecord(value, requiredKeys, allowedKeys = requiredKeys) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return null;
   const keys = Reflect.ownKeys(value);
-  if (keys.length !== allowedKeys.length || keys.some(k => typeof k !== "string" || !allowedKeys.includes(k))) return null;
+  if (keys.some(k => typeof k !== "string" || !allowedKeys.includes(k)) ||
+      requiredKeys.some(k => !keys.includes(k))) return null;
   const copy = Object.create(null);
-  for (const key of allowedKeys) {
+  for (const key of keys) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) return null;
+    copy[key] = descriptor.value;
+  }
+  return copy;
+}
+
+function ownDataMap(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return null;
+  const copy = Object.create(null);
+  for (const key of Reflect.ownKeys(value)) {
+    if (typeof key !== "string") return null;
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) return null;
     copy[key] = descriptor.value;
@@ -23,10 +38,10 @@ function validId(value) {
 }
 
 /**
- * Provider-neutral orchestration. The caller supplies only an opaque server-session
- * handle; the authentication port resolves the principal from a verified session.
- * All ports are server-side trust boundaries. Publication must compare the exact
- * progress revision and persist in one transaction.
+ * Provider-neutral orchestration. Adapter outputs are treated as untrusted data:
+ * every record crossing an async port boundary is snapshotted from own data
+ * properties before any nested field is read. Production adapters remain trusted
+ * for authentication, semantic entailment, evidence completeness and transactions.
  */
 export async function runAtomicHoidAnswer(args) {
   try {
@@ -48,29 +63,31 @@ export async function runAtomicHoidAnswer(args) {
     if (!ports || names.some(name => typeof ports[name] !== "function"))
       return deny("MISSING_RUNTIME_PORT");
 
-    const principal = await ports.authenticateSession({ sessionHandle: request.sessionHandle });
+    const principalRaw = await ports.authenticateSession({ sessionHandle: request.sessionHandle });
+    const principal = ownDataRecord(principalRaw, ["principalId"]);
     if (!principal || !validId(principal.principalId))
       return deny("UNAUTHENTICATED_SESSION");
     const principalId = principal.principalId;
 
-    const snapshot = await ports.getAuthenticatedProgress({ principalId });
-    const progress = ownDataRecord(snapshot, ["revision", "byWork"]);
-    if (!progress || !validId(progress.revision) || !progress.byWork ||
-        typeof progress.byWork !== "object" || Array.isArray(progress.byWork))
+    const progressRaw = await ports.getAuthenticatedProgress({ principalId });
+    const progressRecord = ownDataRecord(progressRaw, ["revision", "byWork"]);
+    const byWork = progressRecord && ownDataMap(progressRecord.byWork);
+    if (!progressRecord || !validId(progressRecord.revision) || !byWork)
       return deny("UNTRUSTED_PROGRESS_SNAPSHOT");
+    const progress = { revision: progressRecord.revision, byWork };
 
-    const candidates = await ports.retrieveCandidates({ question: request.question, principalId });
-    const retrieval = ownDataRecord(candidates, ["authorizationInput", "evidencePayloadById"]);
-    if (!retrieval || !retrieval.authorizationInput ||
-        typeof retrieval.authorizationInput !== "object" ||
-        !retrieval.evidencePayloadById || typeof retrieval.evidencePayloadById !== "object" ||
-        Array.isArray(retrieval.evidencePayloadById))
+    const candidatesRaw = await ports.retrieveCandidates({ question: request.question, principalId });
+    const retrieval = ownDataRecord(candidatesRaw, ["authorizationInput", "evidencePayloadById"]);
+    const authorizationInput = retrieval &&
+      ownDataRecord(retrieval.authorizationInput, ["claims", "evidenceRecords"]);
+    const payloadMap = retrieval && ownDataMap(retrieval.evidencePayloadById);
+    if (!retrieval || !authorizationInput || !payloadMap)
       return deny("INVALID_RETRIEVAL_RESULT");
 
     const authorization = authorizeClaimEvidenceInput({
-      claims: retrieval.authorizationInput.claims,
-      evidenceRecords: retrieval.authorizationInput.evidenceRecords,
-      progress: { byWork: progress.byWork },
+      claims: authorizationInput.claims,
+      evidenceRecords: authorizationInput.evidenceRecords,
+      progress: { byWork },
     });
     if (!authorization.allowed) return deny("EVIDENCE_NOT_AUTHORIZED");
 
@@ -79,33 +96,33 @@ export async function runAtomicHoidAnswer(args) {
     );
     const evidence = Object.create(null);
     for (const id of allowedEvidenceIds) {
-      const descriptor = Object.getOwnPropertyDescriptor(retrieval.evidencePayloadById, id);
-      if (!descriptor || !("value" in descriptor))
-        return deny("AUTHORIZED_EVIDENCE_PAYLOAD_MISSING");
-      evidence[id] = descriptor.value;
+      if (!Object.hasOwn(payloadMap, id)) return deny("AUTHORIZED_EVIDENCE_PAYLOAD_MISSING");
+      evidence[id] = payloadMap[id];
     }
 
-    const draft = await ports.generateDraft({
+    const draftRaw = await ports.generateDraft({
       question: request.question,
       authorizedClaims: authorization.receipts,
       authorizedEvidence: Object.freeze(evidence),
     });
-    if (!draft || typeof draft !== "object" || Array.isArray(draft) ||
-        typeof draft.answer !== "string" || draft.answer.trim().length === 0 ||
+    const draft = ownDataRecord(draftRaw, ["answer", "claims"]);
+    if (!draft || typeof draft.answer !== "string" || draft.answer.trim().length === 0 ||
         !Array.isArray(draft.claims)) return deny("INVALID_PROVIDER_DRAFT");
 
-    const semantic = await ports.validateDraft({
+    const semanticRaw = await ports.validateDraft({
       draft,
       authorizedReceipts: authorization.receipts,
     });
+    const semantic = ownDataRecord(semanticRaw, ["allowed"]);
     if (!semantic || semantic.allowed !== true) return deny("DRAFT_VALIDATION_FAILED");
 
-    const publication = await ports.publishIfProgressUnchanged({
+    const publicationRaw = await ports.publishIfProgressUnchanged({
       principalId,
       expectedRevision: progress.revision,
       answer: draft.answer,
       claims: draft.claims,
     });
+    const publication = ownDataRecord(publicationRaw, ["published"], ["published", "answerId"]);
     if (!publication || publication.published !== true)
       return deny("PROGRESS_CHANGED_OR_PUBLICATION_REJECTED");
 

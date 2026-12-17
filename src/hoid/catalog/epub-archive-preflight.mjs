@@ -9,18 +9,18 @@ const INVENTORY_KEYS = Object.freeze(["entries"]);
 const ENTRY_KEYS = Object.freeze(["path", "compressedSize", "uncompressedSize", "method", "encrypted", "symlink"]);
 
 function assertPlainDataRecord(value, label, allowedKeys) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(\`\${label} must be a plain record\`);
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(`${label} must be a plain record`);
   const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) throw new TypeError(\`\${label} must be a plain record\`);
+  if (proto !== Object.prototype && proto !== null) throw new TypeError(`${label} must be a plain record`);
   const keys = Reflect.ownKeys(value);
   if (keys.some(key => typeof key !== "string" || !allowedKeys.includes(key))) {
-    throw new TypeError(\`\${label} contains unsupported fields\`);
+    throw new TypeError(`${label} contains unsupported fields`);
   }
   for (const key of allowedKeys) {
     if (!keys.includes(key)) continue;
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || !Object.hasOwn(descriptor, "value") || !descriptor.enumerable) {
-      throw new TypeError(\`\${label} field must be an enumerable data property: \${key}\`);
+      throw new TypeError(`${label} field must be an enumerable data property: ${key}`);
     }
   }
 }
@@ -28,7 +28,7 @@ function assertPlainDataRecord(value, label, allowedKeys) {
 function ownData(object, key) {
   const descriptor = Object.getOwnPropertyDescriptor(object, key);
   if (!descriptor || !Object.hasOwn(descriptor, "value") || !descriptor.enumerable) {
-    throw new TypeError(\`Invalid archive metadata field: \${key}\`);
+    throw new TypeError(`Invalid archive metadata field: ${key}`);
   }
   return descriptor.value;
 }
@@ -51,7 +51,7 @@ function readLimits(overrides) {
   for (const key of LIMIT_KEYS) {
     const descriptor = Object.getOwnPropertyDescriptor(overrides, key);
     result[key] = descriptor ? descriptor.value : DEFAULT_LIMITS[key];
-    if (!Number.isSafeInteger(result[key]) || result[key] <= 0) throw new TypeError(\`Invalid limit: \${key}\`);
+    if (!Number.isSafeInteger(result[key]) || result[key] <= 0) throw new TypeError(`Invalid limit: ${key}`);
   }
   return result;
 }

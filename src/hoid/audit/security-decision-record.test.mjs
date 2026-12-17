@@ -18,3 +18,12 @@ test("rejects accessor-backed append input without invoking getters",async()=>{l
 test("rejects malformed append input before touching the ledger",async()=>{let reads=0;const input={eventId:"evt-1",requestId:"req-1",decision:"maybe",policyVersion:"policy-1",progressRevision:"progress-7",evidenceIds:[],attestationIds:[],createdAt:"2026-12-17T14:00:00.000Z"};const store={readHead:async()=>{reads++;return {revision:"rev-1",digest:null}},appendIfHeadMatches:async()=>({appended:true,revision:"rev-2"})};assert.equal((await appendSecurityDecision({input,store,digestPort})).reason,"invalid_request_input");assert.equal(reads,0);});
 test("rejects reference arrays with executable extra properties",async()=>{let reads=0;const evidenceIds=["ev-1"];evidenceIds.toJSON=()=>["forged"];const input={eventId:"evt-1",requestId:"req-1",decision:"allow",policyVersion:"policy-1",progressRevision:"progress-7",evidenceIds,attestationIds:[],createdAt:"2026-12-17T14:00:00.000Z"};const store={readHead:async()=>{reads++;return {revision:"rev-1",digest:null}},appendIfHeadMatches:async()=>({appended:true,revision:"rev-2"})};assert.equal((await appendSecurityDecision({input,store,digestPort})).reason,"invalid_request_input");assert.equal(reads,0);});
 test("detaches reference arrays before awaiting storage",async()=>{let release;let saved;const gate=new Promise(resolve=>{release=resolve});const input={eventId:"evt-1",requestId:"req-1",decision:"allow",policyVersion:"policy-1",progressRevision:"progress-7",evidenceIds:["ev-original"],attestationIds:[],createdAt:"2026-12-17T14:00:00.000Z"};const store={readHead:async()=>{await gate;return {revision:"rev-1",digest:null}},appendIfHeadMatches:async x=>(saved=x,{appended:true,revision:"rev-2"})};const pending=appendSecurityDecision({input,store,digestPort});input.evidenceIds[0]="ev-mutated";release();const out=await pending;assert.equal(out.appended,true);assert.deepEqual(saved.record.evidenceIds,["ev-original"]);});
+
+test("rejects accessor-backed outer writer envelope without invoking getters",async()=>{
+  let called=false, reads=0;
+  const args={input:{},store:{readHead:async()=>{reads++;return {revision:"rev-1",digest:null}},appendIfHeadMatches:async()=>({appended:true,revision:"rev-2"})},digestPort};
+  Object.defineProperty(args,"input",{enumerable:true,get(){called=true;return {};}});
+  assert.equal((await appendSecurityDecision(args)).reason,"invalid_request_envelope");
+  assert.equal(called,false);
+  assert.equal(reads,0);
+});

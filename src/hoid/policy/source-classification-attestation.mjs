@@ -58,7 +58,7 @@ function canonicalInstant(value) {
  * Validates a spoiler classification against an immutable source snapshot.
  * This verifies the attestation envelope, not the truth of the classification.
  */
-export function verifySourceClassification(attestation, expected, now = Date.now()) {
+function verifySourceClassificationInternal(attestation, expected, now) {
   const deny = (reason) => Object.freeze({ valid: false, allowed: false, reason });
   if (!record(attestation, SOURCE_KEYS) ||
       !record(attestation.classifier, CLASSIFIER_KEYS) ||
@@ -109,4 +109,13 @@ export function verifySourceClassification(attestation, expected, now = Date.now
     classifiedAt,
     expiresAt,
   });
+}
+
+/** Public boundary: hostile proxies and reflection traps must fail closed. */
+export function verifySourceClassification(attestation, expected, now = Date.now()) {
+  try {
+    return verifySourceClassificationInternal(attestation, expected, now);
+  } catch {
+    return Object.freeze({ valid: false, allowed: false, reason: "invalid_contract" });
+  }
 }

@@ -97,7 +97,11 @@ export async function runAtomicHoidAnswer(args) {
     const evidence = Object.create(null);
     for (const id of allowedEvidenceIds) {
       if (!Object.hasOwn(payloadMap, id)) return deny("AUTHORIZED_EVIDENCE_PAYLOAD_MISSING");
-      evidence[id] = payloadMap[id];
+      const handle = ownDataRecord(payloadMap[id], ["opaqueHandle"]);
+      if (!handle || typeof handle.opaqueHandle !== "string" ||
+          handle.opaqueHandle.length === 0 || handle.opaqueHandle.length > 4096)
+        return deny("INVALID_AUTHORIZED_EVIDENCE_HANDLE");
+      evidence[id] = Object.freeze({ opaqueHandle: handle.opaqueHandle });
     }
 
     const draftRaw = await ports.generateDraft({

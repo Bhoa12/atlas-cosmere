@@ -67,6 +67,11 @@ export function evaluateExternalSource(source, progress, options = {}) {
     return Object.freeze({ allowed: false, reason: "invalid_source_contract" });
   }
 
+  if (!plainRecord(options, ["allowScopedSpoilers"]) ||
+      (Object.hasOwn(options, "allowScopedSpoilers") && typeof options.allowScopedSpoilers !== "boolean")) {
+    return Object.freeze({ allowed: false, reason: "invalid_options" });
+  }
+
   const progressByWork = normalizeProgress(progress);
   if (!progressByWork) return Object.freeze({ allowed: false, reason: "invalid_progress" });
 

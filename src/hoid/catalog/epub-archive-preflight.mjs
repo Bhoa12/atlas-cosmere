@@ -9,18 +9,18 @@ const INVENTORY_KEYS = Object.freeze(["entries"]);
 const ENTRY_KEYS = Object.freeze(["path", "compressedSize", "uncompressedSize", "method", "encrypted", "symlink"]);
 
 function assertPlainDataRecord(value, label, allowedKeys) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(`${label} must be a plain record`);
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(\`\${label} must be a plain record\`);
   const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) throw new TypeError(`${label} must be a plain record`);
+  if (proto !== Object.prototype && proto !== null) throw new TypeError(\`\${label} must be a plain record\`);
   const keys = Reflect.ownKeys(value);
   if (keys.some(key => typeof key !== "string" || !allowedKeys.includes(key))) {
-    throw new TypeError(`${label} contains unsupported fields`);
+    throw new TypeError(\`\${label} contains unsupported fields\`);
   }
   for (const key of allowedKeys) {
     if (!keys.includes(key)) continue;
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || !Object.hasOwn(descriptor, "value") || !descriptor.enumerable) {
-      throw new TypeError(`${label} field must be an enumerable data property: ${key}`);
+      throw new TypeError(\`\${label} field must be an enumerable data property: \${key}\`);
     }
   }
 }
@@ -28,19 +28,19 @@ function assertPlainDataRecord(value, label, allowedKeys) {
 function ownData(object, key) {
   const descriptor = Object.getOwnPropertyDescriptor(object, key);
   if (!descriptor || !Object.hasOwn(descriptor, "value") || !descriptor.enumerable) {
-    throw new TypeError(`Invalid archive metadata field: ${key}`);
+    throw new TypeError(\`Invalid archive metadata field: \${key}\`);
   }
   return descriptor.value;
 }
 
 function safePath(value) {
   if (typeof value !== "string" || value.length === 0 || value.length > 1024) return false;
-  if (value.includes("\\\\") || value.startsWith("/") || /^[A-Za-z]:/.test(value)) return false;
+  if (value.includes("\\") || value.startsWith("/") || /^[A-Za-z]:/.test(value)) return false;
   const canonical = value.endsWith("/") ? value.slice(0, -1) : value;
   if (!canonical) return false;
   return canonical.split("/").every((part, index) =>
     part.length > 0 && part !== "." && part !== ".." &&
-    !/[\\u0000-\\u001f\\u007f]/.test(part) &&
+    !/[\u0000-\u001f\u007f]/u.test(part) &&
     !(index === 0 && part.includes(":"))
   );
 }
@@ -51,7 +51,7 @@ function readLimits(overrides) {
   for (const key of LIMIT_KEYS) {
     const descriptor = Object.getOwnPropertyDescriptor(overrides, key);
     result[key] = descriptor ? descriptor.value : DEFAULT_LIMITS[key];
-    if (!Number.isSafeInteger(result[key]) || result[key] <= 0) throw new TypeError(`Invalid limit: ${key}`);
+    if (!Number.isSafeInteger(result[key]) || result[key] <= 0) throw new TypeError(\`Invalid limit: \${key}\`);
   }
   return result;
 }
@@ -82,7 +82,7 @@ export function validateEpubArchiveInventory(input, overrides = {}) {
     if (!safePath(path)) throw new TypeError("Unsafe ZIP entry path");
     const isDirectory = path.endsWith("/");
     const canonicalPath = isDirectory ? path.slice(0, -1) : path;
-    const foldedPath = canonicalPath.toLowerCase();
+    const foldedPath = canonicalPath.normalize("NFC").toLowerCase();
     if (seen.has(foldedPath)) throw new TypeError("Duplicate ZIP entry path");
     seen.add(foldedPath);
     if (![compressedSize, uncompressedSize].every(Number.isSafeInteger) ||
@@ -107,7 +107,7 @@ export function validateEpubArchiveInventory(input, overrides = {}) {
 
   // A regular file cannot also be used as a parent directory, regardless of ZIP entry order.
   const filePaths = new Set(normalized.filter(entry => !entry.path.endsWith("/"))
-    .map(entry => entry.path.toLowerCase()));
+    .map(entry => entry.path.normalize("NFC").toLowerCase()));
   for (const filePath of filePaths) {
     const segments = filePath.split("/");
     for (let i = 1; i < segments.length; i++) {

@@ -63,3 +63,34 @@ test("rejects accessors without invoking them", () => {
   assert.throws(() => validateEpubArchiveInventory(input));
   assert.equal(called, false);
 });
+
+test("rejects accessor-based limit overrides without invoking them", () => {
+  let called = false;
+  const limits = Object.defineProperty({}, "maxEntries", { enumerable: true, get() { called = true; return 100; } });
+  assert.throws(() => validateEpubArchiveInventory(valid(), limits));
+  assert.equal(called, false);
+});
+
+test("rejects extra fields and non-plain entry objects", () => {
+  const extra = valid(); extra.entries[1].narrative = "must not pass";
+  assert.throws(() => validateEpubArchiveInventory(extra), /unsupported fields/);
+  const instance = valid(); instance.entries[1] = new (class Entry { constructor() { Object.assign(this, valid().entries[1]); } })();
+  assert.throws(() => validateEpubArchiveInventory(instance), /plain record/);
+});
+
+test("rejects a regular file used as a parent path in either ZIP order", () => {
+  const parentFirst = valid();
+  parentFirst.entries.push({ path: "META-INF", compressedSize: 1, uncompressedSize: 1, method: 0, encrypted: false, symlink: false });
+  assert.throws(() => validateEpubArchiveInventory(parentFirst), /collision/);
+  const childFirst = valid();
+  childFirst.entries.push({ path: "META-INF/container.xml/child", compressedSize: 1, uncompressedSize: 1, method: 0, encrypted: false, symlink: false });
+  childFirst.entries.push({ path: "META-INF/container.xml", compressedSize: 1, uncompressedSize: 1, method: 0, encrypted: false, symlink: false });
+  assert.throws(() => validateEpubArchiveInventory(childFirst), /collision/);
+});
+
+test("rejects non-empty directory entries and unknown limit keys", () => {
+  const directory = valid();
+  directory.entries.push({ path: "META-INF/", compressedSize: 1, uncompressedSize: 1, method: 0, encrypted: false, symlink: false });
+  assert.throws(() => validateEpubArchiveInventory(directory), /directory/);
+  assert.throws(() => validateEpubArchiveInventory(valid(), { maxArchiveBytes: 100 }), /unsupported fields/);
+});

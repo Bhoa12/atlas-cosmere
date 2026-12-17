@@ -73,3 +73,13 @@ test("rejects unknown fields and conflicting spoiler-free scopes", () => {
   assert.equal(evaluateExternalSource({ ...source(), trusted: true }, progress).reason, "invalid_source_contract");
   assert.equal(evaluateExternalSource(source({ scopes: [{ workId: "x", maxUnitOrdinal: 0 }] }), progress).reason, "scope_conflicts_with_no_spoilers");
 });
+
+test("rejects option accessors and unknown option fields", () => {
+  let invoked = false;
+  const options = {};
+  Object.defineProperty(options, "allowScopedSpoilers", { enumerable: true, get() { invoked = true; return true; } });
+  const scoped = source({ spoilerLevel: "minor", scopes: [{ workId: progress[0].workId, maxUnitOrdinal: 1 }] });
+  assert.equal(evaluateExternalSource(scoped, progress, options).reason, "invalid_options");
+  assert.equal(invoked, false);
+  assert.equal(evaluateExternalSource(scoped, progress, { allowScopedSpoilers: true, bypass: true }).reason, "invalid_options");
+});

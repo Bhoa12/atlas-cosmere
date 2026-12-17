@@ -14,6 +14,18 @@ function exactDataRecord(value, keys) {
   });
 }
 
+function allowlistedDataRecord(value, required, allowed) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return false;
+  const own = Reflect.ownKeys(value);
+  if (own.some((key) => typeof key !== "string" || !allowed.includes(key))) return false;
+  return required.every((key) => {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    return descriptor && Object.hasOwn(descriptor, "value");
+  });
+}
+
 function denseDataArray(value) {
   if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > MAX_ITEMS) return false;
   const keys = Reflect.ownKeys(value);
@@ -37,7 +49,8 @@ function nonEmpty(value) {
  */
 function checkAttestationFrontierCoverageInternal(verification, frontiers) {
   const deny = (reason) => Object.freeze({ valid: false, covered: false, reason, matchedScopes: Object.freeze([]) });
-  if (!exactDataRecord(verification, RESULT_KEYS) || verification.valid !== true ||
+  if (!allowlistedDataRecord(verification, RESULT_KEYS,
+      [...RESULT_KEYS, "reason", "classifier", "policyVersion", "classifiedAt", "expiresAt"]) || verification.valid !== true ||
       !["none", "minor", "moderate", "major"].includes(verification.spoilerLevel) ||
       !denseDataArray(verification.scopes) || !denseDataArray(frontiers)) return deny("invalid_contract");
 

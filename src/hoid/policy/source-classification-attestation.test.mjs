@@ -85,7 +85,7 @@ test("rejects accessors without invoking them", () => {
   let invoked = false;
   const item = attestation();
   Object.defineProperty(item, "spoilerLevel", { enumerable: true, get() { invoked = true; return "none"; } });
-  assert.equal(verifySourceClassification(item, expected, now).reason, "invalid_attestation");
+  assert.equal(verifySourceClassification(item, expected, now).reason, "invalid_contract");
   assert.equal(invoked, false);
 });
 

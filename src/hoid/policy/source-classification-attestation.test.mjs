@@ -108,3 +108,9 @@ test("fails closed when hostile proxy traps throw", () => {
   assert.equal(verifySourceClassification(hostile, expected, now).reason, "invalid_contract");
   assert.equal(verifySourceClassification(attestation(), hostile, now).reason, "invalid_contract");
 });
+
+test("rejects arrays with altered prototypes instead of invoking inherited methods", () => {
+  const scopes = [];
+  Object.setPrototypeOf(scopes, { map() { throw new Error("must not execute"); } });
+  assert.equal(verifySourceClassification(attestation({ scopes }), expected, now).reason, "invalid_attestation");
+});

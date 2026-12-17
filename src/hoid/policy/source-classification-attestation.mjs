@@ -18,7 +18,7 @@ function record(value, keys) {
 }
 
 function dense(value, max) {
-  if (!Array.isArray(value) || value.length > max) return false;
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > max) return false;
   const keys = Reflect.ownKeys(value);
   if (keys.some((key) => key !== "length" && (!/^(0|[1-9][0-9]*)$/.test(String(key)) || Number(key) >= value.length))) return false;
   for (let index = 0; index < value.length; index += 1) {

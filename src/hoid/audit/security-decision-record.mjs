@@ -8,13 +8,27 @@ function record(value) {
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return false;
   const keys = Reflect.ownKeys(value);
-  if (keys.some(k => typeof k !== "string" || !KEYS.includes(k))) return false;
-  if (keys.length !== KEYS.length) return false;
+  if (keys.some(k => typeof k !== "string" || !KEYS.includes(k)) || keys.length !== KEYS.length) return false;
   for (const key of KEYS) {
-    const d = Object.getOwnPropertyDescriptor(value, key);
+    const d = Object.getOwnPropertyDescriptor(value,key);
     if (!d || !("value" in d) || d.get || d.set || !d.enumerable) return false;
   }
   return true;
+}
+
+function snapshotIds(value,max=1000) {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > max) return null;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== value.length + 1 || !keys.includes("length")) return null;
+  const out = [];
+  const seen = new Set();
+  for (let i=0;i<value.length;i++) {
+    const d = Object.getOwnPropertyDescriptor(value,String(i));
+    if (!d || !("value" in d) || !d.enumerable || typeof d.value !== "string" || !ID.test(d.value) || seen.has(d.value)) return null;
+    seen.add(d.value);
+    out.push(d.value);
+  }
+  return out;
 }
 
 function requestInput(value) {
@@ -30,28 +44,25 @@ function requestInput(value) {
     if (!d || !("value" in d) || !d.enumerable) return null;
     out[key] = d.value;
   }
+  out.evidenceIds = snapshotIds(out.evidenceIds);
+  out.attestationIds = snapshotIds(out.attestationIds);
+  if (out.evidenceIds === null || out.attestationIds === null) return null;
   return out;
 }
 
-function uniqueIds(value, max) {
-  if (!Array.isArray(value) || value.length > max) return false;
-  const seen = new Set();
-  for (let i=0;i<value.length;i++) {
-    if (!Object.hasOwn(value,i)) return false;
-    const d = Object.getOwnPropertyDescriptor(value,String(i));
-    if (!d || !("value" in d) || typeof d.value !== "string" || !ID.test(d.value) || seen.has(d.value)) return false;
-    seen.add(d.value);
-  }
-  return true;
+function uniqueIds(value,max) {
+  return Array.isArray(value) && value.length <= max &&
+    value.every((id,i) => Object.hasOwn(value,i) && typeof id === "string" && ID.test(id)) &&
+    new Set(value).size === value.length;
 }
 
 function validRequest(value) {
-  if (!value || typeof value !== "object") return false;
   for (const key of ["eventId","requestId","policyVersion","progressRevision"])
     if (typeof value[key] !== "string" || !ID.test(value[key])) return false;
   if (!["allow","deny","abstain"].includes(value.decision)) return false;
-  if (!TIME.test(value.createdAt) || !Number.isFinite(Date.parse(value.createdAt)) || new Date(value.createdAt).toISOString() !== value.createdAt) return false;
-  return uniqueIds(value.evidenceIds,1000) && uniqueIds(value.attestationIds,1000);
+  return TIME.test(value.createdAt) && Number.isFinite(Date.parse(value.createdAt)) &&
+    new Date(value.createdAt).toISOString() === value.createdAt &&
+    uniqueIds(value.evidenceIds,1000) && uniqueIds(value.attestationIds,1000);
 }
 
 /** Validate a metadata-only decision receipt. Narrative text is intentionally forbidden. */
@@ -99,16 +110,13 @@ export async function appendSecurityDecision({input,store,digestPort}) {
       evidenceIds:safeInput.evidenceIds,attestationIds:safeInput.attestationIds,
       createdAt:safeInput.createdAt,previousDigest:head.digest
     };
-    const canonical = JSON.stringify(payload);
-    const digest = await digestPort.sha256(canonical);
+    const digest = await digestPort.sha256(JSON.stringify(payload));
     if (typeof digest !== "string" || !SHA.test(digest))
       return {appended:false,reason:"invalid_digest_port_result"};
     const checked = validateSecurityDecisionRecord({...payload,digest});
     if (!checked.valid) return {appended:false,reason:checked.reason};
     const result = await store.appendIfHeadMatches({
-      expectedRevision:head.revision,
-      expectedDigest:head.digest,
-      record:checked.record
+      expectedRevision:head.revision,expectedDigest:head.digest,record:checked.record
     });
     return result?.appended === true
       ? {appended:true,revision:result.revision,digest}

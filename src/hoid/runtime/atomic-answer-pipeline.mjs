@@ -120,7 +120,7 @@ export async function runAtomicHoidAnswer(args) {
       principalId,
       expectedRevision: progress.revision,
       answer: draft.answer,
-      claims: draft.claims,
+      claims: authorization.receipts,
     });
     const publication = ownDataRecord(publicationRaw, ["published"], ["published", "answerId"]);
     if (!publication || publication.published !== true)

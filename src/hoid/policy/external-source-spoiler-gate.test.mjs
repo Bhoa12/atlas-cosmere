@@ -83,3 +83,9 @@ test("rejects option accessors and unknown option fields", () => {
   assert.equal(invoked, false);
   assert.equal(evaluateExternalSource(scoped, progress, { allowScopedSpoilers: true, bypass: true }).reason, "invalid_options");
 });
+
+test("accepts an empty options record while preserving the safe default", () => {
+  assert.deepEqual(evaluateExternalSource(source(), progress, {}), {
+    allowed: true, reason: "explicitly_spoiler_free",
+  });
+});

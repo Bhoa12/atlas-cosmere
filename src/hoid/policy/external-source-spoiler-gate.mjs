@@ -16,6 +16,18 @@ function plainRecord(value, keys) {
   });
 }
 
+function validOptions(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return false;
+  const keys = Reflect.ownKeys(value);
+  if (keys.some((key) => key !== "allowScopedSpoilers")) return false;
+  if (!Object.hasOwn(value, "allowScopedSpoilers")) return true;
+  const descriptor = Object.getOwnPropertyDescriptor(value, "allowScopedSpoilers");
+  return Boolean(descriptor && Object.hasOwn(descriptor, "value") &&
+    typeof descriptor.value === "boolean");
+}
+
 function denseArray(value, max) {
   if (!Array.isArray(value) || value.length > max) return false;
   const keys = Reflect.ownKeys(value);
@@ -67,8 +79,7 @@ export function evaluateExternalSource(source, progress, options = {}) {
     return Object.freeze({ allowed: false, reason: "invalid_source_contract" });
   }
 
-  if (!plainRecord(options, ["allowScopedSpoilers"]) ||
-      (Object.hasOwn(options, "allowScopedSpoilers") && typeof options.allowScopedSpoilers !== "boolean")) {
+  if (!validOptions(options)) {
     return Object.freeze({ allowed: false, reason: "invalid_options" });
   }
 

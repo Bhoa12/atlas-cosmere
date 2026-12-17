@@ -16,6 +16,7 @@ The request envelope and port table are snapshotted through own data-property de
 - `getAuthenticatedProgress` reads the progress for that principal from trusted storage.
 - `retrieveCandidates` separates authorization metadata from private evidence payload handles.
 - `generateDraft` receives only payload handles whose IDs appear in server-generated authorization receipts; extra retrieved payloads (including later-chapter and unrelated candidates) are never forwarded.
+- Each forwarded payload handle is independently snapshotted as an exact `{ opaqueHandle }` data record, bounded to 4096 characters and frozen before provider invocation; accessors, extra fields, empty handles and malformed values cause abstention.
 - Evidence payload handles remain opaque to the coordinator. Their resolver must enforce the same authorization scope and must not expose raw full-text passages beyond the authorized reading unit.
 - `validateDraft` independently verifies every generated claim against authorized evidence. Structural ID matching alone does not establish semantic entailment.
 - `publishIfProgressUnchanged` compares the exact progress revision and persists the answer plus the server-produced authorization receipts (never provider-supplied claim objects) in one database transaction.

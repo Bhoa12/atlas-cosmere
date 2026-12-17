@@ -245,3 +245,50 @@ test("never exposes payloads whose IDs are absent from authorized receipts", asy
   assert.equal(result.status, "published");
   assert.deepEqual(Object.keys(providerInput.authorizedEvidence), ["ev-1"]);
 });
+
+
+test("rejects accessor-backed authorized payload handles before provider invocation", async () => {
+  const { request, calls } = fixture({
+    async retrieveCandidates() {
+      return {
+        authorizationInput: {
+          claims: [{ id: "claim-1", kind: "fact", evidenceIds: ["ev-1"] }],
+          evidenceRecords: [{ id: "ev-1", sourceUnits: [{ workId: "mistborn", editionId: "ed-1", chapterOrdinal: 7 }] }],
+        },
+        evidencePayloadById: {
+          "ev-1": Object.defineProperty({}, "opaqueHandle", {
+            enumerable: true,
+            get() { throw new Error("payload getter must not run"); },
+          }),
+        },
+      };
+    },
+  });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.code, "INVALID_AUTHORIZED_EVIDENCE_HANDLE");
+  assert.equal(calls.includes("generate"), false);
+});
+
+test("copies authorized opaque handles into frozen provider input", async () => {
+  let handle = "private-store:before";
+  const { request } = fixture({
+    async retrieveCandidates() {
+      return {
+        authorizationInput: {
+          claims: [{ id: "claim-1", kind: "fact", evidenceIds: ["ev-1"] }],
+          evidenceRecords: [{ id: "ev-1", sourceUnits: [{ workId: "mistborn", editionId: "ed-1", chapterOrdinal: 7 }] }],
+        },
+        evidencePayloadById: { "ev-1": { opaqueHandle: handle } },
+      };
+    },
+    async generateDraft(input) {
+      handle = "private-store:after";
+      assert.equal(Object.isFrozen(input.authorizedEvidence), true);
+      assert.equal(Object.isFrozen(input.authorizedEvidence["ev-1"]), true);
+      assert.equal(input.authorizedEvidence["ev-1"].opaqueHandle, "private-store:before");
+      return { answer: "Synthetic answer.", claims: [{ id: "claim-1", evidenceIds: ["ev-1"] }] };
+    },
+  });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.status, "published");
+});

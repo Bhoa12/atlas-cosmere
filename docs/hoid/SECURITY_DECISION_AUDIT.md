@@ -8,7 +8,7 @@ Each receipt binds a request ID, decision, policy version, server progress revis
 
 ## Append contract
 
-The writer first snapshots the caller input through own data-property descriptors and validates every identifier, decision, timestamp, and reference list. Invalid input is rejected before the ledger head is read. It then reads a trusted ledger head, hashes the canonical JSON payload through an injected SHA-256 port, and calls `appendIfHeadMatches`. The storage adapter MUST implement this operation as a durable transaction / compare-and-swap. A stale head returns a conflict; the writer does not retry blindly.
+The writer first snapshots the outer argument envelope and caller input through own data-property descriptors, rejecting accessors before reading any field. It then validates every identifier, decision, timestamp, and reference list. Invalid input is rejected before the ledger head is read. It then reads a trusted ledger head, hashes the canonical JSON payload through an injected SHA-256 port, and calls `appendIfHeadMatches`. The storage adapter MUST implement this operation as a durable transaction / compare-and-swap. A stale head returns a conflict; the writer does not retry blindly.
 
 ## Trust boundaries
 

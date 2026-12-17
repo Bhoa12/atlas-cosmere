@@ -1,7 +1,7 @@
 const KEYS = ["schemaVersion","eventId","requestId","decision","policyVersion","progressRevision","evidenceIds","attestationIds","createdAt","previousDigest","digest"];
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const SHA = /^[a-f0-9]{64}$/;
-const TIME = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/;
+const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
 function record(value) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;

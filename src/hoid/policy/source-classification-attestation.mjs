@@ -1,7 +1,7 @@
 const LEVELS = new Set(["none", "minor", "moderate", "major", "unknown"]);
 const SOURCE_KEYS = ["sourceId", "url", "contentSha256", "spoilerLevel", "scopes", "classifier", "policyVersion", "classifiedAt", "expiresAt"];
 const CLASSIFIER_KEYS = ["kind", "id", "version"];
-const SCOPE_KEYS = ["workId", "maxUnitOrdinal"];
+const SCOPE_KEYS = ["workId", "editionId", "manifestRevision", "maxUnitOrdinal"];
 const MAX_SCOPES = 100;
 const MAX_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -84,10 +84,19 @@ function verifySourceClassificationInternal(attestation, expected, now) {
   for (let index = 0; index < scopes.length; index += 1) {
     const scope = Object.getOwnPropertyDescriptor(scopes, String(index)).value;
     if (!record(scope, SCOPE_KEYS) || !text(scope.workId) ||
-        !Number.isSafeInteger(scope.maxUnitOrdinal) || scope.maxUnitOrdinal < 0 ||
-        seen.has(scope.workId)) return deny("invalid_scope");
-    seen.add(scope.workId);
-    normalizedScopes.push(Object.freeze({ workId: scope.workId, maxUnitOrdinal: scope.maxUnitOrdinal }));
+        !text(scope.editionId) || !text(scope.manifestRevision) ||
+        !Number.isSafeInteger(scope.maxUnitOrdinal) || scope.maxUnitOrdinal < 0) {
+      return deny("invalid_scope");
+    }
+    const identity = JSON.stringify([scope.workId, scope.editionId, scope.manifestRevision]);
+    if (seen.has(identity)) return deny("invalid_scope");
+    seen.add(identity);
+    normalizedScopes.push(Object.freeze({
+      workId: scope.workId,
+      editionId: scope.editionId,
+      manifestRevision: scope.manifestRevision,
+      maxUnitOrdinal: scope.maxUnitOrdinal,
+    }));
   }
 
   const issued = canonicalInstant(classifiedAt);

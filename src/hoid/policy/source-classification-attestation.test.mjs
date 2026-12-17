@@ -8,6 +8,13 @@ const expected = {
   url: "https://www.dragonsteelbooks.com/article",
   contentSha256: "a".repeat(64),
 };
+const scope = (overrides = {}) => ({
+  workId: "mistborn",
+  editionId: "edition-en-01",
+  manifestRevision: "manifest-sha256-01",
+  maxUnitOrdinal: 12,
+  ...overrides,
+});
 const attestation = (overrides = {}) => ({
   ...expected,
   spoilerLevel: "none",
@@ -26,14 +33,15 @@ test("accepts a current human-reviewed spoiler-free source snapshot", () => {
   assert.equal(result.reason, "verified_spoiler_free_snapshot");
 });
 
-test("accepts a valid scoped classification but does not itself authorize spoilers", () => {
+test("accepts scoped spoiler metadata without granting spoiler permission", () => {
   const result = verifySourceClassification(attestation({
     spoilerLevel: "minor",
-    scopes: [{ workId: "mistborn-edition-a", maxUnitOrdinal: 12 }],
+    scopes: [scope()],
   }), expected, now);
   assert.equal(result.valid, true);
   assert.equal(result.allowed, false);
-  assert.equal(result.reason, "valid_scoped_classification");
+  assert.equal(result.scopes[0].editionId, "edition-en-01");
+  assert.equal(result.scopes[0].manifestRevision, "manifest-sha256-01");
 });
 
 test("rejects a changed source URL or content digest", () => {
@@ -59,26 +67,49 @@ test("rejects non-canonical and overlong validity windows", () => {
 });
 
 test("rejects unknown classifications", () => {
-  assert.equal(verifySourceClassification(attestation({ spoilerLevel: "unknown", scopes: [{ workId: "w", maxUnitOrdinal: 1 }] }), expected, now).reason,
+  assert.equal(verifySourceClassification(attestation({ spoilerLevel: "unknown", scopes: [scope()] }), expected, now).reason,
     "classification_unknown");
 });
 
-test("rejects inconsistent or malformed scopes", () => {
-  assert.equal(verifySourceClassification(attestation({ scopes: [{ workId: "w", maxUnitOrdinal: 1 }] }), expected, now).reason,
-    "conflicting_scope");
+test("rejects missing edition or manifest identity and invalid ordinals", () => {
   assert.equal(verifySourceClassification(attestation({
-    spoilerLevel: "major", scopes: [{ workId: "w", maxUnitOrdinal: -1 }],
+    spoilerLevel: "major",
+    scopes: [scope({ editionId: "" })],
+  }), expected, now).reason, "invalid_scope");
+  assert.equal(verifySourceClassification(attestation({
+    spoilerLevel: "major",
+    scopes: [scope({ manifestRevision: "" })],
+  }), expected, now).reason, "invalid_scope");
+  assert.equal(verifySourceClassification(attestation({
+    spoilerLevel: "major",
+    scopes: [scope({ maxUnitOrdinal: -1 })],
   }), expected, now).reason, "invalid_scope");
 });
 
-test("rejects sparse arrays and duplicate work scopes", () => {
+test("rejects duplicate work, edition and manifest tuples", () => {
+  assert.equal(verifySourceClassification(attestation({
+    spoilerLevel: "major",
+    scopes: [scope(), scope({ maxUnitOrdinal: 18 })],
+  }), expected, now).reason, "invalid_scope");
+});
+
+test("allows distinct editions or manifest revisions as separate explicit scopes", () => {
+  const result = verifySourceClassification(attestation({
+    spoilerLevel: "moderate",
+    scopes: [scope(), scope({ editionId: "edition-es-02" })],
+  }), expected, now);
+  assert.equal(result.valid, true);
+  assert.equal(result.scopes.length, 2);
+});
+
+test("rejects sparse arrays and inconsistent scope presence", () => {
   const sparse = new Array(1);
   assert.equal(verifySourceClassification(attestation({ spoilerLevel: "minor", scopes: sparse }), expected, now).reason,
     "invalid_attestation");
-  assert.equal(verifySourceClassification(attestation({
-    spoilerLevel: "minor",
-    scopes: [{ workId: "w", maxUnitOrdinal: 1 }, { workId: "w", maxUnitOrdinal: 2 }],
-  }), expected, now).reason, "invalid_scope");
+  assert.equal(verifySourceClassification(attestation({ scopes: [scope()] }), expected, now).reason,
+    "conflicting_scope");
+  assert.equal(verifySourceClassification(attestation({ spoilerLevel: "minor", scopes: [] }), expected, now).reason,
+    "missing_spoiler_scope");
 });
 
 test("rejects accessors without invoking them", () => {
@@ -90,9 +121,10 @@ test("rejects accessors without invoking them", () => {
 });
 
 test("returns immutable normalized scope and classifier records", () => {
-  const result = verifySourceClassification(attestation(), expected, now);
+  const result = verifySourceClassification(attestation({ spoilerLevel: "minor", scopes: [scope()] }), expected, now);
   assert.equal(Object.isFrozen(result), true);
   assert.equal(Object.isFrozen(result.scopes), true);
+  assert.equal(Object.isFrozen(result.scopes[0]), true);
   assert.equal(Object.isFrozen(result.classifier), true);
 });
 
@@ -112,5 +144,7 @@ test("fails closed when hostile proxy traps throw", () => {
 test("rejects arrays with altered prototypes instead of invoking inherited methods", () => {
   const scopes = [];
   Object.setPrototypeOf(scopes, { map() { throw new Error("must not execute"); } });
-  assert.equal(verifySourceClassification(attestation({ scopes }), expected, now).reason, "invalid_attestation");
+  assert.equal(verifySourceClassification(attestation({ spoilerLevel: "minor", scopes: [scope()] }), expected, now).valid, true);
+  assert.equal(verifySourceClassification(attestation({ spoilerLevel: "minor", scopes }), expected, now).reason,
+    "invalid_attestation");
 });

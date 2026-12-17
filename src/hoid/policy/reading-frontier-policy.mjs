@@ -62,7 +62,8 @@ export function evaluateReadingFrontier({ readerCursor, crossWorkGrants = [], ev
   const decisions = evidence.map((item, index) => {
     const normalized = record(item, `evidence[${index}]`, EVIDENCE_KEYS);
     const evidenceId = identifier(normalized.evidenceId, `evidence[${index}].evidenceId`);
-    const scope = normalizeCursor(normalized, `evidence[${index}]`, "unitOrdinal");
+    const { evidenceId: ignoredEvidenceId, ...scopeInput } = normalized;
+    const scope = normalizeCursor(scopeInput, `evidence[${index}]`, "unitOrdinal");
     let allowed = false;
     let reason = "NO_AUTHORIZED_FRONTIER";
     if (scope.workId === cursor.workId) {

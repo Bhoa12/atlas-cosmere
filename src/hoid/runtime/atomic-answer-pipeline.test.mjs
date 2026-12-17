@@ -193,3 +193,22 @@ test("rejects accessor-backed publication results", async () => {
   const result = await runAtomicHoidAnswer(request);
   assert.equal(result.code, "PROGRESS_CHANGED_OR_PUBLICATION_REJECTED");
 });
+
+
+test("publishes server authorization receipts, never provider-supplied claim objects", async () => {
+  const { request } = fixture({
+    async generateDraft() {
+      return { answer: "Supported synthetic answer.", claims: [{ id: "provider-invented", evidenceIds: [] }] };
+    },
+    async validateDraft() { return { allowed: true }; },
+    async publishIfProgressUnchanged(input) {
+      assert.deepEqual(input.claims, [{
+        claimId: "claim-1",
+        evidenceIds: ["ev-1"],
+      }]);
+      return { published: true, answerId: "answer-verified" };
+    },
+  });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.status, "published");
+});

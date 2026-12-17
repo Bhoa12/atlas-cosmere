@@ -2,24 +2,27 @@
 
 ## Purpose
 
-This provider-neutral coordinator composes the existing metadata authorization boundary with retrieval, generation, semantic validation, and atomic publication ports. It does not authenticate users itself and does not implement a database transaction.
+This provider-neutral coordinator composes authentication, progress retrieval, chapter/edition evidence authorization, generation, semantic validation, and atomic publication. It does not implement a session store or database transaction.
+
+## Trust boundary
+
+The public entry point accepts an opaque `sessionHandle`, never a caller-asserted `principalId` or client-supplied progress object. The `authenticateSession` adapter must validate a server-issued session and derive the principal identity. It must not trust an identity copied from request JSON.
+
+The request envelope and port table are snapshotted through own data-property descriptors. Accessors, extra keys, and non-plain objects are rejected before any adapter runs.
 
 ## Required production port guarantees
 
-- `getAuthenticatedProgress` must derive the reader identity from a verified server session, not a client-supplied progress object.
-- `retrieveCandidates` must return metadata for authorization separately from private evidence payload handles. It must not place copyrighted passages in the authorization records.
-- `generateDraft` is invoked only after every evidence dependency passes the chapter/edition gate. It receives only payloads whose IDs were authorized.
-- `validateDraft` must independently verify every generated claim against the authorized receipts and evidence content. Structural ID matching alone does not establish semantic entailment.
-- `publishIfProgressUnchanged` must compare the exact progress revision and persist the answer in one database transaction. A read-then-write sequence outside a transaction is insufficient.
+- `authenticateSession` validates the opaque handle against a verified server session and returns the authoritative principal ID.
+- `getAuthenticatedProgress` reads the progress for that principal from trusted storage.
+- `retrieveCandidates` separates authorization metadata from private evidence payload handles.
+- `generateDraft` receives only evidence whose dependencies passed the chapter/edition gate.
+- `validateDraft` independently verifies every generated claim against authorized evidence. Structural ID matching alone does not establish semantic entailment.
+- `publishIfProgressUnchanged` compares the exact progress revision and persists the answer in one database transaction.
 
 ## Failure policy
 
-Any malformed input, missing evidence payload, authorization denial, provider failure, semantic validation failure, revision conflict, or publication error results in abstention. There is no unfiltered fallback.
+Malformed input, missing ports, authentication failure, missing evidence, authorization denial, provider failure, semantic validation failure, revision conflict, or publication error results in abstention. There is no unfiltered fallback.
 
-## Important limits
+## Limits and copyright
 
-This module is orchestration, not a complete production security boundary. Its ports must be implemented by authenticated server adapters. JavaScript objects from untrusted plugins/providers must be decoded from bounded JSON before entering this pipeline. The semantic validator must detect unsupported claims and omitted dependencies; the deterministic gate cannot prove that a retrieved evidence set is complete.
-
-## Copyright
-
-The repository contains only synthetic identifiers and opaque evidence handles in tests. Private EPUB bytes, excerpts, embeddings, and full-text passages must remain in the user's controlled storage.
+This module is orchestration, not a complete production security boundary. Production adapters must enforce authentication, bounded input decoding, evidence completeness, semantic entailment, and transactional publication. Tests use synthetic IDs and opaque handles only. Private EPUB bytes, excerpts, embeddings, and full-text passages must remain in user-controlled storage.

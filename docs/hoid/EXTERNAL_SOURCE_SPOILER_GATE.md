@@ -14,7 +14,7 @@ A source record contains only:
 - \`spoilerLevel\`: \`none\`, \`minor\`, \`moderate\`, \`major\` or \`unknown\`.
 - \`scopes\`: bounded list of \`{ workId, maxUnitOrdinal }\` records.
 
-Progress is supplied as a bounded list of unique \`{ workId, unitOrdinal }\` records. Ordinals must come from an edition-bound reading manifest; they must not be inferred from publication order.
+The options record is optional; an omitted or empty record is equivalent to `allowScopedSpoilers: false`. If present, it may contain only a data property named `allowScopedSpoilers` with a boolean value. Accessors and unknown fields are rejected without invoking accessors.\n\nProgress is supplied as a bounded list of unique \`{ workId, unitOrdinal }\` records. Ordinals must come from an edition-bound reading manifest; they must not be inferred from publication order.
 
 ## Decision rules
 

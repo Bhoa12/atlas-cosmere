@@ -5,6 +5,7 @@ import { runAtomicHoidAnswer } from "./atomic-answer-pipeline.mjs";
 function fixture(overrides = {}) {
   const calls = [];
   const ports = {
+    async authenticateSession() { calls.push("authenticate"); return { principalId: "reader-1" }; },
     async getAuthenticatedProgress() {
       calls.push("progress");
       return { revision: "rev-1", byWork: { mistborn: { editionId: "ed-1", throughChapter: 8 } } };
@@ -36,18 +37,51 @@ function fixture(overrides = {}) {
     },
     ...overrides,
   };
-  return { ports, calls };
+  return { ports, calls, request: { sessionHandle: "server-session-handle", question: "Explain a concept", ports } };
 }
 
-test("runs in order and publishes only after authorization and validation", async () => {
-  const { ports, calls } = fixture();
-  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Explain a concept", ports });
+test("authenticates the session before reading progress or retrieving evidence", async () => {
+  const { request, calls } = fixture();
+  const result = await runAtomicHoidAnswer(request);
   assert.equal(result.status, "published");
-  assert.deepEqual(calls, ["progress", "retrieve", "generate", "validate", "publish"]);
+  assert.deepEqual(calls, ["authenticate", "progress", "retrieve", "generate", "validate", "publish"]);
+});
+
+test("rejects an unauthenticated session before accessing reader data", async () => {
+  const { request, calls } = fixture({ async authenticateSession() { calls.push("authenticate"); return null; } });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.code, "UNAUTHENTICATED_SESSION");
+  assert.deepEqual(calls, ["authenticate"]);
+});
+
+test("rejects a caller-supplied principalId and does not trust it", async () => {
+  const { request, calls } = fixture();
+  request.principalId = "attacker";
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.status, "published");
+  assert.equal(calls.includes("authenticate"), true);
+});
+
+test("rejects accessor-backed request envelopes without invoking getters", async () => {
+  const { request, calls } = fixture();
+  let invoked = false;
+  Object.defineProperty(request, "sessionHandle", { enumerable: true, get() { invoked = true; return "fake"; } });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.code, "INVALID_REQUEST");
+  assert.equal(invoked, false);
+  assert.deepEqual(calls, []);
+});
+
+test("rejects accessor-backed port tables without invoking getters", async () => {
+  const { request, calls } = fixture();
+  Object.defineProperty(request.ports, "authenticateSession", { enumerable: true, get() { throw new Error("must not run"); } });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.code, "MISSING_RUNTIME_PORT");
+  assert.deepEqual(calls, []);
 });
 
 test("does not call provider when evidence exceeds reader progress", async () => {
-  const { ports, calls } = fixture({
+  const { request, calls } = fixture({
     async retrieveCandidates() {
       calls.push("retrieve");
       return {
@@ -59,32 +93,28 @@ test("does not call provider when evidence exceeds reader progress", async () =>
       };
     },
   });
-  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
+  const result = await runAtomicHoidAnswer(request);
   assert.equal(result.code, "EVIDENCE_NOT_AUTHORIZED");
   assert.equal(calls.includes("generate"), false);
 });
 
 test("does not publish when the progress revision changed", async () => {
-  const { ports } = fixture({
-    async publishIfProgressUnchanged() { return { published: false }; },
-  });
-  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
+  const { request } = fixture({ async publishIfProgressUnchanged() { return { published: false }; } });
+  const result = await runAtomicHoidAnswer(request);
   assert.equal(result.code, "PROGRESS_CHANGED_OR_PUBLICATION_REJECTED");
 });
 
 test("fails closed when the provider invents a claim", async () => {
-  const { ports } = fixture({
-    async generateDraft() {
-      return { answer: "Unsupported.", claims: [{ id: "invented", evidenceIds: [] }] };
-    },
+  const { request } = fixture({
+    async generateDraft() { return { answer: "Unsupported.", claims: [{ id: "invented", evidenceIds: [] }] }; },
     async validateDraft() { return { allowed: false }; },
   });
-  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
+  const result = await runAtomicHoidAnswer(request);
   assert.equal(result.code, "DRAFT_VALIDATION_FAILED");
 });
 
-test("fails closed if an authorized evidence payload is absent", async () => {
-  const { ports } = fixture({
+test("fails closed when an authorized evidence payload is absent", async () => {
+  const { request } = fixture({
     async retrieveCandidates() {
       return {
         authorizationInput: {
@@ -95,15 +125,13 @@ test("fails closed if an authorized evidence payload is absent", async () => {
       };
     },
   });
-  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
+  const result = await runAtomicHoidAnswer(request);
   assert.equal(result.code, "AUTHORIZED_EVIDENCE_PAYLOAD_MISSING");
 });
 
 test("never exposes adapter exceptions or falls back to generation", async () => {
-  const { ports, calls } = fixture({
-    async getAuthenticatedProgress() { throw new Error("secret adapter detail"); },
-  });
-  const result = await runAtomicHoidAnswer({ principalId: "reader-1", question: "Question", ports });
+  const { request, calls } = fixture({ async authenticateSession() { throw new Error("secret adapter detail"); } });
+  const result = await runAtomicHoidAnswer(request);
   assert.deepEqual(result, { status: "abstained", code: "RUNTIME_FAILURE" });
   assert.equal(calls.includes("generate"), false);
 });

@@ -20,7 +20,7 @@ function record(value, keys) {
 function dense(value, max) {
   if (!Array.isArray(value) || value.length > max) return false;
   const keys = Reflect.ownKeys(value);
-  if (keys.some((key) => key !== "length" && (!/^(0|[1-9]\\d*)$/.test(String(key)) || Number(key) >= value.length))) return false;
+  if (keys.some((key) => key !== "length" && (!/^(0|[1-9][0-9]*)$/.test(String(key)) || Number(key) >= value.length))) return false;
   for (let index = 0; index < value.length; index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
     if (!descriptor || !Object.hasOwn(descriptor, "value")) return false;
@@ -32,7 +32,7 @@ function text(value, max = 256) {
   return typeof value === "string" && value.length > 0 && value.length <= max && value.trim() === value;
 }
 
-function canonicalInstant(value) {
+function safeHttpsUrl(value) {\n  if (!text(value, 2048)) return false;\n  try {\n    const parsed = new URL(value);\n    return parsed.protocol === "https:" && !parsed.username && !parsed.password;\n  } catch {\n    return false;\n  }\n}\n\nfunction canonicalInstant(value) {
   if (!text(value, 40)) return null;
   const milliseconds = Date.parse(value);
   if (!Number.isFinite(milliseconds)) return null;
@@ -57,7 +57,7 @@ export function verifySourceClassification(attestation, expected, now = Date.now
 
   const { sourceId, url, contentSha256, spoilerLevel, scopes, classifier,
     policyVersion, classifiedAt, expiresAt } = attestation;
-  if (!text(sourceId) || !text(url, 2048) || !text(contentSha256, 64) ||
+  if (!text(sourceId) || !safeHttpsUrl(url) || !text(contentSha256, 64) ||
       !/^[a-f0-9]{64}$/.test(contentSha256) || !LEVELS.has(spoilerLevel) ||
       !dense(scopes, MAX_SCOPES) || !text(policyVersion) ||
       !text(classifier.id) || !text(classifier.version) ||

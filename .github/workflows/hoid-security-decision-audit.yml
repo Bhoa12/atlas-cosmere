@@ -1,0 +1,23 @@
+name: Hoid Security Decision Audit
+on:
+  pull_request:
+    paths:
+      - "src/hoid/audit/**"
+      - "docs/hoid/SECURITY_DECISION_AUDIT.md"
+      - ".github/workflows/hoid-security-decision-audit.yml"
+  push:
+    branches:
+      - "feat/hoid-minimal-security-audit-ledger-run28"
+    paths:
+      - "src/hoid/audit/**"
+      - "docs/hoid/SECURITY_DECISION_AUDIT.md"
+      - ".github/workflows/hoid-security-decision-audit.yml"
+jobs:
+  audit-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/audit/security-decision-record.test.mjs

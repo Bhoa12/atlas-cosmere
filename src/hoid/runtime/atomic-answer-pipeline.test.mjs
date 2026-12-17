@@ -54,12 +54,12 @@ test("rejects an unauthenticated session before accessing reader data", async ()
   assert.deepEqual(calls, ["authenticate"]);
 });
 
-test("rejects a caller-supplied principalId and does not trust it", async () => {
+test("rejects a caller-supplied principalId before invoking any adapter", async () => {
   const { request, calls } = fixture();
   request.principalId = "attacker";
   const result = await runAtomicHoidAnswer(request);
-  assert.equal(result.status, "published");
-  assert.equal(calls.includes("authenticate"), true);
+  assert.equal(result.code, "INVALID_REQUEST");
+  assert.deepEqual(calls, []);
 });
 
 test("rejects accessor-backed request envelopes without invoking getters", async () => {

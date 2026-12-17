@@ -8,7 +8,7 @@ This provider-neutral coordinator composes authentication, progress retrieval, c
 
 The public entry point accepts an opaque `sessionHandle`, never a caller-asserted `principalId` or client-supplied progress object. The `authenticateSession` adapter must validate a server-issued session and derive the principal identity. It must not trust an identity copied from request JSON.
 
-The request envelope and port table are snapshotted through own data-property descriptors. Accessors, extra keys, and non-plain objects are rejected before any adapter runs.
+The request envelope and port table are snapshotted through own data-property descriptors. Adapter outputs (authenticated principal, progress envelope/map, retrieval envelope, nested authorization input, provider draft, semantic verdict, and publication receipt) are independently snapshotted before their fields are read. Accessors, extra keys, and non-plain objects are rejected at these record boundaries. Dynamic progress-map keys are copied as own data properties.
 
 ## Required production port guarantees
 
@@ -17,7 +17,7 @@ The request envelope and port table are snapshotted through own data-property de
 - `retrieveCandidates` separates authorization metadata from private evidence payload handles.
 - `generateDraft` receives only evidence whose dependencies passed the chapter/edition gate.
 - `validateDraft` independently verifies every generated claim against authorized evidence. Structural ID matching alone does not establish semantic entailment.
-- `publishIfProgressUnchanged` compares the exact progress revision and persists the answer in one database transaction.
+- `publishIfProgressUnchanged` compares the exact progress revision and persists the answer plus the server-produced authorization receipts (never provider-supplied claim objects) in one database transaction.
 
 ## Failure policy
 

@@ -135,3 +135,80 @@ test("never exposes adapter exceptions or falls back to generation", async () =>
   assert.deepEqual(result, { status: "abstained", code: "RUNTIME_FAILURE" });
   assert.equal(calls.includes("generate"), false);
 });
+
+
+test("rejects accessor-backed authentication results before reading identity", async () => {
+  const { request, calls } = fixture({
+    async authenticateSession() {
+      calls.push("authenticate");
+      return Object.defineProperty({}, "principalId", {
+        enumerable: true,
+        get() { throw new Error("identity getter must not run"); },
+      });
+    },
+  });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.code, "UNAUTHENTICATED_SESSION");
+  assert.deepEqual(calls, ["authenticate"]);
+});
+
+test("rejects accessor-backed nested retrieval envelopes before authorization", async () => {
+  const { request, calls } = fixture({
+    async retrieveCandidates() {
+      calls.push("retrieve");
+      const authorizationInput = Object.defineProperty({}, "claims", {
+        enumerable: true,
+        get() { throw new Error("claims getter must not run"); },
+      });
+      return { authorizationInput, evidencePayloadById: {} };
+    },
+  });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.code, "INVALID_RETRIEVAL_RESULT");
+  assert.equal(calls.includes("generate"), false);
+});
+
+test("rejects accessor-backed semantic validation receipts", async () => {
+  const { request } = fixture({
+    async validateDraft() {
+      return Object.defineProperty({}, "allowed", {
+        enumerable: true,
+        get() { throw new Error("semantic getter must not run"); },
+      });
+    },
+  });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.code, "DRAFT_VALIDATION_FAILED");
+});
+
+test("rejects accessor-backed publication results", async () => {
+  const { request } = fixture({
+    async publishIfProgressUnchanged() {
+      return Object.defineProperty({}, "published", {
+        enumerable: true,
+        get() { throw new Error("publication getter must not run"); },
+      });
+    },
+  });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.code, "PROGRESS_CHANGED_OR_PUBLICATION_REJECTED");
+});
+
+
+test("publishes server authorization receipts, never provider-supplied claim objects", async () => {
+  const { request } = fixture({
+    async generateDraft() {
+      return { answer: "Supported synthetic answer.", claims: [{ id: "provider-invented", evidenceIds: [] }] };
+    },
+    async validateDraft() { return { allowed: true }; },
+    async publishIfProgressUnchanged(input) {
+      assert.deepEqual(input.claims, [{
+        claimId: "claim-1",
+        evidenceIds: ["ev-1"],
+      }]);
+      return { published: true, answerId: "answer-verified" };
+    },
+  });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.status, "published");
+});

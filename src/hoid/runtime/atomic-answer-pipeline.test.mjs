@@ -212,3 +212,36 @@ test("publishes server authorization receipts, never provider-supplied claim obj
   const result = await runAtomicHoidAnswer(request);
   assert.equal(result.status, "published");
 });
+
+
+test("never exposes payloads whose IDs are absent from authorized receipts", async () => {
+  let providerInput;
+  const { request } = fixture({
+    async retrieveCandidates() {
+      return {
+        authorizationInput: {
+          claims: [{ id: "claim-1", kind: "fact", evidenceIds: ["ev-1"] }],
+          evidenceRecords: [{
+            id: "ev-1",
+            sourceUnits: [{ workId: "mistborn", editionId: "ed-1", chapterOrdinal: 7 }],
+          }],
+        },
+        evidencePayloadById: {
+          "ev-1": { opaqueHandle: "private-store:authorized" },
+          "ev-future": { opaqueHandle: "private-store:future-chapter" },
+          "ev-unrelated": { opaqueHandle: "private-store:unrelated" },
+        },
+      };
+    },
+    async generateDraft(input) {
+      providerInput = input;
+      assert.deepEqual(Object.keys(input.authorizedEvidence), ["ev-1"]);
+      assert.equal(Object.hasOwn(input.authorizedEvidence, "ev-future"), false);
+      assert.equal(Object.hasOwn(input.authorizedEvidence, "ev-unrelated"), false);
+      return { answer: "Synthetic answer based on authorized evidence.", claims: [{ id: "claim-1", evidenceIds: ["ev-1"] }] };
+    },
+  });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.status, "published");
+  assert.deepEqual(Object.keys(providerInput.authorizedEvidence), ["ev-1"]);
+});

@@ -80,11 +80,14 @@ function verifySourceClassificationInternal(attestation, expected, now) {
   if (spoilerLevel !== "none" && scopes.length === 0) return deny("missing_spoiler_scope");
 
   const seen = new Set();
-  for (const scope of scopes) {
+  const normalizedScopes = [];
+  for (let index = 0; index < scopes.length; index += 1) {
+    const scope = Object.getOwnPropertyDescriptor(scopes, String(index)).value;
     if (!record(scope, SCOPE_KEYS) || !text(scope.workId) ||
         !Number.isSafeInteger(scope.maxUnitOrdinal) || scope.maxUnitOrdinal < 0 ||
         seen.has(scope.workId)) return deny("invalid_scope");
     seen.add(scope.workId);
+    normalizedScopes.push(Object.freeze({ workId: scope.workId, maxUnitOrdinal: scope.maxUnitOrdinal }));
   }
 
   const issued = canonicalInstant(classifiedAt);
@@ -100,10 +103,7 @@ function verifySourceClassificationInternal(attestation, expected, now) {
     allowed: spoilerLevel === "none",
     reason: spoilerLevel === "none" ? "verified_spoiler_free_snapshot" : "valid_scoped_classification",
     spoilerLevel,
-    scopes: Object.freeze(scopes.map((scope) => Object.freeze({
-      workId: scope.workId,
-      maxUnitOrdinal: scope.maxUnitOrdinal,
-    }))),
+    scopes: Object.freeze(normalizedScopes),
     classifier: Object.freeze({ kind: classifier.kind, id: classifier.id, version: classifier.version }),
     policyVersion,
     classifiedAt,

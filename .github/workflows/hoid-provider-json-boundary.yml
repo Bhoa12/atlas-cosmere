@@ -1,0 +1,20 @@
+name: Hoid bounded provider JSON boundary
+on:
+  pull_request:
+    paths:
+      - "src/hoid/runtime/parse-provider-json.mjs"
+      - "src/hoid/runtime/parse-provider-json.test.mjs"
+      - "docs/hoid/BOUNDED_PROVIDER_JSON_BOUNDARY.md"
+      - ".github/workflows/hoid-provider-json-boundary.yml"
+  push:
+    branches:
+      - "feat/hoid-bounded-provider-json-boundary-run55"
+jobs:
+  provider-json-boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/runtime/parse-provider-json.test.mjs

@@ -130,6 +130,21 @@ export function createHoidRecommendationService(trustedPorts) {
         ...(request.maxResults === undefined ? {} : { maxResults: request.maxResults }),
       });
       if (!result.allowed) return deny(result.code);
+
+      // Re-read the progress frontier after all asynchronous work. A result
+      // computed against an obsolete reader snapshot must never be published.
+      const latestProgressRaw = await ports.getAuthenticatedProgress({ principalId: principal.principalId });
+      const latestProgress = record(latestProgressRaw, ["revision", "byWork"]);
+      if (!latestProgress || typeof latestProgress.revision !== "string" ||
+          latestProgress.revision !== progressEnvelope.revision || !map(latestProgress.byWork))
+        return deny("PROGRESS_CHANGED_DURING_REQUEST");
+
+      const latestProfileRaw = await ports.loadApprovedReadingOrderProfile({ principalId: principal.principalId });
+      const latestProfile = record(latestProfileRaw, ["profileId", "revision", "rankByWork"]);
+      if (!latestProfile || latestProfile.profileId !== profile.profileId ||
+          latestProfile.revision !== profile.revision || !map(latestProfile.rankByWork))
+        return deny("PROFILE_CHANGED_DURING_REQUEST");
+
       return Object.freeze({
         status: "ready",
         code: result.code,

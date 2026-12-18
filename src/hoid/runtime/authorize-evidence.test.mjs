@@ -5,9 +5,8 @@ import { authorizeEvidence } from "./authorize-evidence.mjs";
 const base = () => ({
   reader: { readerId: "reader-1" },
   progress: {
-    readerId: "reader-1", workId: "mistborn-era1",
-    editionId: "edition-es-1", manifestRevision: "manifest-7",
-    completedThroughOrdinal: 12
+    readerId: "reader-1",
+    byWork: { "mistborn-era1": { editionId: "edition-es-1", throughChapter: 12 } }
   },
   source: {
     sourceId: "source-1", workId: "mistborn-era1",
@@ -21,22 +20,22 @@ const base = () => ({
   }
 });
 
-test("authorizes evidence within the exact verified edition and frontier", () => {
+test("authorizes verified evidence through the canonical chapter frontier gate", () => {
   const result = authorizeEvidence(base());
   assert.equal(result.allowed, true);
-  assert.equal(result.authorization.unitId, "chapter-10");
+  assert.equal(result.code, "AUTHORIZED_WITH_VERIFIED_SOURCE");
 });
 
 for (const [name, mutate, code] of [
-  ["reader mismatch", x => { x.progress.readerId = "other"; }, "reader_mismatch"],
-  ["edition mismatch", x => { x.evidence.editionId = "other"; }, "edition_mismatch"],
-  ["manifest mismatch", x => { x.evidence.manifestRevision = "old"; }, "manifest_mismatch"],
-  ["digest mismatch", x => { x.evidence.digest = "sha256:forged"; }, "digest_mismatch"],
-  ["unverified source", x => { x.source.status = "declared"; }, "source_not_verified"],
-  ["future unit", x => { x.evidence.unitOrdinal = 13; }, "beyond_reading_frontier"],
-  ["unread prerequisite", x => { x.evidence.requiredUnitOrdinals = [2, 13]; }, "dependency_not_read"],
-  ["unknown risk", x => { x.source.spoilerRisk = "unknown"; }, "unknown_spoiler_risk"],
-  ["unknown dependency closure", x => { x.evidence.requiredUnitOrdinals = null; }, "unknown_dependency_closure"]
+  ["reader mismatch", x => { x.progress.readerId = "other"; }, "READER_MISMATCH"],
+  ["edition mismatch", x => { x.evidence.editionId = "other"; }, "EDITION_MISMATCH"],
+  ["manifest mismatch", x => { x.evidence.manifestRevision = "old"; }, "MANIFEST_MISMATCH"],
+  ["digest mismatch", x => { x.evidence.digest = "sha256:forged"; }, "SOURCE_DIGEST_MISMATCH"],
+  ["unverified source", x => { x.source.status = "declared"; }, "SOURCE_NOT_VERIFIED"],
+  ["future unit", x => { x.evidence.unitOrdinal = 13; }, "BEYOND_READER_PROGRESS"],
+  ["unread prerequisite", x => { x.evidence.requiredUnitOrdinals = [2, 13]; }, "BEYOND_READER_PROGRESS"],
+  ["unknown risk", x => { x.source.spoilerRisk = "unknown"; }, "UNKNOWN_SPOILER_RISK"],
+  ["unknown dependency closure", x => { x.evidence.requiredUnitOrdinals = null; }, "UNKNOWN_UNIT_OR_DEPENDENCY_CLOSURE"]
 ]) {
   test(`denies ${name}`, () => {
     const input = base();
@@ -48,7 +47,7 @@ for (const [name, mutate, code] of [
 test("high-risk evidence requires explicit request-scoped consent", () => {
   const input = base();
   input.source.spoilerRisk = "critical";
-  assert.equal(authorizeEvidence(input).code, "explicit_spoiler_consent_required");
+  assert.equal(authorizeEvidence(input).code, "EXPLICIT_SPOILER_CONSENT_REQUIRED");
   input.consent = {
     readerId: "reader-1", workId: "mistborn-era1",
     sourceDigest: "sha256:abc", scope: "single-source-request", explicit: true
@@ -63,9 +62,9 @@ test("consent for another source does not authorize this evidence", () => {
     readerId: "reader-1", workId: "mistborn-era1",
     sourceDigest: "sha256:other", scope: "single-source-request", explicit: true
   };
-  assert.equal(authorizeEvidence(input).code, "explicit_spoiler_consent_required");
+  assert.equal(authorizeEvidence(input).code, "EXPLICIT_SPOILER_CONSENT_REQUIRED");
 });
 
 test("missing context fails closed", () => {
-  assert.deepEqual(authorizeEvidence({}), { allowed: false, code: "missing_context" });
+  assert.deepEqual(authorizeEvidence({}), { allowed: false, code: "MISSING_CONTEXT" });
 });

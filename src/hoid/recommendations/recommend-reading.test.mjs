@@ -90,3 +90,14 @@ test("fails closed when hostile proxies throw during inspection", () => {
   assert.equal(result.code, "UNTRUSTED_RECOMMENDATION_INPUT");
   assert.deepEqual(result.recommendations, []);
 });
+
+test("withholds a candidate when its reader-progress record is malformed", () => {
+  const malformed = Object.defineProperty({}, "editionId", {
+    enumerable: true, get() { throw new Error("progress getter"); }
+  });
+  const result = evaluateReadingRecommendations({
+    progressByWork: { ...progress, warbreaker: malformed },
+    candidates: [candidate()]
+  });
+  assert.deepEqual(result.recommendations, []);
+});

@@ -24,8 +24,8 @@ function readPlainRecord(value, required, allowed = required) {
   }
 }
 
-// Snapshot only dense, ordinary arrays with own data properties. Array methods
-// such as map/every skip holes and must not be used as validators.
+// Snapshot only dense, ordinary arrays with own data properties. This rejects
+// sparse arrays/accessors; callers must pass parsed JSON data, not live proxies.
 function snapshotDenseArray(value, maxLength) {
   try {
     if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype ||
@@ -53,17 +53,18 @@ function validId(value) {
 
 /**
  * Structural gate for user-facing explanations.
- * It does not establish truth; semantic validation remains a separate required port.
+ * authorizedEvidenceIds is a separate server-owned argument and MUST NOT
+ * come from provider output. Semantic entailment remains a separate required port.
  */
-export function validateExplanationEnvelope(input) {
+export function validateExplanationEnvelope(input, authorizedEvidenceIds) {
   const envelope = readPlainRecord(input,
-    ["summary", "summaryEvidenceIds", "claims", "authorizedEvidenceIds"]);
+    ["summary", "summaryEvidenceIds", "claims"]);
   if (!envelope || typeof envelope.summary !== "string" ||
       envelope.summary.trim().length === 0 || envelope.summary.length > 12000) {
     return deny("INVALID_ENVELOPE");
   }
 
-  const authorizedIds = snapshotDenseArray(envelope.authorizedEvidenceIds, MAX_EVIDENCE_IDS);
+  const authorizedIds = snapshotDenseArray(authorizedEvidenceIds, MAX_EVIDENCE_IDS);
   const summaryIds = snapshotDenseArray(envelope.summaryEvidenceIds, MAX_EVIDENCE_IDS);
   const rawClaims = snapshotDenseArray(envelope.claims, MAX_CLAIMS);
   if (!authorizedIds || authorizedIds.length === 0 ||

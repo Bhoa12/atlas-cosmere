@@ -36,6 +36,45 @@ function ownDataMap(value) {
 function validId(value) {
   return typeof value === "string" && ID.test(value);
 }
+function denseDataArray(value, maxLength) {
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) return null;
+  const length = value.length;
+  if (!Number.isSafeInteger(length) || length < 1 || length > maxLength) return null;
+  const keys = Reflect.ownKeys(value);
+  if (keys.length !== length + 1 || keys.some(k =>
+    k !== "length" && !(typeof k === "string" && /^(0|[1-9][0-9]*)$/.test(k) && Number(k) < length)
+  )) return null;
+  const result = [];
+  for (let i = 0; i < length; i += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+    if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) return null;
+    result.push(descriptor.value);
+  }
+  return result;
+}
+
+function draftClaimsMatchReceipts(rawClaims, receipts) {
+  const claims = denseDataArray(rawClaims, 500);
+  if (!claims || !Array.isArray(receipts) || claims.length !== receipts.length) return false;
+  const receiptById = new Map();
+  for (const receipt of receipts) {
+    if (!receipt || typeof receipt.claimId !== "string" || receiptById.has(receipt.claimId) ||
+        !Array.isArray(receipt.evidenceIds) || receipt.evidenceIds.length === 0) return false;
+    receiptById.set(receipt.claimId, receipt.evidenceIds);
+  }
+  const seen = new Set();
+  for (const raw of claims) {
+    const claim = ownDataRecord(raw, ["id", "evidenceIds"]);
+    if (!claim || !validId(claim.id) || seen.has(claim.id)) return false;
+    const expected = receiptById.get(claim.id);
+    const actual = denseDataArray(claim.evidenceIds, 500);
+    if (!expected || !actual || actual.length !== expected.length) return false;
+    if (actual.some(id => typeof id !== "string" || !expected.includes(id)) ||
+        expected.some(id => !actual.includes(id))) return false;
+    seen.add(claim.id);
+  }
+  return seen.size === receiptById.size;
+}
 
 /**
  * Provider-neutral orchestration. Adapter outputs are treated as untrusted data:
@@ -112,6 +151,8 @@ export async function runAtomicHoidAnswer(args) {
     const draft = ownDataRecord(draftRaw, ["answer", "claims"]);
     if (!draft || typeof draft.answer !== "string" || draft.answer.trim().length === 0 ||
         !Array.isArray(draft.claims)) return deny("INVALID_PROVIDER_DRAFT");
+    if (!draftClaimsMatchReceipts(draft.claims, authorization.receipts))
+      return deny("DRAFT_CLAIM_BINDING_FAILED");
 
     const semanticRaw = await ports.validateDraft({
       draft,

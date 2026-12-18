@@ -15,6 +15,7 @@ This application service connects authenticated reader state, an approved readin
 - Catalog entries supply metadata and prerequisite coordinates only. The service assigns profile identity and ranks from the trusted registry; the catalog and caller cannot override them.
 - Unknown/unranked works are omitted. Malformed profile, progress, catalog, or adapter data causes abstention.
 - The deterministic evaluator enforces edition-specific prerequisite completion and does not infer canon chronology.
+- Before returning a recommendation, the service reloads the reader-progress and approved-profile snapshots. If either revision changes during the request, it abstains rather than publishing a result computed against stale state.
 - Output contains titles and generic reason codes only, never plot summaries or future narrative details.
 
 ## Trusted ports
@@ -24,7 +25,7 @@ This application service connects authenticated reader state, an approved readin
 - `loadApprovedReadingOrderProfile({ principalId }) -> { profileId, revision, rankByWork }`
 - `loadRecommendationCatalog({ profileId, profileRevision }) -> CatalogEntry[]`
 
-All returned records are treated as untrusted and snapshotted from own data properties. Production adapters must enforce authorization, storage isolation, catalog provenance, and immutable profile revisions. The composition root must not expose the port object to request handlers or model providers.
+All returned records are treated as untrusted and snapshotted from own data properties. Production adapters must enforce authorization, storage isolation, catalog provenance, monotonic immutable revisions, and consistent reads. The composition root must not expose the port object to request handlers or model providers.
 
 ## Non-goals
 

@@ -14,15 +14,15 @@ function record(value, keys) {
 }
 function fail(code) { return Object.freeze({ valid: false, code }); }
 function safePath(path) {
-  if (typeof path !== "string" || !path || path.startsWith("/") || path.includes("\\") ||
+  if (typeof path !== "string" || !path || path.startsWith("/") || path.includes("\") ||
       path.split("/").some((part) => part === ".." || part === ".")) return false;
   return true;
 }
 function xmlDocument(text) {
   if (typeof text !== "string" || Buffer.byteLength(text, "utf8") > MAX_XML_BYTES ||
-      /<!DOCTYPE|<!ENTITY|<\\?xml-stylesheet/i.test(text)) return null;
-  if (!/^\\s*(?:<\\?xml[^?]*\\?>\\s*)?(?:<!--[\\s\\S]*?-->\\s*)*<([A-Za-z_][\\w:.-]*)(?:\\s|>)/.test(text)) return null;
-  const tags = [...text.matchAll(/<\\/?([A-Za-z_][\\w:.-]*)(?:\\s[^<>]*?)?\\/?\s*>/g)];
+      /<!DOCTYPE|<!ENTITY|<\?xml-stylesheet/i.test(text)) return null;
+  if (!/^\s*(?:<\?xml[^?]*\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<([A-Za-z_][\w:.-]*)(?:\s|>)/.test(text)) return null;
+  const tags = [...text.matchAll(/<\/?([A-Za-z_][\w:.-]*)(?:\s[^<>]*?)?\/?\s*>/g)];
   const stack = [];
   for (const match of tags) {
     const raw = match[0], name = match[1];
@@ -33,17 +33,17 @@ function xmlDocument(text) {
   return stack.length === 0 ? text : null;
 }
 function attr(tag, name) {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = tag.match(new RegExp("(?:^|\\s)" + escaped + "\\s*=\\s*([\"'])(.*?)\\1", "i"));
+  const escaped = name.replace(/[.*+?^${}()|[\]\]/g, "\$&");
+  const match = tag.match(new RegExp("(?:^|\s)" + escaped + "\s*=\s*([\"'])(.*?)\1", "i"));
   return match?.[2] ?? null;
 }
 function localName(name) { return name.split(":").at(-1).toLowerCase(); }
 function tags(xml, wanted) {
-  return [...xml.matchAll(/<([A-Za-z_][\\w:.-]*)(?:\\s[^<>]*?)?\\/?\s*>/g)]
+  return [...xml.matchAll(/<([A-Za-z_][\w:.-]*)(?:\s[^<>]*?)?\/?\s*>/g)]
     .filter((m) => localName(m[1]) === wanted).map((m) => m[0]);
 }
 function textOf(xml, wanted) {
-  const match = xml.match(new RegExp("<(?:[\\w.-]+:)?" + wanted + "(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w.-]+:)?" + wanted + "\\s*>", "i"));
+  const match = xml.match(new RegExp("<(?:[\w.-]+:)?" + wanted + "(?:\s[^>]*)?>([\s\S]*?)</(?:[\w.-]+:)?" + wanted + "\s*>", "i"));
   return match?.[1]?.replace(/<[^>]*>/g, "").trim() ?? null;
 }
 function decodeXml(value) {
@@ -101,7 +101,7 @@ export async function inspectEpub(input) {
     if (!title || !identifier) return fail("MISSING_PACKAGE_IDENTITY");
     const manifest = new Map();
     for (const tag of tags(opf, "item")) {
-      const id = attr(tag, "id"), href = attr(tag, "href"), properties = (attr(tag, "properties") ?? "").split(/\\s+/);
+      const id = attr(tag, "id"), href = attr(tag, "href"), properties = (attr(tag, "properties") ?? "").split(/\s+/);
       if (!id || !href || manifest.has(id)) return fail("INVALID_MANIFEST_ITEM");
       const path = joinPath(rootfile.slice(0, rootfile.lastIndexOf("/") + 1), decodeXml(href));
       if (!path || !names.includes(path)) return fail("MISSING_MANIFEST_RESOURCE");
@@ -114,7 +114,7 @@ export async function inspectEpub(input) {
     if (navItem) {
       const nav = await archive.readText(navItem.path);
       if (!xmlDocument(nav)) return fail("INVALID_NAV_XML");
-      const anchors = [...nav.matchAll(/<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi)];
+      const anchors = [...nav.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
       for (const match of anchors) {
         const href = attr("<a " + match[1] + ">", "href");
         const label = decodeXml(match[2].replace(/<[^>]*>/g, "").trim());
@@ -126,7 +126,7 @@ export async function inspectEpub(input) {
     }
     const units = spineIds.map((id, spinePosition) => {
       const item = manifest.get(id), label = navLabels.get(item.path) ?? null;
-      const ordinalMatch = label?.match(/(?:cap[ií]tulo|chapter)\\s+(\\d+)/i);
+      const ordinalMatch = label?.match(/(?:cap[ií]tulo|chapter)\s+(\d+)/i);
       const chapterOrdinal = ordinalMatch ? Number(ordinalMatch[1]) : null;
       return Object.freeze({
         unitId: "spine-" + String(spinePosition).padStart(5, "0"),

@@ -1,0 +1,16 @@
+name: Hoid EPUB Structural Inspector
+on:
+  pull_request:
+    paths:
+      - "src/hoid/ingestion/epub-structural-inspector.*"
+      - "docs/hoid/EPUB_STRUCTURAL_INSPECTOR.md"
+      - ".github/workflows/hoid-epub-structural-inspector.yml"
+jobs:
+  inspector:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/ingestion/epub-structural-inspector.test.mjs

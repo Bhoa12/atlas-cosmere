@@ -41,6 +41,14 @@ const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
  * order. catalogRank must come from an explicitly approved reading-order profile.
  */
 export function evaluateReadingRecommendations(input) {
+  try {
+    return evaluateReadingRecommendationsUnsafe(input);
+  } catch {
+    return deny("UNTRUSTED_RECOMMENDATION_INPUT");
+  }
+}
+
+function evaluateReadingRecommendationsUnsafe(input) {
   const root = dataRecord(input, ["progressByWork", "candidates"], ["progressByWork", "candidates", "maxResults"]);
   if (!root) return deny("INVALID_RECOMMENDATION_INPUT");
   const maxResults = root.maxResults === undefined ? 5 : root.maxResults;

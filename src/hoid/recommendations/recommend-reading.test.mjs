@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateReadingRecommendations } from "./recommend-reading.mjs";
+import { evaluateReadingRecommendations as evaluate } from "./recommend-reading.mjs";
+
+const profile = { profileId: "reader-default", revision: "2026-12-18.1" };
+const evaluateReadingRecommendations = (input) =>
+  evaluate({ readingOrderProfile: profile, ...input });
 
 const progress = {
   mistborn1: { editionId: "ed-m1", throughChapter: 38 },
@@ -8,7 +12,7 @@ const progress = {
 };
 const candidate = (overrides = {}) => ({
   workId: "warbreaker", editionId: "ed-wb", title: "El aliento de los dioses",
-  catalogRank: 4, status: "available", prerequisites: [
+  catalogRank: 4, profileId: profile.profileId, profileRevision: profile.revision, status: "available", prerequisites: [
     { workId: "mistborn1", editionId: "ed-m1", throughChapter: 20 }
   ], ...overrides
 });
@@ -100,4 +104,18 @@ test("withholds a candidate when its reader-progress record is malformed", () =>
     candidates: [candidate()]
   });
   assert.deepEqual(result.recommendations, []);
+});
+
+test("rejects candidates ranked under a different profile or stale profile revision", () => {
+  const wrongProfile = evaluateReadingRecommendations({
+    progressByWork: progress,
+    candidates: [candidate({ profileId: "chronological", profileRevision: "old" })]
+  });
+  assert.equal(wrongProfile.code, "INVALID_CATALOG_CANDIDATE");
+});
+
+test("requires an explicit approved reading-order profile", () => {
+  const result = evaluate({ progressByWork: progress, candidates: [candidate()] });
+  assert.equal(result.allowed, false);
+  assert.equal(result.code, "INVALID_RECOMMENDATION_INPUT");
 });

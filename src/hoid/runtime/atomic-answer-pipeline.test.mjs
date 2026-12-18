@@ -110,7 +110,7 @@ test("fails closed when the provider invents a claim", async () => {
     async validateDraft() { return { allowed: false }; },
   });
   const result = await runAtomicHoidAnswer(request);
-  assert.equal(result.code, "DRAFT_VALIDATION_FAILED");
+  assert.equal(result.code, "DRAFT_CLAIM_BINDING_FAILED");
 });
 
 test("fails closed when an authorized evidence payload is absent", async () => {
@@ -198,7 +198,7 @@ test("rejects accessor-backed publication results", async () => {
 test("publishes server authorization receipts, never provider-supplied claim objects", async () => {
   const { request } = fixture({
     async generateDraft() {
-      return { answer: "Supported synthetic answer.", claims: [{ id: "provider-invented", evidenceIds: [] }] };
+      return { answer: "Supported synthetic answer.", claims: [{ id: "claim-1", evidenceIds: ["ev-1"] }] };
     },
     async validateDraft() { return { allowed: true }; },
     async publishIfProgressUnchanged(input) {

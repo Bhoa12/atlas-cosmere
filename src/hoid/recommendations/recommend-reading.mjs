@@ -72,7 +72,9 @@ function evaluateReadingRecommendationsUnsafe(input) {
     seen.add(c.workId);
     const prerequisites = denseArray(c.prerequisites, 100, 0);
     if (!prerequisites) return deny("INVALID_PREREQUISITES");
-    const current = Object.hasOwn(progress, c.workId) ? dataRecord(progress[c.workId], ["editionId", "throughChapter"]) : null;
+    const hasCurrent = Object.hasOwn(progress, c.workId);
+    const current = hasCurrent ? dataRecord(progress[c.workId], ["editionId", "throughChapter"]) : null;
+    if (hasCurrent && !current) continue; // Malformed progress is not evidence that the work is unread.
     if (current && (current.editionId !== c.editionId ||
         !Number.isSafeInteger(current.throughChapter) || current.throughChapter < 0))
       continue; // An edition mismatch is never silently treated as unread.

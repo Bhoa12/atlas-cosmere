@@ -12,7 +12,7 @@ const COSMERE = [
   ["white-sand-2", "Arena blanca, volumen 2"],
   ["white-sand-3", "Arena blanca, volumen 3"],
   ["tress-emerald-sea", "Trenza del mar Esmeralda"],
-  [" yumi-painter-nightmares", "Yumi y el pintor de pesadillas"],
+  ["yumi-painter-nightmares", "Yumi y el pintor de pesadillas"],
   ["sunlit-man", "El Hombre Iluminado"],
   ["isles-emberdark", "Islas de la ascuaoscura"],
   ["arcanum-unbounded", "Arcanum ilimitado"]

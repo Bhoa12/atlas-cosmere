@@ -54,7 +54,7 @@ test("request cannot inject a reading profile", async () => {
 
 test("unapproved catalog works are omitted rather than assigned a guessed rank", async () => {
   const result = await run(ports({ loadRecommendationCatalog: async () => [
-    { workId: "unknown", editionId: "e1", title: "Unknown", status: "available", prerequisites: [],
+    { workId: "unknown", editionId: "e1", title: "Unknown", status: "available", prerequisites: [] },
   ] }))(request());
   assert.deepEqual(result.recommendations, []);
 });
@@ -102,4 +102,32 @@ test("rejects a non-string authenticated principal", async () => {
   }))(request());
   assert.equal(result.status, "abstained");
   assert.equal(result.code, "UNAUTHENTICATED_SESSION");
+});
+
+test("abstains when progress changes while recommendations are being computed", async () => {
+  let reads = 0;
+  const result = await run(ports({
+    getAuthenticatedProgress: async () => {
+      reads += 1;
+      return { revision: reads === 1 ? "progress-7" : "progress-8", byWork: {
+        mistborn_1: { editionId: "ed-1", throughChapter: 38 },
+      }};
+    },
+  }))(request());
+  assert.equal(reads, 2);
+  assert.equal(result.status, "abstained");
+  assert.equal(result.code, "PROGRESS_CHANGED_DURING_REQUEST");
+});
+
+test("abstains when the approved reading profile changes during the request", async () => {
+  let reads = 0;
+  const result = await run(ports({
+    loadApprovedReadingOrderProfile: async () => {
+      reads += 1;
+      return { profileId: "cosmere-entry", revision: reads === 1 ? "rev-3" : "rev-4",
+        rankByWork: { mistborn_2: 1, elantris: 2 } };
+    },
+  }))(request());
+  assert.equal(result.status, "abstained");
+  assert.equal(result.code, "PROFILE_CHANGED_DURING_REQUEST");
 });

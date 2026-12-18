@@ -34,7 +34,7 @@ function xmlDocument(text) {
 }
 function attr(tag, name) {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = tag.match(new RegExp("(?:^|\\\\s)" + escaped + "\\\\s*=\\\\s*([\"'])(.*?)\\\\1", "i"));
+  const match = tag.match(new RegExp("(?:^|\\s)" + escaped + "\\s*=\\s*([\"'])(.*?)\\1", "i"));
   return match?.[2] ?? null;
 }
 function localName(name) { return name.split(":").at(-1).toLowerCase(); }

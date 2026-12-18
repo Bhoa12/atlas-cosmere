@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hoid.invalid/schemas/spoiler-source-record.schema.json",
+  "title": "Hoid spoiler source record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sourceId",
+    "sourceKind",
+    "publicationStatus",
+    "canonStatus",
+    "spoilerRisk",
+    "spoilerScopes",
+    "provenance"
+  ],
+  "properties": {
+    "sourceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "sourceKind": {
+      "enum": [
+        "private_epub",
+        "published_book",
+        "official_sample",
+        "author_qa",
+        "unpublished_draft",
+        "publisher_announcement",
+        "fan_reference"
+      ]
+    },
+    "publicationStatus": {
+      "enum": [
+        "published",
+        "sample_only",
+        "announced",
+        "unpublished",
+        "unknown"
+      ]
+    },
+    "canonStatus": {
+      "enum": [
+        "canon",
+        "non_canon",
+        "development_material",
+        "secondary_commentary",
+        "unknown"
+      ]
+    },
+    "spoilerRisk": {
+      "enum": [
+        "unknown",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "spoilerScopes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "spoilerBoundary": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bookId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unitId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "manifestRevision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "requiresExplicitOptIn": {
+          "type": "boolean"
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "retrievedAt"
+      ],
+      "properties": {
+        "origin": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "retrievedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "publisherVerified": {
+          "type": "boolean"
+        },
+        "contentDigest": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 500
+      }
+    }
+  }
+}

@@ -10,21 +10,26 @@ This provider-neutral boundary represents original explanations without allowing
 - `inference`: an interpretation derived from one or more authorized evidence receipts.
 - `hypothesis`: a clearly labeled possibility that is not established as canon.
 
-Every claim **and the top-level summary** must cite at least one evidence receipt authorized by the server for the reader's current progress. A hypothesis label never permits future or inaccessible evidence.
+Every claim and the top-level summary must cite at least one receipt from the server-authorized evidence set. A hypothesis label never permits future or inaccessible evidence.
 
 ## Contract
 
-The validator accepts:
+The provider returns only:
 - `summary`: an original, bounded summary string.
-- `summaryEvidenceIds`: non-empty dense list of receipts supporting the summary.
-- `claims`: non-empty dense list of typed claims, each with at least one receipt.
-- `authorizedEvidenceIds`: non-empty dense set created by the server authorization pipeline.
+- `summaryEvidenceIds`: non-empty dense list of receipt IDs.
+- `claims`: non-empty dense list of typed claims, each with at least one receipt ID.
 
-All arrays must be ordinary dense arrays with own data properties. Sparse arrays, accessors, modified prototypes, duplicate IDs, unknown keys, oversized collections and references outside the authorized set are rejected. The result is a fresh frozen projection.
+The server passes the authorized receipt IDs as a separate second argument to `validateExplanationEnvelope(input, authorizedEvidenceIds)`. They are never accepted from provider output. Unknown fields (including a provider-supplied `authorizedEvidenceIds`) are rejected.
+
+All arrays must be ordinary dense arrays with own data properties. Sparse arrays, accessors, modified prototypes, duplicate IDs, unknown keys, oversized collections and references outside the server-authorized set are rejected. The result is a fresh frozen projection.
+
+## Trust boundary
+
+The validator operates on inert data values produced by a trusted JSON decoding boundary. JavaScript Proxy traps can execute during reflective inspection and cannot be reliably detected without invoking traps. Therefore do not pass arbitrary live objects or provider SDK objects directly: bound the serialized response size, decode with `JSON.parse` in the trusted server process, then validate the resulting data-only value. Proxy resistance is not claimed.
 
 ## Security and correctness boundaries
 
-1. Evidence IDs originate only from the server-side authorization pipeline.
+1. Authorized evidence IDs originate only from the server-side authorization pipeline and are supplied out-of-band from provider output.
 2. The model cannot add evidence IDs or modify the authorized set.
 3. Structural validity does not prove semantic truth. A separate semantic entailment validator remains mandatory.
 4. The upstream spoiler gate remains responsible for work, edition, chapter, dependencies and reader progress.

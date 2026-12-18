@@ -53,7 +53,7 @@ test("rejects evidence from another work or edition", () => {
   }).reason, "EDITION_MISMATCH");
 });
 
-test("rejects inconsistent progress records", () => {
+test("rejects a completed position not included in completedThrough", () => {\n  assert.equal(createReaderSnapshot("reader-1", {\n    ...progress, positionStatus: "completed", completedThrough: 12, positionChapter: 13,\n  }).reason, "INCONSISTENT_PROGRESS");\n});\n\ntest("rejects inconsistent progress records", () => {
   assert.equal(createReaderSnapshot("reader-1", {
     ...progress, completedThrough: 13, positionStatus: "in_progress",
   }).reason, "INCONSISTENT_PROGRESS");

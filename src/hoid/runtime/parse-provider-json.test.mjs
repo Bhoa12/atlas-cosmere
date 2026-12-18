@@ -40,6 +40,11 @@ test("rejects JSON roots that are not objects", () => {
   assert.equal(parseProviderJson("42").code, "INVALID_ROOT");
 });
 
+test("rejects deeply nested JSON without exhausting the call stack", () => {
+  const nested = '{"x":'.repeat(65) + "0" + "}".repeat(65);
+  assert.equal(parseProviderJson(nested).code, "JSON_TOO_DEEP");
+});
+
 test("preserves ordinary JSON fields without accepting live objects", () => {
   const result = parseProviderJson('{"__proto__":{"polluted":true},"kind":"fact"}');
   assert.equal(result.ok, true);

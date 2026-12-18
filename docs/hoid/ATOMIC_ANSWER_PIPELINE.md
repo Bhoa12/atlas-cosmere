@@ -28,3 +28,9 @@ Malformed input, missing ports, authentication failure, missing evidence, author
 ## Limits and copyright
 
 This module is orchestration, not a complete production security boundary. Production adapters must enforce authentication, bounded input decoding, evidence completeness, semantic entailment, and transactional publication. Tests use synthetic IDs and opaque handles only. Private EPUB bytes, excerpts, embeddings, and full-text passages must remain in user-controlled storage.
+
+## Local draft-to-receipt binding
+
+The coordinator performs a deterministic structural check before semantic validation: the provider draft must contain exactly one claim record for every server-authorized claim receipt, with the same claim ID and exactly the same evidence-ID set. Duplicate, missing, invented, sparse, accessor-backed, or extra claim references cause abstention before semantic validation or publication.
+
+This check is not semantic entailment. The independent `validateDraft` port must still verify that the answer's natural-language statements are supported by authorized evidence. Publication persists only server-generated authorization receipts, never provider claim objects.

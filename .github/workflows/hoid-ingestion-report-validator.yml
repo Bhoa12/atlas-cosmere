@@ -1,0 +1,18 @@
+name: Hoid Ingestion Report Validator
+
+on:
+  pull_request:
+    paths:
+      - "src/hoid/ingestion/**"
+      - "docs/hoid/schemas/epub-ingestion-report.schema.json"
+      - ".github/workflows/hoid-ingestion-report-validator.yml"
+
+jobs:
+  validator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/ingestion/validate-ingestion-report.test.mjs

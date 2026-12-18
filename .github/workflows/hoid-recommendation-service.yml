@@ -1,0 +1,21 @@
+name: Hoid recommendation service boundary
+on:
+  pull_request:
+    paths:
+      - "src/hoid/runtime/recommendation-service.mjs"
+      - "src/hoid/runtime/recommendation-service.test.mjs"
+      - "src/hoid/recommendations/recommend-reading.mjs"
+      - "src/hoid/recommendations/recommend-reading.test.mjs"
+      - ".github/workflows/hoid-recommendation-service.yml"
+  push:
+    branches:
+      - "feat/hoid-recommendation-service-boundary-run50"
+jobs:
+  recommendation-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/runtime/recommendation-service.test.mjs src/hoid/recommendations/recommend-reading.test.mjs

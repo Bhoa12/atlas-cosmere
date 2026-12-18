@@ -21,12 +21,12 @@ function record(value, keys) {
   }
 }
 
-function dataArray(value, max) {
+function dataArray(value, max, min = 1) {
   try {
     if (!Array.isArray(value)) return null;
     const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
     const length = lengthDescriptor && "value" in lengthDescriptor ? lengthDescriptor.value : null;
-    if (!Number.isSafeInteger(length) || length < 1 || length > max) return null;
+    if (!Number.isSafeInteger(length) || length < min || length > max) return null;
     const keys = Reflect.ownKeys(value);
     if (keys.length !== length + 1 || keys.some(k =>
       k !== "length" && !(typeof k === "string" && /^(0|[1-9][0-9]*)$/.test(k) && Number(k) < length)
@@ -78,7 +78,7 @@ export function authorizeEvidenceBundle(input) {
   const progressInput = record(root.progress, ["readerId", "byWork"]);
   const sourcesRaw = dataArray(root.sources, 100);
   const evidenceRaw = dataArray(root.evidence, 500);
-  const consentsRaw = root.consents === null ? [] : dataArray(root.consents, 100);
+  const consentsRaw = root.consents === null ? [] : dataArray(root.consents, 100, 0);
   const byWork = progressInput && snapshotProgress(progressInput.byWork);
   if (!reader || !progressInput || !sourcesRaw || !evidenceRaw || !consentsRaw || !byWork ||
       typeof reader.readerId !== "string" || !reader.readerId ||
@@ -108,7 +108,7 @@ export function authorizeEvidenceBundle(input) {
   const receipts = [];
   for (const raw of evidenceRaw) {
     const evidence = record(raw, ["sourceId", "editionId", "manifestRevision", "digest", "unitId", "unitOrdinal", "requiredUnitOrdinals"]);
-    const prerequisites = evidence && dataArray(evidence.requiredUnitOrdinals, 100);
+    const prerequisites = evidence && dataArray(evidence.requiredUnitOrdinals, 100, 0);
     if (!evidence || typeof evidence.sourceId !== "string" || typeof evidence.unitId !== "string" ||
         !evidence.unitId || evidenceIds.has(evidence.unitId) || !prerequisites ||
         prerequisites.some(n => !Number.isSafeInteger(n) || n < 1)) {

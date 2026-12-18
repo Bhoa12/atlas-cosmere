@@ -24,7 +24,8 @@ function record(value, keys) {
 function dataArray(value, max) {
   try {
     if (!Array.isArray(value)) return null;
-    const length = Object.getOwnPropertyDescriptor(value, "length")?.value;
+    const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+    const length = lengthDescriptor && "value" in lengthDescriptor ? lengthDescriptor.value : null;
     if (!Number.isSafeInteger(length) || length < 1 || length > max) return null;
     const keys = Reflect.ownKeys(value);
     if (keys.length !== length + 1 || keys.some(k =>
@@ -42,32 +43,54 @@ function dataArray(value, max) {
   }
 }
 
+function snapshotProgress(value) {
+  try {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return null;
+    const keys = Reflect.ownKeys(value);
+    if (keys.length === 0 || keys.length > 100 || keys.some(k => typeof k !== "string")) return null;
+    const copy = Object.create(null);
+    for (const workId of keys) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, workId);
+      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) return null;
+      const state = record(descriptor.value, ["editionId", "throughChapter"]);
+      if (!state || typeof state.editionId !== "string" || !state.editionId ||
+          !Number.isSafeInteger(state.throughChapter) || state.throughChapter < 0) return null;
+      copy[workId] = Object.freeze(state);
+    }
+    return Object.freeze(copy);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Authorizes a complete evidence bundle spanning one or more works.
  * No partial receipts are returned: one denied or malformed item denies the
- * entire bundle. Progress remains keyed by work and edition in the canonical
- * chapter-frontier gate called by authorizeEvidence().
+ * entire bundle. Progress is snapshotted per work before the canonical
+ * chapter-frontier gate is invoked.
  */
 export function authorizeEvidenceBundle(input) {
   const root = record(input, ["reader", "progress", "sources", "evidence", "consents"]);
   if (!root) return deny("INVALID_BUNDLE_INPUT");
   const reader = record(root.reader, ["readerId"]);
-  const progress = record(root.progress, ["readerId", "byWork"]);
+  const progressInput = record(root.progress, ["readerId", "byWork"]);
   const sourcesRaw = dataArray(root.sources, 100);
   const evidenceRaw = dataArray(root.evidence, 500);
   const consentsRaw = root.consents === null ? [] : dataArray(root.consents, 100);
-  if (!reader || !progress || !sourcesRaw || !evidenceRaw || !consentsRaw ||
-      reader.readerId !== progress.readerId || typeof reader.readerId !== "string" ||
-      !progress.byWork || typeof progress.byWork !== "object" || Array.isArray(progress.byWork)) {
-    return deny("INVALID_BUNDLE_CONTEXT");
-  }
+  const byWork = progressInput && snapshotProgress(progressInput.byWork);
+  if (!reader || !progressInput || !sourcesRaw || !evidenceRaw || !consentsRaw || !byWork ||
+      typeof reader.readerId !== "string" || !reader.readerId ||
+      reader.readerId !== progressInput.readerId) return deny("INVALID_BUNDLE_CONTEXT");
+  const progress = Object.freeze({ readerId: reader.readerId, byWork });
 
   const sourceById = new Map();
   for (const raw of sourcesRaw) {
     const source = record(raw, ["sourceId", "workId", "editionId", "manifestRevision", "digest", "status", "spoilerRisk"]);
     if (!source || Object.values(source).some(v => typeof v !== "string" || !v) ||
         sourceById.has(source.sourceId)) return deny("INVALID_OR_DUPLICATE_SOURCE");
-    sourceById.set(source.sourceId, source);
+    sourceById.set(source.sourceId, Object.freeze(source));
   }
 
   const consentBySource = new Map();
@@ -76,23 +99,27 @@ export function authorizeEvidenceBundle(input) {
     if (!consent || typeof consent.readerId !== "string" || typeof consent.workId !== "string" ||
         typeof consent.sourceDigest !== "string" || typeof consent.scope !== "string" ||
         consent.explicit !== true) return deny("INVALID_CONSENT");
-    const key = consent.workId + ":" + consent.sourceDigest;
+    const key = consent.workId + "\u0000" + consent.sourceDigest;
     if (consentBySource.has(key)) return deny("DUPLICATE_CONSENT");
-    consentBySource.set(key, consent);
+    consentBySource.set(key, Object.freeze(consent));
   }
 
   const evidenceIds = new Set();
   const receipts = [];
   for (const raw of evidenceRaw) {
     const evidence = record(raw, ["sourceId", "editionId", "manifestRevision", "digest", "unitId", "unitOrdinal", "requiredUnitOrdinals"]);
-    if (!evidence || typeof evidence.sourceId !== "string" || evidenceIds.has(evidence.unitId)) {
+    const prerequisites = evidence && dataArray(evidence.requiredUnitOrdinals, 100);
+    if (!evidence || typeof evidence.sourceId !== "string" || typeof evidence.unitId !== "string" ||
+        !evidence.unitId || evidenceIds.has(evidence.unitId) || !prerequisites ||
+        prerequisites.some(n => !Number.isSafeInteger(n) || n < 1)) {
       return deny("INVALID_OR_DUPLICATE_EVIDENCE");
     }
     evidenceIds.add(evidence.unitId);
+    const normalizedEvidence = Object.freeze({ ...evidence, requiredUnitOrdinals: Object.freeze(prerequisites) });
     const source = sourceById.get(evidence.sourceId);
     if (!source) return deny("EVIDENCE_SOURCE_MISSING");
-    const consent = consentBySource.get(source.workId + ":" + source.digest) ?? null;
-    const result = authorizeEvidence({ reader, progress, source, evidence, consent });
+    const consent = consentBySource.get(source.workId + "\u0000" + source.digest) ?? null;
+    const result = authorizeEvidence({ reader, progress, source, evidence: normalizedEvidence, consent });
     if (!result.allowed) return deny(result.code);
     receipts.push(Object.freeze({
       evidenceId: result.evidenceId,

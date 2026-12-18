@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bhoa12.github.io/atlas-cosmere/schemas/hoid-epub-ingestion-report.schema.json",
+  "title": "Hoid redacted EPUB ingestion report",
+  "description": "Metadata-only report. Never include EPUB bytes, extracted prose, excerpts, image data, prompts, embeddings, or private storage paths.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reportVersion", "generatedAt", "parser", "entries"],
+  "properties": {
+    "reportVersion": { "const": 1 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "parser": {
+      "type": "object", "additionalProperties": false, "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 50 }
+      }
+    },
+    "entries": {
+      "type": "array", "minItems": 24, "maxItems": 24,
+      "items": { "$ref": "#/$defs/sourceEntry" }
+    }
+  },
+  "$defs": {
+    "sourceEntry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["sourceId", "collectionId", "declaredTitle", "status", "warnings", "units"],
+      "properties": {
+        "sourceId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,99}$" },
+        "collectionId": { "enum": ["cosmere-epub", "roshar-epubs"] },
+        "declaredTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "detectedTitle": { "type": ["string", "null"], "maxLength": 200 },
+        "editionId": { "type": ["string", "null"], "maxLength": 200 },
+        "contentDigest": { "type": ["string", "null"], "pattern": "^sha256:[a-f0-9]{64}$" },
+        "manifestRevision": { "type": ["string", "null"], "maxLength": 200 },
+        "status": { "enum": ["declared", "available", "mismatch", "failed", "unverified"] },
+        "warnings": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 300 } },
+        "units": { "type": "array", "items": { "$ref": "#/$defs/readingUnit" } }
+      },
+      "allOf": [{
+        "if": { "properties": { "status": { "const": "available" } }, "required": ["status"] },
+        "then": {
+          "required": ["detectedTitle", "editionId", "contentDigest", "manifestRevision"],
+          "properties": {
+            "detectedTitle": { "type": "string", "minLength": 1 },
+            "editionId": { "type": "string", "minLength": 1 },
+            "contentDigest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+            "manifestRevision": { "type": "string", "minLength": 1 },
+            "units": { "minItems": 1 }
+          }
+        }
+      }]
+    },
+    "readingUnit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["unitId", "kind", "spinePosition"],
+      "properties": {
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "kind": { "enum": ["front-matter", "chapter", "interlude", "appendix", "illustration", "unnumbered", "other"] },
+        "navigationLabel": { "type": ["string", "null"], "maxLength": 200 },
+        "chapterOrdinal": { "type": ["integer", "null"], "minimum": 1 },
+        "spinePosition": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

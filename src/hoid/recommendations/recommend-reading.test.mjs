@@ -82,3 +82,11 @@ test("rejects invalid result limits", () => {
   const result = evaluateReadingRecommendations({ progressByWork: progress, candidates: [], maxResults: 0 });
   assert.equal(result.code, "INVALID_RESULT_LIMIT");
 });
+
+test("fails closed when hostile proxies throw during inspection", () => {
+  const hostile = new Proxy({}, { ownKeys() { throw new Error("trap"); } });
+  const result = evaluateReadingRecommendations({ progressByWork: hostile, candidates: [] });
+  assert.equal(result.allowed, false);
+  assert.equal(result.code, "UNTRUSTED_RECOMMENDATION_INPUT");
+  assert.deepEqual(result.recommendations, []);
+});

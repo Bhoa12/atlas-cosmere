@@ -1,0 +1,17 @@
+name: Hoid Spoiler Source Registry
+on:
+  pull_request:
+    paths:
+      - "docs/hoid/SPOILER_SOURCE_REGISTRY.md"
+      - "docs/hoid/schemas/spoiler-source-record.schema.json"
+      - ".github/workflows/hoid-spoiler-source-registry.yml"
+jobs:
+  schema-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate JSON syntax
+        run: node -e "JSON.parse(require('node:fs').readFileSync('docs/hoid/schemas/spoiler-source-record.schema.json', 'utf8'))"

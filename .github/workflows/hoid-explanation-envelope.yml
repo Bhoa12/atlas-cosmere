@@ -4,10 +4,12 @@ on:
     paths:
       - "src/hoid/runtime/validate-explanation-envelope.mjs"
       - "src/hoid/runtime/validate-explanation-envelope.test.mjs"
+      - "docs/hoid/EXPLANATION_ENVELOPE_CONTRACT.md"
       - ".github/workflows/hoid-explanation-envelope.yml"
   push:
     branches:
       - "feat/hoid-explanation-envelope-contract-run53"
+      - "fix/hoid-explanation-envelope-dense-bounds-run54"
 jobs:
   explanation-envelope:
     runs-on: ubuntu-latest

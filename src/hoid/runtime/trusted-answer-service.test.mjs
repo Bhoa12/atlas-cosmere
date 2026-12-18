@@ -5,13 +5,15 @@ import { createHoidAnswerService } from "./trusted-answer-service.mjs";
 function makePorts(overrides = {}) {
   return {
     authenticateSession: async () => ({ principalId: "reader-1" }),
-    getAuthenticatedProgress: async () => ({ revision: "p1", byWork: {} }),
+    getAuthenticatedProgress: async () => ({ revision: "p1", byWork: {
+      "mistborn-1": { editionId: "ed-1", throughChapter: 3 },
+    }}),
     retrieveCandidates: async () => ({
       authorizationInput: {
-        claims: [{ claimId: "claim-1", evidenceIds: ["evidence-1"] }],
+        claims: [{ id: "claim-1", kind: "fact", evidenceIds: ["evidence-1"] }],
         evidenceRecords: [{
-          evidenceId: "evidence-1", workId: "mistborn-1", editionId: "ed-1",
-          chapter: 1, spoilerRisk: "none", sourceVerified: true,
+          id: "evidence-1",
+          sourceUnits: [{ workId: "mistborn-1", editionId: "ed-1", chapterOrdinal: 2 }],
         }],
       },
       evidencePayloadById: { "evidence-1": { opaqueHandle: "opaque-evidence-handle" } },
@@ -26,7 +28,7 @@ function makePorts(overrides = {}) {
   };
 }
 
-const request = (extra = {}) => ({ sessionHandle: "opaque-session", question: "¿Qué se ha explicado?" , ...extra });
+const request = (extra = {}) => ({ sessionHandle: "opaque-session", question: "¿Qué se ha explicado?", ...extra });
 
 test("uses server-captured ports and publishes a valid answer", async () => {
   const handler = createHoidAnswerService(makePorts());

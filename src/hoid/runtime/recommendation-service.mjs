@@ -55,73 +55,90 @@ function array(value, max = 1000, min = 0) {
   } catch { return null; }
 }
 
+const PORT_NAMES = Object.freeze([
+  "authenticateSession",
+  "getAuthenticatedProgress",
+  "loadApprovedReadingOrderProfile",
+  "loadRecommendationCatalog",
+]);
+
 /**
- * Server-side recommendation use case. Profile identity, ranks, catalog and
- * progress are loaded through trusted ports; the caller and any LLM cannot
- * supply or override them. The service returns metadata-only recommendations.
+ * Compose the use case with trusted server-side adapters. The returned handler
+ * accepts request data only; adapters are captured here and can never be
+ * supplied or replaced by an HTTP caller, client, or model provider.
  */
-export async function runHoidRecommendationQuery(args) {
-  try {
-    const request = record(args, ["sessionHandle", "ports"], ["sessionHandle", "ports", "maxResults"]);
-    if (!request || typeof request.sessionHandle !== "string" ||
-        request.sessionHandle.length < 1 || request.sessionHandle.length > 4096) return deny("INVALID_REQUEST");
-    const names = ["authenticateSession", "getAuthenticatedProgress", "loadApprovedReadingOrderProfile", "loadRecommendationCatalog"];
-    const ports = record(request.ports, names);
-    if (!ports || names.some(n => typeof ports[n] !== "function")) return deny("MISSING_RUNTIME_PORT");
-
-    const principalRaw = await ports.authenticateSession({ sessionHandle: request.sessionHandle });
-    const principal = record(principalRaw, ["principalId"]);
-    if (!principal || !ID.test(principal.principalId)) return deny("UNAUTHENTICATED_SESSION");
-
-    const [progressRaw, profileRaw] = await Promise.all([
-      ports.getAuthenticatedProgress({ principalId: principal.principalId }),
-      ports.loadApprovedReadingOrderProfile({ principalId: principal.principalId }),
-    ]);
-    const progressEnvelope = record(progressRaw, ["revision", "byWork"]);
-    const byWork = progressEnvelope && map(progressEnvelope.byWork);
-    const profile = record(profileRaw, ["profileId", "revision", "rankByWork"]);
-    const ranks = profile && map(profile.rankByWork);
-    if (!progressEnvelope || !ID.test(progressEnvelope.revision) || !byWork ||
-        !profile || !ID.test(profile.profileId) || !ID.test(profile.revision) || !ranks)
-      return deny("UNTRUSTED_READER_OR_PROFILE_STATE");
-
-    const catalogRaw = await ports.loadRecommendationCatalog({
-      profileId: profile.profileId, profileRevision: profile.revision,
-    });
-    const catalog = array(catalogRaw, 1000, 0);
-    if (!catalog) return deny("INVALID_RECOMMENDATION_CATALOG");
-
-    const candidates = [];
-    for (const raw of catalog) {
-      const item = record(raw, ["workId", "editionId", "title", "status", "prerequisites"]);
-      if (!item || !ID.test(item.workId) || !ID.test(item.editionId) ||
-          typeof item.title !== "string" || typeof item.status !== "string") return deny("INVALID_CATALOG_ENTRY");
-      if (!Object.hasOwn(ranks, item.workId)) continue;
-      const rank = ranks[item.workId];
-      if (!Number.isSafeInteger(rank) || rank < 1) return deny("INVALID_APPROVED_PROFILE_RANK");
-      candidates.push({
-        ...item,
-        catalogRank: rank,
-        profileId: profile.profileId,
-        profileRevision: profile.revision,
-      });
-    }
-
-    const result = evaluateReadingRecommendations({
-      progressByWork: byWork,
-      candidates,
-      readingOrderProfile: { profileId: profile.profileId, revision: profile.revision },
-      ...(request.maxResults === undefined ? {} : { maxResults: request.maxResults }),
-    });
-    if (!result.allowed) return deny(result.code);
-    return Object.freeze({
-      status: "ready",
-      code: result.code,
-      progressRevision: progressEnvelope.revision,
-      profile: Object.freeze({ profileId: profile.profileId, revision: profile.revision }),
-      recommendations: result.recommendations,
-    });
-  } catch {
-    return deny("RUNTIME_FAILURE");
+export function createHoidRecommendationService(trustedPorts) {
+  const ports = record(trustedPorts, PORT_NAMES);
+  if (!ports || PORT_NAMES.some(name => typeof ports[name] !== "function")) {
+    return async () => deny("MISSING_RUNTIME_PORT");
   }
+
+  return async function runHoidRecommendationQuery(args) {
+    try {
+      const request = record(args, ["sessionHandle"], ["sessionHandle", "maxResults"]);
+      if (!request || typeof request.sessionHandle !== "string" ||
+          request.sessionHandle.length < 1 || request.sessionHandle.length > 4096) return deny("INVALID_REQUEST");
+      if (request.maxResults !== undefined &&
+          (!Number.isSafeInteger(request.maxResults) || request.maxResults < 1 || request.maxResults > 20))
+        return deny("INVALID_REQUEST");
+
+      const principalRaw = await ports.authenticateSession({ sessionHandle: request.sessionHandle });
+      const principal = record(principalRaw, ["principalId"]);
+      if (!principal || typeof principal.principalId !== "string" || !ID.test(principal.principalId))
+        return deny("UNAUTHENTICATED_SESSION");
+
+      const [progressRaw, profileRaw] = await Promise.all([
+        ports.getAuthenticatedProgress({ principalId: principal.principalId }),
+        ports.loadApprovedReadingOrderProfile({ principalId: principal.principalId }),
+      ]);
+      const progressEnvelope = record(progressRaw, ["revision", "byWork"]);
+      const byWork = progressEnvelope && map(progressEnvelope.byWork);
+      const profile = record(profileRaw, ["profileId", "revision", "rankByWork"]);
+      const ranks = profile && map(profile.rankByWork);
+      if (!progressEnvelope || typeof progressEnvelope.revision !== "string" || !ID.test(progressEnvelope.revision) ||
+          !byWork || !profile || typeof profile.profileId !== "string" || !ID.test(profile.profileId) ||
+          typeof profile.revision !== "string" || !ID.test(profile.revision) || !ranks)
+        return deny("UNTRUSTED_READER_OR_PROFILE_STATE");
+
+      const catalogRaw = await ports.loadRecommendationCatalog({
+        profileId: profile.profileId, profileRevision: profile.revision,
+      });
+      const catalog = array(catalogRaw, 1000, 0);
+      if (!catalog) return deny("INVALID_RECOMMENDATION_CATALOG");
+
+      const candidates = [];
+      for (const raw of catalog) {
+        const item = record(raw, ["workId", "editionId", "title", "status", "prerequisites"]);
+        if (!item || typeof item.workId !== "string" || !ID.test(item.workId) ||
+            typeof item.editionId !== "string" || !ID.test(item.editionId) ||
+            typeof item.title !== "string" || typeof item.status !== "string") return deny("INVALID_CATALOG_ENTRY");
+        if (!Object.hasOwn(ranks, item.workId)) continue;
+        const rank = ranks[item.workId];
+        if (!Number.isSafeInteger(rank) || rank < 1) return deny("INVALID_APPROVED_PROFILE_RANK");
+        candidates.push({
+          ...item,
+          catalogRank: rank,
+          profileId: profile.profileId,
+          profileRevision: profile.revision,
+        });
+      }
+
+      const result = evaluateReadingRecommendations({
+        progressByWork: byWork,
+        candidates,
+        readingOrderProfile: { profileId: profile.profileId, revision: profile.revision },
+        ...(request.maxResults === undefined ? {} : { maxResults: request.maxResults }),
+      });
+      if (!result.allowed) return deny(result.code);
+      return Object.freeze({
+        status: "ready",
+        code: result.code,
+        progressRevision: progressEnvelope.revision,
+        profile: Object.freeze({ profileId: profile.profileId, revision: profile.revision }),
+        recommendations: result.recommendations,
+      });
+    } catch {
+      return deny("RUNTIME_FAILURE");
+    }
+  };
 }

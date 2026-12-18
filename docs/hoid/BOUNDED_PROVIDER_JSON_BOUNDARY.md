@@ -6,9 +6,9 @@ Provider SDK responses are untrusted. Do not pass SDK objects, class instances, 
 
 ## Contract
 
-`parseProviderJson(text, maxBytes?)` accepts only a string containing a JSON object. The default limit is 64 KiB; callers may choose a positive integer up to 1 MiB. The parser measures UTF-8 bytes before parsing, rejects malformed JSON and non-object roots, and returns a recursively frozen data-only value.
+`parseProviderJson(text, maxBytes?)` accepts only a string containing a JSON object. The default limit is 64 KiB; callers may choose a positive integer up to 1 MiB. The parser measures UTF-8 bytes before parsing, rejects malformed JSON and non-object roots, enforces a maximum nesting depth of 64, and recursively freezes the parsed data-only value.
 
-Failure codes are stable: `INVALID_INPUT`, `EMPTY_INPUT`, `RESPONSE_TOO_LARGE`, `INVALID_JSON`, and `INVALID_ROOT`.
+Failure codes are stable: `INVALID_INPUT`, `EMPTY_INPUT`, `RESPONSE_TOO_LARGE`, `INVALID_JSON`, `INVALID_ROOT`, and `JSON_TOO_DEEP`.
 
 ## Required call order
 

@@ -1,0 +1,16 @@
+name: Hoid EPUB Archive Entry Policy
+on:
+  pull_request:
+    paths:
+      - "src/hoid/ingestion/archive-entry-policy.*"
+      - "docs/hoid/EPUB_ARCHIVE_ENTRY_POLICY.md"
+      - ".github/workflows/hoid-epub-archive-entry-policy.yml"
+jobs:
+  archive-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/ingestion/archive-entry-policy.test.mjs

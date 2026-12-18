@@ -1,14 +1,18 @@
 const DEFAULT_MAX_BYTES = 64 * 1024;
 const MAX_ALLOWED_BYTES = 1024 * 1024;
+const MAX_JSON_DEPTH = 64;
 
 const failure = (code) => Object.freeze({ ok: false, code });
 
-function freezeJson(value) {
+function freezeJson(value, depth = 0) {
+  if (depth > MAX_JSON_DEPTH) return false;
   if (value && typeof value === "object") {
-    for (const child of Object.values(value)) freezeJson(child);
+    for (const child of Object.values(value)) {
+      if (!freezeJson(child, depth + 1)) return false;
+    }
     Object.freeze(value);
   }
-  return value;
+  return true;
 }
 
 /**
@@ -43,7 +47,8 @@ export function parseProviderJson(input, maxBytes = DEFAULT_MAX_BYTES) {
     return failure("INVALID_ROOT");
   }
 
-  // JSON.parse creates inert data properties; recursive freezing prevents
-  // downstream mutation after the transport boundary.
-  return Object.freeze({ ok: true, value: freezeJson(parsed), byteLength });
+  // JSON.parse creates inert data properties; bounded iterative depth prevents
+  // attacker-controlled nesting from exhausting the JavaScript call stack.
+  if (!freezeJson(parsed)) return failure("JSON_TOO_DEEP");
+  return Object.freeze({ ok: true, value: parsed, byteLength });
 }

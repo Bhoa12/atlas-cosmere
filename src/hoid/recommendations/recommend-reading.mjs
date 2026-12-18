@@ -49,8 +49,12 @@ export function evaluateReadingRecommendations(input) {
 }
 
 function evaluateReadingRecommendationsUnsafe(input) {
-  const root = dataRecord(input, ["progressByWork", "candidates"], ["progressByWork", "candidates", "maxResults"]);
+  const root = dataRecord(input, ["progressByWork", "candidates", "readingOrderProfile"], ["progressByWork", "candidates", "readingOrderProfile", "maxResults"]);
   if (!root) return deny("INVALID_RECOMMENDATION_INPUT");
+  const profile = dataRecord(root.readingOrderProfile, ["profileId", "revision"]);
+  if (!profile || !ID.test(profile.profileId) || typeof profile.revision !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/.test(profile.revision))
+    return deny("INVALID_READING_ORDER_PROFILE");
   const maxResults = root.maxResults === undefined ? 5 : root.maxResults;
   if (!Number.isSafeInteger(maxResults) || maxResults < 1 || maxResults > 20)
     return deny("INVALID_RESULT_LIMIT");
@@ -63,9 +67,10 @@ function evaluateReadingRecommendationsUnsafe(input) {
   const eligible = [];
   for (const raw of candidates) {
     const c = dataRecord(raw,
-      ["workId", "editionId", "title", "catalogRank", "status", "prerequisites"],
-      ["workId", "editionId", "title", "catalogRank", "status", "prerequisites"]);
+      ["workId", "editionId", "title", "catalogRank", "status", "prerequisites", "profileId", "profileRevision"],
+      ["workId", "editionId", "title", "catalogRank", "status", "prerequisites", "profileId", "profileRevision"]);
     if (!c || !ID.test(c.workId) || !ID.test(c.editionId) ||
+        c.profileId !== profile.profileId || c.profileRevision !== profile.revision ||
         typeof c.title !== "string" || !c.title.trim() || c.title.length > 200 ||
         !Number.isSafeInteger(c.catalogRank) || c.catalogRank < 1 ||
         c.status !== "available" || seen.has(c.workId)) return deny("INVALID_CATALOG_CANDIDATE");

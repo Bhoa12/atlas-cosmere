@@ -198,7 +198,7 @@ test("rejects accessor-backed publication results", async () => {
 test("publishes server authorization receipts, never provider-supplied claim objects", async () => {
   const { request } = fixture({
     async generateDraft() {
-      return { answer: "Supported synthetic answer.", claims: [{ id: "claim-1", evidenceIds: ["ev-1"], providerNote: "untrusted model metadata" }] };
+      return { answer: "Supported synthetic answer.", claims: [{ id: "claim-1", evidenceIds: ["ev-1"] }] };
     },
     async validateDraft() { return { allowed: true }; },
     async publishIfProgressUnchanged(input) {

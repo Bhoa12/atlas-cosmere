@@ -126,3 +126,9 @@ test("rejects sparse prerequisite arrays", () => {
   input.evidence[0].requiredUnitOrdinals = new Array(2);
   assert.deepEqual(authorizeEvidenceBundle(input), { allowed: false, code: "INVALID_OR_DUPLICATE_EVIDENCE" });
 });
+
+test("allows a valid evidence unit with no prerequisite units", () => {
+  const input = fixture();
+  input.evidence[0].requiredUnitOrdinals = [];
+  assert.equal(authorizeEvidenceBundle(input).allowed, true);
+});

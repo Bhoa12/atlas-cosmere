@@ -31,7 +31,8 @@ export function createReaderSnapshot(authenticatedReaderId, progress) {
       !["opened", "in_progress", "completed"].includes(positionStatus)) {
     return { ok: false, reason: "INVALID_PROGRESS" };
   }
-  if (completedThrough >= positionChapter && positionStatus !== "completed") {
+  if ((positionStatus === "completed" && completedThrough < positionChapter) ||
+      (positionStatus !== "completed" && completedThrough >= positionChapter)) {
     return { ok: false, reason: "INCONSISTENT_PROGRESS" };
   }
 

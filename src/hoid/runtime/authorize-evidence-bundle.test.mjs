@@ -110,3 +110,19 @@ test("denies reader identity mismatch", () => {
   input.progress.readerId = "reader-2";
   assert.deepEqual(authorizeEvidenceBundle(input), { allowed: false, code: "INVALID_BUNDLE_CONTEXT" });
 });
+
+test("rejects accessor-backed progress state without invoking it", () => {
+  const input = fixture();
+  let called = false;
+  Object.defineProperty(input.progress.byWork["stormlight-1"], "throughChapter", {
+    enumerable: true, get() { called = true; return 8; }
+  });
+  assert.deepEqual(authorizeEvidenceBundle(input), { allowed: false, code: "INVALID_BUNDLE_CONTEXT" });
+  assert.equal(called, false);
+});
+
+test("rejects sparse prerequisite arrays", () => {
+  const input = fixture();
+  input.evidence[0].requiredUnitOrdinals = new Array(2);
+  assert.deepEqual(authorizeEvidenceBundle(input), { allowed: false, code: "INVALID_OR_DUPLICATE_EVIDENCE" });
+});

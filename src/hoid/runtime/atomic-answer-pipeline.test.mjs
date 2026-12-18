@@ -195,22 +195,38 @@ test("rejects accessor-backed publication results", async () => {
 });
 
 
-test("publishes server authorization receipts, never provider-supplied claim objects", async () => {
-  const { request } = fixture({
+test("rejects provider-invented claims even when semantic adapter returns allowed", async () => {
+  const { request, calls } = fixture({
     async generateDraft() {
-      return { answer: "Supported synthetic answer.", claims: [{ id: "provider-invented", evidenceIds: [] }] };
+      return { answer: "Unsupported synthetic answer.", claims: [{ id: "provider-invented", evidenceIds: [] }] };
     },
-    async validateDraft() { return { allowed: true }; },
-    async publishIfProgressUnchanged(input) {
-      assert.deepEqual(input.claims, [{
-        claimId: "claim-1",
-        evidenceIds: ["ev-1"],
-      }]);
-      return { published: true, answerId: "answer-verified" };
+    async validateDraft() { calls.push("validate"); return { allowed: true }; },
+  });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.code, "DRAFT_CLAIM_BINDING_FAILED");
+  assert.equal(calls.includes("validate"), false);
+  assert.equal(calls.includes("publish"), false);
+});
+
+test("rejects a draft that omits an authorized evidence link", async () => {
+  const { request, calls } = fixture({
+    async generateDraft() {
+      return { answer: "Synthetic answer.", claims: [{ id: "claim-1", evidenceIds: [] }] };
     },
   });
   const result = await runAtomicHoidAnswer(request);
-  assert.equal(result.status, "published");
+  assert.equal(result.code, "DRAFT_CLAIM_BINDING_FAILED");
+  assert.equal(calls.includes("validate"), false);
+  assert.equal(calls.includes("publish"), false);
+});
+
+test("rejects sparse provider claim arrays before semantic validation", async () => {
+  const { request, calls } = fixture({
+    async generateDraft() { return { answer: "Synthetic answer.", claims: new Array(1) }; },
+  });
+  const result = await runAtomicHoidAnswer(request);
+  assert.equal(result.code, "DRAFT_CLAIM_BINDING_FAILED");
+  assert.equal(calls.includes("validate"), false);
 });
 
 

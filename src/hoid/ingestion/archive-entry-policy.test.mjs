@@ -49,10 +49,14 @@ test("enforces entry, aggregate and compression-ratio limits", () => {
     entry("large.bin", { uncompressedSize: ARCHIVE_ENTRY_LIMITS.maxEntryUncompressedBytes + 1 })
   ]).code, "ARCHIVE_ENTRY_SIZE_LIMIT");
 
-  assert.equal(validateArchiveEntries([
-    entry("a.bin", { uncompressedSize: 200 * 1024 * 1024 }),
-    entry("b.bin", { uncompressedSize: 100 * 1024 * 1024 })
-  ]).code, "ARCHIVE_TOTAL_SIZE_LIMIT");
+  // Keep each entry below the per-entry ceiling while exceeding the archive total.
+  const aggregateEntries = Array.from({ length: 9 }, (_, index) =>
+    entry(`part-${index}.bin`, {
+      compressedSize: 30 * 1024 * 1024,
+      uncompressedSize: 30 * 1024 * 1024
+    })
+  );
+  assert.equal(validateArchiveEntries(aggregateEntries).code, "ARCHIVE_TOTAL_SIZE_LIMIT");
 
   assert.equal(validateArchiveEntries([
     entry("bomb.bin", { compressedSize: 1, uncompressedSize: 201 })

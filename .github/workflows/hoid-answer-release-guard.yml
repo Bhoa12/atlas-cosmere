@@ -1,0 +1,27 @@
+name: Hoid answer release guard
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/answer-release-guard.mjs"
+      - "packages/hoid-core/answer-release-guard.test.mjs"
+      - "docs/hoid/ANSWER_RELEASE_REVALIDATION.md"
+      - ".github/workflows/hoid-answer-release-guard.yml"
+  push:
+    branches:
+      - "feat/hoid-answer-release-revalidation-run25"
+    paths:
+      - "packages/hoid-core/answer-release-guard.mjs"
+      - "packages/hoid-core/answer-release-guard.test.mjs"
+      - "docs/hoid/ANSWER_RELEASE_REVALIDATION.md"
+      - ".github/workflows/hoid-answer-release-guard.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/answer-release-guard.test.mjs

@@ -1,0 +1,29 @@
+name: Hoid atomic answer publication
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/answer-release-guard.mjs"
+      - "packages/hoid-core/answer-publication-transaction.mjs"
+      - "packages/hoid-core/answer-publication-transaction.test.mjs"
+      - "docs/hoid/ATOMIC_ANSWER_PUBLICATION_PORT.md"
+      - ".github/workflows/hoid-atomic-answer-publication.yml"
+  push:
+    branches:
+      - "feat/hoid-answer-release-revalidation-run25"
+    paths:
+      - "packages/hoid-core/answer-release-guard.mjs"
+      - "packages/hoid-core/answer-publication-transaction.mjs"
+      - "packages/hoid-core/answer-publication-transaction.test.mjs"
+      - "docs/hoid/ATOMIC_ANSWER_PUBLICATION_PORT.md"
+      - ".github/workflows/hoid-atomic-answer-publication.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/answer-release-guard.test.mjs packages/hoid-core/answer-publication-transaction.test.mjs

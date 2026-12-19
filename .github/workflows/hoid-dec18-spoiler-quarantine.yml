@@ -1,0 +1,19 @@
+name: Hoid Dec 18 spoiler quarantine
+on:
+  push:
+    branches: [docs/hoid-dec18-spoiler-source-quarantine-run11]
+  pull_request:
+    branches: [main]
+    paths:
+      - "data/hoid/external-source-adjudications/2026-12-18-birthday-spoiler-stream.json"
+      - "data/hoid/external-source-adjudications/2026-12-18-birthday-spoiler-stream.test.mjs"
+      - ".github/workflows/hoid-dec18-spoiler-quarantine.yml"
+jobs:
+  policy-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test data/hoid/external-source-adjudications/2026-12-18-birthday-spoiler-stream.test.mjs

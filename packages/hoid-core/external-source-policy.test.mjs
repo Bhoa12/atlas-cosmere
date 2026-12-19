@@ -49,3 +49,8 @@ test("does not mutate source or reader state", () => {
   authorizeExternalSource(base, reader);
   assert.deepEqual({ base, reader }, before);
 });
+
+test("requires an explicit full-work completion boundary", () => {
+  const result = authorizeExternalSource({ ...base, spoilerScope: { kind: "work", workId: "mistborn1" } }, reader);
+  assert.equal(result.reason, "invalid_work_boundary");
+});

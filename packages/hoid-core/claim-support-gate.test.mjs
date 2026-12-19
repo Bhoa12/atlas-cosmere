@@ -64,3 +64,30 @@ test("does not call verifier for unauthorized evidence", async () => {
   await validateClaimSupport({ claims, evidenceById: { e1: { ...evidenceById.e1, authorization: "unknown" } }, context, verifier });
   assert.equal(called, false);
 });
+
+test("rejects accessor-backed claims without invoking getters", async () => {
+  let invoked = false;
+  const hostileClaim = {};
+  Object.defineProperty(hostileClaim, "id", { enumerable: true, get() { invoked = true; return "c1"; } });
+  Object.defineProperty(hostileClaim, "text", { enumerable: true, value: "Synthetic" });
+  Object.defineProperty(hostileClaim, "evidenceIds", { enumerable: true, value: ["e1"] });
+  const result = await validateClaimSupport({ claims: [hostileClaim], evidenceById, context, verifier: supported });
+  assert.equal(result.allowed, false);
+  assert.equal(invoked, false);
+});
+
+test("rejects accessor-backed evidence without invoking getters", async () => {
+  let invoked = false;
+  const hostileEvidence = {};
+  Object.defineProperties(hostileEvidence, {
+    authorization: { enumerable: true, value: "allowed" },
+    workId: { enumerable: true, value: context.workId },
+    editionId: { enumerable: true, value: context.editionId },
+    progressRevision: { enumerable: true, value: context.progressRevision },
+    unitId: { enumerable: true, value: "chapter-4" },
+    digest: { enumerable: true, get() { invoked = true; return "sha256:abc"; } }
+  });
+  const result = await validateClaimSupport({ claims, evidenceById: { e1: hostileEvidence }, context, verifier: supported });
+  assert.equal(result.allowed, false);
+  assert.equal(invoked, false);
+});

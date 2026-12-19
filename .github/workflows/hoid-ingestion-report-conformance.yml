@@ -1,0 +1,25 @@
+name: Hoid ingestion report catalog conformance
+
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-importer/ingestion-report-conformance.mjs"
+      - "packages/hoid-importer/ingestion-report-conformance.test.mjs"
+      - "docs/hoid/INGESTION_REPORT_CATALOG_CONFORMANCE.md"
+      - ".github/workflows/hoid-ingestion-report-conformance.yml"
+  push:
+    branches:
+      - "feat/hoid-ingestion-report-catalog-conformance-run24"
+    paths:
+      - "packages/hoid-importer/**"
+      - "docs/hoid/INGESTION_REPORT_CATALOG_CONFORMANCE.md"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-importer/ingestion-report-conformance.test.mjs

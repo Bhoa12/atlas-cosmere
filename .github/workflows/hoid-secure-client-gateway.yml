@@ -1,0 +1,19 @@
+name: Hoid secure client gateway
+on:
+  push:
+    branches: [fix/hoid-remove-client-provider-secrets-run12]
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/services/hoidGateway.mjs"
+      - "src/services/hoidGateway.test.mjs"
+      - ".github/workflows/hoid-secure-client-gateway.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/services/hoidGateway.test.mjs

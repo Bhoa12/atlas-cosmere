@@ -4,6 +4,8 @@ on:
     paths:
       - "packages/hoid-core/bibliography-catalog.mjs"
       - "packages/hoid-core/bibliography-catalog.test.mjs"
+      - "packages/hoid-core/private-bibliography-manifest.test.mjs"
+      - "data/hoid/catalog/private-bibliography.json"
       - "docs/hoid/PRIVATE_BIBLIOGRAPHY_CATALOG.md"
       - ".github/workflows/hoid-bibliography-catalog.yml"
   push:
@@ -17,4 +19,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test packages/hoid-core/bibliography-catalog.test.mjs
+      - run: node --test packages/hoid-core/bibliography-catalog.test.mjs packages/hoid-core/private-bibliography-manifest.test.mjs

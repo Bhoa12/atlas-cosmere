@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "recordId": "external-event:brandon-sanderson-birthday-spoiler-stream:2026-12-18",
+  "event": {
+    "title": "Brandon Sanderson Birthday Spoiler Stream",
+    "date": "2026-12-18",
+    "status": "completed",
+    "scope": "cosmere-wide",
+    "risk": "critical"
+  },
+  "adjudication": {
+    "reviewedOn": "2026-12-19",
+    "retrievalPolicy": "quarantine",
+    "ordinaryReaderRetrievalAllowed": false,
+    "ingestionAllowed": false,
+    "requiresHumanReview": true,
+    "reasonCode": "author-confirmed-spoiler-event"
+  },
+  "sources": [
+    {
+      "id": "announcement",
+      "kind": "event-announcement",
+      "url": "https://manatoastmedia.com/brandon-sanderson-birthday-spoiler-stream-2026/",
+      "trust": "secondary"
+    },
+    {
+      "id": "arcanum-transcript-index",
+      "kind": "community-transcript-index",
+      "url": "https://wob.coppermind.net/recent/",
+      "trust": "community-curated"
+    },
+    {
+      "id": "dragonsteel-event-context",
+      "kind": "official-event-context",
+      "url": "https://www.dragonsteelbooks.com/blogs/the-cognitive-realm/dsnx-news",
+      "trust": "official"
+    }
+  ],
+  "contentHandling": {
+    "transcriptStored": false,
+    "questionsStored": false,
+    "answersStored": false,
+    "narrativeClaimsStored": false,
+    "excerptsStored": false,
+    "embeddingsCreated": false
+  },
+  "notes": [
+    "This record contains source metadata and an access decision only.",
+    "Do not promote transcripts, live-chat messages, Reddit questions, or community annotations into ordinary retrieval.",
+    "Any future use requires a separately reviewed, spoiler-scoped derivative with provenance and chapter/work authorization."
+  ]
+}

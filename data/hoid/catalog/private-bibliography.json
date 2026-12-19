@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "source": "user-declared-private-epub-index",
+  "status": "metadata_only_not_imported",
+  "works": [
+    {
+      "id": "the-final-empire",
+      "title": "El Imperio Final",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "the-well-of-ascension",
+      "title": "El Pozo de la Ascensión",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "the-hero-of-ages",
+      "title": "El Héroe de las Eras",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "alloy-of-law",
+      "title": "Aleación de ley",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "shadows-of-self",
+      "title": "Sombras de identidad",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "bands-of-mourning",
+      "title": "Brazales de Duelo",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "the-lost-metal",
+      "title": "El metal perdido",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "warbreaker",
+      "title": "El aliento de los dioses",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "elantris",
+      "title": "Elantris",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "white-sand-volume-1",
+      "title": "Arena blanca vol. 1",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "white-sand-volume-2",
+      "title": "Arena blanca vol. 2",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "white-sand-volume-3",
+      "title": "Arena blanca vol. 3",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "tress-of-the-emerald-sea",
+      "title": "Trenza del mar Esmeralda",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "yumi-and-the-nightmare-painter",
+      "title": "Yumi y el pintor de pesadillas",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "the-sunlit-man",
+      "title": "El Hombre Iluminado",
+      "collection": "cosmere",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "shadows-for-silence",
+      "title": "Islas de la ascuaoscura",
+      "collection": "cosmere",
+      "kind": "novella",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "the-way-of-kings",
+      "title": "El camino de los reyes",
+      "collection": "roshar",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "words-of-radiance",
+      "title": "Palabras radiantes",
+      "collection": "roshar",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "oathbringer",
+      "title": "Juramentada",
+      "collection": "roshar",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "rhythm-of-war",
+      "title": "El ritmo de la guerra",
+      "collection": "roshar",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "wind-and-truth",
+      "title": "Viento y verdad",
+      "collection": "roshar",
+      "kind": "novel",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "edgedancer",
+      "title": "Danzante del Filo",
+      "collection": "roshar",
+      "kind": "novella",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "dawnshard",
+      "title": "Esquirla del amanecer",
+      "collection": "roshar",
+      "kind": "novella",
+      "sourceStatus": "declared_not_imported"
+    },
+    {
+      "id": "arcanum-unbounded",
+      "title": "Arcanum ilimitado",
+      "collection": "cosmere",
+      "kind": "anthology",
+      "sourceStatus": "declared_not_imported"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+name: Hoid evidence integrity gate
+
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/evidence-integrity-gate.mjs"
+      - "packages/hoid-core/evidence-integrity-gate.test.mjs"
+      - "docs/hoid/EVIDENCE_INTEGRITY_GATE.md"
+      - ".github/workflows/hoid-evidence-integrity-gate.yml"
+  push:
+    branches:
+      - "feat/hoid-source-evidence-integrity-run16"
+    paths:
+      - "packages/hoid-core/evidence-integrity-gate.mjs"
+      - "packages/hoid-core/evidence-integrity-gate.test.mjs"
+      - "docs/hoid/EVIDENCE_INTEGRITY_GATE.md"
+      - ".github/workflows/hoid-evidence-integrity-gate.yml"
+
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/evidence-integrity-gate.test.mjs

@@ -1,0 +1,23 @@
+name: Hoid answer API wire contract
+
+on:
+  push:
+    branches:
+      - feat/hoid-wire-contract-conformance-run19
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/hoid/contracts/answer-api-contract.mjs"
+      - "src/hoid/contracts/answer-api-contract.test.mjs"
+      - "docs/hoid/ANSWER_API_WIRE_CONTRACT.md"
+      - ".github/workflows/hoid-answer-api-contract.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/contracts/answer-api-contract.test.mjs

@@ -1,0 +1,19 @@
+name: Hoid reading progress contract
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/reading-progress-contract.*"
+      - "packages/hoid-core/READING_PROGRESS_CONTRACT.md"
+      - ".github/workflows/hoid-reading-progress-contract.yml"
+  push:
+    branches:
+      - "feat/hoid-reading-progress-contract-run15"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/reading-progress-contract.test.mjs

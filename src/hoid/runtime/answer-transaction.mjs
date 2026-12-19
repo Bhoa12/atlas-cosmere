@@ -109,9 +109,10 @@ export async function answerTransaction(deps, request) {
   }
 
   // Provider sees only authorized evidence and a read-only context snapshot.
+  const { readerId: _readerId, ...providerSafeContext } = context;
   const draft = await deps.provider.generate({
     question: request.question.trim(),
-    readerContext: context,
+    readerContext: freezeCopy(providerSafeContext),
     evidence: Object.freeze(authorized)
   });
 

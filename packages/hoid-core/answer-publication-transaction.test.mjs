@@ -19,7 +19,7 @@ const invoke=(p,before=snapshot())=>publishAnswerAtomically({transaction:p.trans
 test("reads authorization and inserts inside one committed transaction",async()=>{const p=port();assert.deepEqual(await invoke(p),{published:true,reason:"committed"});assert.deepEqual(p.events,["begin","read","insert","answer-001","commit"]);});
 test("rejects progress drift without inserting",async()=>{const p=port(snapshot({revision:"r8"}));assert.equal((await invoke(p)).reason,"snapshot-changed");assert.equal(p.events.includes("insert"),false);});
 test("rejects revoked authorization without inserting",async()=>{const p=port(snapshot({authorized:false}));assert.equal((await invoke(p)).reason,"authorization-denied");assert.equal(p.events.includes("insert"),false);});
-test("rejects citations beyond current progress",async()=>{const p=port(snapshot({maxUnitOrder:3}));assert.equal((await invoke(p)).reason,"citation-outside-boundary");assert.equal(p.events.includes("insert"),false);});
+test("rejects citations beyond current progress",async()=>{const boundary=snapshot({maxUnitOrder:3});const p=port(boundary);assert.equal((await invoke(p,boundary)).reason,"citation-outside-boundary");assert.equal(p.events.includes("insert"),false);});
 test("fails closed on insert failure",async()=>{assert.deepEqual(await invoke(port(snapshot(),{insertFails:true})),{published:false,reason:"transaction-failed"});});
 test("fails closed on commit failure",async()=>{assert.deepEqual(await invoke(port(snapshot(),{commitFails:true})),{published:false,reason:"transaction-failed"});});
 test("fails closed on final progress read failure",async()=>{assert.deepEqual(await invoke(port(snapshot(),{readFails:true})),{published:false,reason:"transaction-failed"});});

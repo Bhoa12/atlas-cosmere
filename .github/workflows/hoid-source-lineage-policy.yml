@@ -1,0 +1,20 @@
+name: Hoid source lineage policy
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/source-lineage-policy.mjs"
+      - "packages/hoid-core/source-lineage-policy.test.mjs"
+      - "docs/hoid/SOURCE_LINEAGE_QUARANTINE.md"
+      - ".github/workflows/hoid-source-lineage-policy.yml"
+  push:
+    branches:
+      - "feat/hoid-source-lineage-quarantine-run18"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/source-lineage-policy.test.mjs

@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateAnswerRelease } from "./answer-release-guard.mjs";
+const snapshot = (overrides = {}) => ({ revision:"r7", workId:"mistborn-final-empire", editionId:"ed-es-1", maxUnitOrder:12, authorized:true, ...overrides });
+const answer = { citations:[{ evidenceId:"ev-1", workId:"mistborn-final-empire", editionId:"ed-es-1", unitOrder:4 }] };
+const scope = { workId:"mistborn-final-empire", editionId:"ed-es-1" };
+const check = (before=snapshot(), after=snapshot(), result=answer, target=scope) => validateAnswerRelease({before,after,answer:result,scope:target});
+test("allows citations inside unchanged authorized snapshot",()=>assert.deepEqual(check(),{allowed:true,reason:"revalidated"}));
+test("rejects revision changes during generation",()=>assert.equal(check(snapshot(),snapshot({revision:"r8"})).reason,"snapshot-changed"));
+test("rejects changed spoiler boundary",()=>assert.equal(check(snapshot(),snapshot({maxUnitOrder:8})).reason,"snapshot-changed"));
+test("rejects revoked authorization",()=>assert.equal(check(snapshot(),snapshot({authorized:false})).reason,"authorization-denied"));
+test("rejects work or edition mismatch",()=>assert.equal(check(snapshot(),snapshot(),answer,{...scope,editionId:"other"}).reason,"scope-mismatch"));
+test("rejects citations beyond completed-unit boundary",()=>assert.equal(check(snapshot(),snapshot(),{citations:[{...answer.citations[0],unitOrder:13}]}).reason,"citation-outside-boundary"));
+test("rejects cross-edition citations",()=>assert.equal(check(snapshot(),snapshot(),{citations:[{...answer.citations[0],editionId:"other"}]}).reason,"citation-outside-boundary"));
+test("rejects duplicate evidence IDs",()=>assert.equal(check(snapshot(),snapshot(),{citations:[...answer.citations,...answer.citations]}).reason,"citation-outside-boundary"));
+test("rejects empty citations",()=>assert.equal(check(snapshot(),snapshot(),{citations:[]}).reason,"invalid-citations"));
+test("rejects accessors without invoking getter",()=>{let invoked=false;const hostile={get revision(){invoked=true;return "r7"},workId:"mistborn-final-empire",editionId:"ed-es-1",maxUnitOrder:12,authorized:true};assert.equal(check(hostile).reason,"invalid-shape");assert.equal(invoked,false)});

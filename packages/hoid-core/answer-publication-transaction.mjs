@@ -6,9 +6,9 @@ function ownDataMethod(value, key) {
   return descriptor && "value" in descriptor && typeof descriptor.value === "function" ? descriptor.value : null;
 }
 /** transaction.run must resolve only after its transaction has committed. */
-export async function publishAnswerAtomically({ transaction, before, answer, scope, answerId }) {
+export async function publishAnswerAtomically({ transaction, before, answer, scope, idempotencyKey }) {
   const run = ownDataMethod(transaction, "run");
-  if (!run || typeof answerId !== "string" || answerId.length < 1 || answerId.length > 200)
+  if (!run || typeof idempotencyKey !== "string" || idempotencyKey.length < 16 || idempotencyKey.length > 200)
     return Object.freeze({ published: false, reason: "invalid-transaction-port" });
   try {
     const outcome = await run.call(transaction, async tx => {
@@ -18,7 +18,7 @@ export async function publishAnswerAtomically({ transaction, before, answer, sco
       const after = await read.call(tx);
       const decision = validateAnswerRelease({ before, after, answer, scope });
       if (!decision.allowed) return Object.freeze({ ready: false, reason: decision.reason });
-      await insert.call(tx, Object.freeze({ answerId, answer, workId: after.workId, editionId: after.editionId, progressRevision: after.revision }));
+      await insert.call(tx, Object.freeze({ idempotencyKey, answer, workId: after.workId, editionId: after.editionId, progressRevision: after.revision }));
       return Object.freeze({ ready: true });
     });
     if (!isRecord(outcome) || outcome.ready !== true)

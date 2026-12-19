@@ -1,0 +1,23 @@
+name: Hoid synthetic vertical slice
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/**"
+      - ".github/workflows/hoid-vertical-slice.yml"
+  push:
+    branches:
+      - "feat/hoid-vertical-slice-run11"
+    paths:
+      - "packages/hoid-core/**"
+      - ".github/workflows/hoid-vertical-slice.yml"
+permissions:
+  contents: read
+jobs:
+  node-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/hoid-core.test.mjs

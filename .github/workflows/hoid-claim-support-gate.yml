@@ -1,0 +1,19 @@
+name: Hoid claim support gate
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/claim-support-gate.*"
+      - "docs/hoid/CLAIM_SUPPORT_GATE.md"
+      - ".github/workflows/hoid-claim-support-gate.yml"
+  push:
+    branches:
+      - "feat/hoid-semantic-claim-support-gate-run17"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/claim-support-gate.test.mjs

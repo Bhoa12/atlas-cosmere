@@ -1,0 +1,28 @@
+name: Hoid Fires of December source adjudication
+
+on:
+  pull_request:
+    paths:
+      - 'data/hoid/external-source-adjudications/2026-12-16-fires-of-december-worldbuilding-post*'
+      - 'docs/hoid/FIRES_OF_DECEMBER_SCOPED_SOURCE_ADJUDICATION.md'
+      - '.github/workflows/hoid-fires-december-source-adjudication.yml'
+  push:
+    branches:
+      - 'docs/hoid-fires-december-scoped-spoiler-adjudication-run11'
+    paths:
+      - 'data/hoid/external-source-adjudications/2026-12-16-fires-of-december-worldbuilding-post*'
+      - 'docs/hoid/FIRES_OF_DECEMBER_SCOPED_SOURCE_ADJUDICATION.md'
+      - '.github/workflows/hoid-fires-december-source-adjudication.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  policy-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test data/hoid/external-source-adjudications/2026-12-16-fires-of-december-worldbuilding-post.test.mjs

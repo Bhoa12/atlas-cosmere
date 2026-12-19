@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "sourceId": "dragonsteel-cognitive-realm-fires-december-worldbuilding-2026-12-16",
+  "sourceType": "publisher_editorial_worldbuilding_article",
+  "title": "Stepping Through The Pages Into The Fires of December",
+  "publisher": "Dragonsteel Books",
+  "publishedOn": "2026-12-16",
+  "canonicalUrl": "https://www.dragonsteelbooks.com/blogs/the-cognitive-realm/stepping-into-the-fires-of-december",
+  "provenance": "official_publisher",
+  "disclosure": {
+    "present": true,
+    "level": "minor",
+    "scope": "single_work",
+    "targetWorkId": "the-fires-of-december"
+  },
+  "policy": {
+    "ordinaryRetrieval": "deny_until_target_work_completed",
+    "crossWorkPropagation": "forbidden_without_independent_review",
+    "metadataOnly": true,
+    "storeArticleBody": false,
+    "indexArticleBody": false,
+    "createEmbeddings": false
+  },
+  "review": {
+    "status": "pending_human_review",
+    "rationaleCode": "publisher_explicit_minor_spoiler_warning",
+    "narrativeClaimsExtracted": false
+  }
+}

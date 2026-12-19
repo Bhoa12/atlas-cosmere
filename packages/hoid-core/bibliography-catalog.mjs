@@ -1,4 +1,5 @@
 const ALLOWED_KINDS = new Set(["novel", "novella", "anthology"]);
+const ALLOWED_COLLECTIONS = new Set(["cosmere", "roshar"]);
 const ALLOWED_STATUS = new Set(["declared_not_imported", "metadata_verified"]);
 
 function ownData(record, key) {
@@ -48,7 +49,7 @@ export function validateBibliographyCatalog(input) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || seen.has(id)) {
       return Object.freeze({ ok: false, code: "invalid_or_duplicate_work_id" });
     }
-    if (!ALLOWED_KINDS.has(kind) || !ALLOWED_STATUS.has(sourceStatus)) {
+    if (!ALLOWED_KINDS.has(kind) || !ALLOWED_COLLECTIONS.has(collection) || !ALLOWED_STATUS.has(sourceStatus)) {
       return Object.freeze({ ok: false, code: "unsupported_catalog_value" });
     }
     seen.add(id);

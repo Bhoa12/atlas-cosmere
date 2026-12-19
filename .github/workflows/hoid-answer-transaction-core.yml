@@ -1,0 +1,20 @@
+name: Hoid answer transaction core
+on:
+  push:
+    branches:
+      - feat/hoid-answer-transaction-core-run13
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/hoid/runtime/answer-transaction.mjs"
+      - "src/hoid/runtime/answer-transaction.test.mjs"
+      - ".github/workflows/hoid-answer-transaction-core.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/runtime/answer-transaction.test.mjs

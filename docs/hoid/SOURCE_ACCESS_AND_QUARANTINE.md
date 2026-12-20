@@ -8,7 +8,8 @@ This policy decides whether a source's metadata scope is eligible for retrieval 
 
 - Reader identity from authenticated server context (subjectId).
 - Canonical work identifier resolved by the server (workId).
-- Completed reading boundary as a monotonically ordered unit (completedUnit).
+- Immutable EPUB edition identifier (editionId).
+- Completed reading boundary as a monotonically ordered unit within that edition (completedUnit).
 - Source metadata: stable ID, source type, publication state, and scope.
 - Active quarantine registry loaded from trusted server configuration.
 
@@ -16,10 +17,10 @@ Never accept these authorization fields from the model prompt or an untrusted mo
 
 ## Decision order (fail closed)
 
-1. Reject missing or malformed context.
+1. Reject missing or malformed context, including a missing reader edition.
 2. Reject unknown publication states and sources not publicly released.
 3. Apply active source-, work-, and global-quarantine rules before scope checks.
-4. For work-scoped sources, require exact work match and source.maxUnit <= reader.completedUnit.
+4. For work-scoped sources, require exact work **and edition** matches, then require source.maxUnit <= reader.completedUnit.
 5. For global sources, require explicit cross-work permission; community and stream sources remain ineligible as global knowledge.
 
 A denial is a normal policy result, not an exception that should be bypassed by a fallback retriever.
@@ -32,14 +33,16 @@ A denial is a normal policy result, not an exception that should be bypassed by 
 
 For a new event such as a spoiler livestream, register a global quarantine entry until a human-reviewed release decision changes it. Do not infer safety from an event's entry count or from a search result being indexed.
 
-## Progress model
+## Progress and edition model
 
-completedUnit must be a stable, server-resolved reading unit for the selected edition. Do not compare raw chapter labels across editions. The catalog must map edition-specific chapter/section identifiers to a canonical ordered boundary. If that mapping is absent or ambiguous, deny access.
+completedUnit must be a stable, server-resolved reading unit for the selected immutable edition. Do not compare raw chapter labels across editions. Both the trusted reader snapshot and every work-scoped source must carry an editionId. A missing or mismatched edition is denied, even when workId and unit ordinal match. The catalog must map edition-specific chapter/section identifiers to a canonical ordered boundary. If that mapping is absent or ambiguous, deny access.
+
+Global sources do not carry a work-edition scope, but still require an authenticated reader snapshot and explicit cross-work permission.
 
 ## Important limitations
 
 This module is a pure policy primitive, not a complete security boundary. Production composition must:
-- obtain reader identity and progress from trusted services;
+- obtain reader identity, work, edition and progress from trusted services;
 - load quarantine state from a protected registry;
 - apply the decision to every retrieval path, cache, reranker, citation resolver, and generated summary;
 - preserve source lineage through chunking, summarization, and embeddings;

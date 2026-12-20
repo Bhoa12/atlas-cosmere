@@ -1,0 +1,27 @@
+name: Hoid cached answer release gate
+
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/cached-answer-release-gate.mjs"
+      - "packages/hoid-core/cached-answer-release-gate.test.mjs"
+      - "packages/hoid-core/answer-cache-scope.mjs"
+      - ".github/workflows/hoid-cached-answer-release-gate.yml"
+  push:
+    branches:
+      - "feat/hoid-cache-hit-release-gate-run38"
+    paths:
+      - "packages/hoid-core/cached-answer-release-gate.mjs"
+      - "packages/hoid-core/cached-answer-release-gate.test.mjs"
+      - "packages/hoid-core/answer-cache-scope.mjs"
+      - ".github/workflows/hoid-cached-answer-release-gate.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test packages/hoid-core/answer-cache-scope.test.mjs packages/hoid-core/cached-answer-release-gate.test.mjs

@@ -1,9 +1,5 @@
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
-const ownMethod = (value, key) => {
-  if (!isRecord(value)) return null;
-  const descriptor = Object.getOwnPropertyDescriptor(value, key);
-  return descriptor && "value" in descriptor && typeof descriptor.value === "function" ? descriptor.value : null;
-};
+const method = (value, key) => value !== null && (typeof value === "object" || typeof value === "function") && typeof value[key] === "function" ? value[key] : null;
 
 function requiredText(value, name) {
   if (typeof value !== "string" || value.length === 0 || value.length > 200) throw new TypeError(`Invalid ${name}`);
@@ -16,7 +12,7 @@ function requiredText(value, name) {
  * pool is a node-postgres compatible Pool injected by the composition root.
  */
 export function createPostgresAnswerPublicationPort({ pool, subjectId }) {
-  const connect = ownMethod(pool, "connect");
+  const connect = method(pool, "connect");
   const trustedSubjectId = requiredText(subjectId, "subjectId");
   if (!connect) throw new TypeError("A trusted PostgreSQL pool with connect() is required");
 
@@ -24,8 +20,8 @@ export function createPostgresAnswerPublicationPort({ pool, subjectId }) {
     async run(work) {
       if (typeof work !== "function") throw new TypeError("Transaction work must be a function");
       const client = await connect.call(pool);
-      const query = ownMethod(client, "query");
-      const release = ownMethod(client, "release");
+      const query = method(client, "query");
+      const release = method(client, "release");
       if (!query || !release) {
         try { release?.call(client); } catch {}
         throw new TypeError("Invalid PostgreSQL client");

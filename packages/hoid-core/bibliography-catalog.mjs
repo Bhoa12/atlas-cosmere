@@ -31,6 +31,15 @@ const declaredWorks = [
 ];
 
 const validSources = new Set(["cosmere-epub", "roshar-epubs"]);
+const workKeys = [
+  "id",
+  "title",
+  "sourceBundle",
+  "sourceAvailability",
+  "metadataVerified",
+  "contentImported",
+  "chapterStructure",
+];
 
 function freezeWork([id, title, sourceBundle]) {
   return Object.freeze({
@@ -46,34 +55,93 @@ function freezeWork([id, title, sourceBundle]) {
 
 export const BIBLIOGRAPHY_CATALOG = Object.freeze(declaredWorks.map(freezeWork));
 
+function readOwnData(object, key, label) {
+  const descriptor = Object.getOwnPropertyDescriptor(object, key);
+  if (!descriptor || !Object.hasOwn(descriptor, "value")) {
+    throw new TypeError(`${label}.${key} must be an own data property`);
+  }
+  return descriptor.value;
+}
+
+function readWork(work, index) {
+  if (!work || typeof work !== "object") {
+    throw new TypeError("work must be an object");
+  }
+  const prototype = Object.getPrototypeOf(work);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError("work must be a plain data object");
+  }
+  const keys = Reflect.ownKeys(work);
+  if (keys.length !== workKeys.length || workKeys.some((key) => !keys.includes(key))) {
+    throw new TypeError("work has missing or unexpected properties");
+  }
+  const values = {};
+  for (const key of workKeys) {
+    values[key] = readOwnData(work, key, `work[${index}]`);
+  }
+  return values;
+}
+
 export function validateBibliographyCatalog(catalog = BIBLIOGRAPHY_CATALOG) {
-  if (!Array.isArray(catalog)) throw new TypeError("catalog must be an array");
+  if (!Array.isArray(catalog) || Object.getPrototypeOf(catalog) !== Array.prototype) {
+    throw new TypeError("catalog must be a plain array");
+  }
+  const length = readOwnData(catalog, "length", "catalog");
+  if (!Number.isSafeInteger(length) || length < 0 || length > 256) {
+    throw new TypeError("catalog length is invalid");
+  }
+  const keys = Reflect.ownKeys(catalog);
+  if (keys.length !== length + 1 || keys.some((key) =>
+    key !== "length" && !(typeof key === "string" && /^(0|[1-9]\\d*)$/.test(key) && Number(key) < length)
+  )) {
+    throw new TypeError("catalog must be dense and contain no extra properties");
+  }
+
   const ids = new Set();
-  for (const work of catalog) {
-    if (!work || typeof work !== "object") throw new TypeError("work must be an object");
-    if (typeof work.id !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(work.id)) {
+  for (let index = 0; index < length; index += 1) {
+    const work = readOwnData(catalog, String(index), "catalog");
+    const values = readWork(work, index);
+    if (typeof values.id !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(values.id)) {
       throw new TypeError("work.id must be a canonical lowercase slug");
     }
-    if (ids.has(work.id)) throw new TypeError(`duplicate work id: ${work.id}`);
-    ids.add(work.id);
-    if (typeof work.title !== "string" || !work.title.trim()) throw new TypeError("work.title is required");
-    if (!validSources.has(work.sourceBundle)) throw new TypeError("unknown source bundle");
-    if (work.sourceAvailability !== "declared_not_mounted") {
+    if (ids.has(values.id)) throw new TypeError(`duplicate work id: ${values.id}`);
+    ids.add(values.id);
+    if (typeof values.title !== "string" || !values.title.trim()) {
+      throw new TypeError("work.title is required");
+    }
+    if (!validSources.has(values.sourceBundle)) throw new TypeError("unknown source bundle");
+    if (values.sourceAvailability !== "declared_not_mounted") {
       throw new TypeError("private source availability must remain explicit");
     }
-    if (work.contentImported !== false || work.chapterStructure !== "unknown") {
+    if (values.metadataVerified !== true) {
+      throw new TypeError("declared catalogue metadata must be explicitly verified");
+    }
+    if (values.contentImported !== false || values.chapterStructure !== "unknown") {
       throw new TypeError("catalogue must not claim inaccessible EPUB content");
     }
   }
-  return Object.freeze({ valid: true, count: catalog.length, ids: Object.freeze([...ids]) });
+  return Object.freeze({ valid: true, count: length, ids: Object.freeze([...ids]) });
 }
 
 export function getBibliographyWork(workId, catalog = BIBLIOGRAPHY_CATALOG) {
+  validateBibliographyCatalog(catalog);
   if (typeof workId !== "string" || !workId) return null;
-  return catalog.find((work) => work.id === workId) ?? null;
+  for (let index = 0; index < catalog.length; index += 1) {
+    const work = readOwnData(catalog, String(index), "catalog");
+    if (readOwnData(work, "id", "work") === workId) return work;
+  }
+  return null;
 }
 
 export function listDeclaredWorks(sourceBundle, catalog = BIBLIOGRAPHY_CATALOG) {
+  validateBibliographyCatalog(catalog);
   if (sourceBundle !== undefined && !validSources.has(sourceBundle)) return Object.freeze([]);
-  return Object.freeze(catalog.filter((work) => sourceBundle === undefined || work.sourceBundle === sourceBundle));
+  const result = [];
+  for (let index = 0; index < catalog.length; index += 1) {
+    const work = readOwnData(catalog, String(index), "catalog");
+    if (sourceBundle === undefined || readOwnData(work, "sourceBundle", "work") === sourceBundle) {
+      result.push(work);
+    }
+  }
+  return Object.freeze(result);
 }

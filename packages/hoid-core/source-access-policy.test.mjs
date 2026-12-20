@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { evaluateSourceAccess } from "./source-access-policy.mjs";
 
-const reader = { subjectId: "reader-a", workId: "mistborn-era1", completedUnit: 12 };
+const reader = { subjectId: "reader-a", workId: "mistborn-era1", editionId: "epub-es-v1", completedUnit: 12 };
 const source = { id: "local-epub-chunk-12", type: "primary", publicationStatus: "released",
-  scope: { kind: "work", workId: "mistborn-era1", maxUnit: 12 } };
+  scope: { kind: "work", workId: "mistborn-era1", editionId: "epub-es-v1", maxUnit: 12 } };
 
-test("allows a released source at or before the reader boundary", () => {
+test("allows a released source at or before the reader boundary in the exact edition", () => {
   assert.deepEqual(evaluateSourceAccess(source, reader), { allowed: true, reason: "within_reader_progress" });
 });
 test("blocks a source beyond the completed chapter boundary", () => {
@@ -14,6 +14,15 @@ test("blocks a source beyond the completed chapter boundary", () => {
 });
 test("blocks sources from a different work", () => {
   assert.equal(evaluateSourceAccess({ ...source, scope: { ...source.scope, workId: "stormlight" } }, reader).reason, "different_work");
+});
+test("blocks sources from a different EPUB edition even when work and unit match", () => {
+  assert.equal(evaluateSourceAccess({ ...source, scope: { ...source.scope, editionId: "epub-en-v2" } }, reader).reason, "different_edition");
+});
+test("fails closed when the reader or work-scoped source has no edition identity", () => {
+  const { editionId: _readerEdition, ...readerWithoutEdition } = reader;
+  const { editionId: _sourceEdition, ...sourceScope } = source.scope;
+  assert.equal(evaluateSourceAccess(source, readerWithoutEdition).reason, "invalid_reader_progress");
+  assert.equal(evaluateSourceAccess({ ...source, scope: sourceScope }, reader).reason, "invalid_source_scope");
 });
 test("blocks unreleased and unknown publication states", () => {
   assert.equal(evaluateSourceAccess({ ...source, publicationStatus: "unreleased" }, reader).reason, "source_not_released");

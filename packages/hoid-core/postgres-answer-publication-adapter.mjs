@@ -8,12 +8,16 @@ function requiredText(value, name) {
 
 /**
  * Creates the PostgreSQL transaction port consumed by publishAnswerAtomically.
- * The subjectId must come from authenticated server context, never request JSON.
- * pool is a node-postgres compatible Pool injected by the composition root.
+ * All three scope identifiers must come from authenticated server-side context.
+ * A separate progress row is maintained for each reader/work/edition tuple.
  */
-export function createPostgresAnswerPublicationPort({ pool, subjectId }) {
+export function createPostgresAnswerPublicationPort({ pool, subjectId, workId, editionId }) {
   const connect = method(pool, "connect");
-  const trustedSubjectId = requiredText(subjectId, "subjectId");
+  const scope = Object.freeze({
+    subjectId: requiredText(subjectId, "subjectId"),
+    workId: requiredText(workId, "workId"),
+    editionId: requiredText(editionId, "editionId")
+  });
   if (!connect) throw new TypeError("A trusted PostgreSQL pool with connect() is required");
 
   return Object.freeze({
@@ -27,29 +31,44 @@ export function createPostgresAnswerPublicationPort({ pool, subjectId }) {
         throw new TypeError("Invalid PostgreSQL client");
       }
       let begun = false;
+      let authorizationSnapshot = null;
       try {
         await query.call(client, "BEGIN ISOLATION LEVEL SERIALIZABLE");
         begun = true;
         const tx = Object.freeze({
           async readAuthorizationSnapshot() {
             const result = await query.call(client,
-              "SELECT revision, work_id, edition_id, max_unit_order, authorized FROM hoid_reader_progress WHERE subject_id = $1 FOR UPDATE",
-              [trustedSubjectId]);
+              "SELECT revision, work_id, edition_id, max_unit_order, authorized FROM hoid_reader_progress WHERE subject_id = $1 AND work_id = $2 AND edition_id = $3 FOR UPDATE",
+              [scope.subjectId, scope.workId, scope.editionId]);
             const row = result?.rows?.[0];
             if (!row) throw new Error("Reader progress row not found");
-            return Object.freeze({
+            if (row.work_id !== scope.workId || row.edition_id !== scope.editionId) {
+              throw new Error("Reader progress scope mismatch");
+            }
+            authorizationSnapshot = Object.freeze({
               revision: row.revision,
               workId: row.work_id,
               editionId: row.edition_id,
               maxUnitOrder: row.max_unit_order,
               authorized: row.authorized
             });
+            return authorizationSnapshot;
           },
           async insertPublishedAnswer(row) {
-            if (!isRecord(row) || row.subjectId !== undefined) throw new TypeError("Invalid publication row");
+            if (!isRecord(row) || Object.hasOwn(row, "subjectId")) throw new TypeError("Invalid publication row");
+            if (!authorizationSnapshot) throw new Error("Authorization snapshot must be read before publication");
+            const answerWorkId = requiredText(row.workId, "workId");
+            const answerEditionId = requiredText(row.editionId, "editionId");
+            const progressRevision = requiredText(row.progressRevision, "progressRevision");
+            if (answerWorkId !== scope.workId || answerEditionId !== scope.editionId ||
+                progressRevision !== authorizationSnapshot.revision) {
+              throw new Error("Publication does not match the locked authorization snapshot");
+            }
+            const encodedAnswer = JSON.stringify(row.answer);
+            if (typeof encodedAnswer !== "string") throw new TypeError("Answer must be JSON serializable");
             const result = await query.call(client,
               "INSERT INTO hoid_published_answers (subject_id, idempotency_key, work_id, edition_id, progress_revision, payload) VALUES ($1, $2, $3, $4, $5, $6::jsonb) ON CONFLICT (subject_id, idempotency_key) DO NOTHING RETURNING id",
-              [trustedSubjectId, requiredText(row.idempotencyKey, "idempotencyKey"), requiredText(row.workId, "workId"), requiredText(row.editionId, "editionId"), requiredText(row.progressRevision, "progressRevision"), JSON.stringify(row.answer)]);
+              [scope.subjectId, requiredText(row.idempotencyKey, "idempotencyKey"), scope.workId, scope.editionId, progressRevision, encodedAnswer]);
             if (!result?.rows?.[0]?.id) throw new Error("Duplicate idempotency key");
           }
         });

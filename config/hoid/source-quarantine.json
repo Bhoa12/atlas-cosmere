@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-20",
+  "entries": [
+    {
+      "sourceId": "arcanum:event:559:youtube-spoiler-stream-8",
+      "scope": "global",
+      "active": true,
+      "effectiveDate": "2026-12-18",
+      "reasonCode": "unreviewed_spoiler_event",
+      "propagateToDerivedSources": true,
+      "reviewRequired": true
+    }
+  ]
+}

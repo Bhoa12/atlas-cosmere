@@ -34,7 +34,7 @@ test("locks the exact reader/work/edition row and commits matching publication",
   });
   assert.equal(result, "ok");
   assert.match(f.calls[0].sql, /BEGIN ISOLATION LEVEL SERIALIZABLE/);
-  assert.match(f.calls[1].sql, /subject_id = \\$1 AND work_id = \\$2 AND edition_id = \\$3 FOR UPDATE/);
+  assert.ok(f.calls[1].sql.includes("subject_id = $1 AND work_id = $2 AND edition_id = $3 FOR UPDATE"));
   assert.deepEqual(f.calls[1].params, ["user-1", "mistborn", "es-1"]);
   assert.match(f.calls[2].sql, /ON CONFLICT/);
   assert.match(f.calls[2].sql, /DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key/);

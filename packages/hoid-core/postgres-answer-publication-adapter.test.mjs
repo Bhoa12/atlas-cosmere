@@ -13,7 +13,7 @@ function fakePool({ rows = [{ revision:"r2", work_id:"mistborn", edition_id:"es-
       if (sql.startsWith("SELECT")) return { rows };
       if (sql.startsWith("INSERT")) {
         if (failInsert) throw new Error("insert failed");
-        return { rows: duplicate ? [] : [{ id:"answer-1" }] };
+        return { rows: duplicate === "conflict" ? [] : [{ id:"answer-1" }] };
       }
       return { rows:[] };
     },
@@ -28,14 +28,16 @@ test("locks the exact reader/work/edition row and commits matching publication",
   const result = await port.run(async tx => {
     const snapshot = await tx.readAuthorizationSnapshot();
     assert.equal(snapshot.maxUnitOrder, 9);
-    await tx.insertPublishedAnswer(publication);
+    const id = await tx.insertPublishedAnswer(publication);
+    assert.equal(id, "answer-1");
     return "ok";
   });
   assert.equal(result, "ok");
   assert.match(f.calls[0].sql, /BEGIN ISOLATION LEVEL SERIALIZABLE/);
-  assert.match(f.calls[1].sql, /subject_id = \$1 AND work_id = \$2 AND edition_id = \$3 FOR UPDATE/);
+  assert.match(f.calls[1].sql, /subject_id = \\$1 AND work_id = \\$2 AND edition_id = \\$3 FOR UPDATE/);
   assert.deepEqual(f.calls[1].params, ["user-1", "mistborn", "es-1"]);
   assert.match(f.calls[2].sql, /ON CONFLICT/);
+  assert.match(f.calls[2].sql, /DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key/);
   assert.equal(f.calls.at(-1).sql, "RELEASE");
   assert.equal(f.calls.some(c => c.sql === "COMMIT"), true);
 });
@@ -51,13 +53,25 @@ test("rolls back and releases client after insert failure", async () => {
   assert.equal(f.calls.at(-1).sql, "RELEASE");
 });
 
-test("treats duplicate idempotency key as a transaction failure", async () => {
+test("returns the existing answer ID for an exact idempotent retry", async () => {
   const f = fakePool({ duplicate:true });
+  const port = createPostgresAnswerPublicationPort({ pool:f.pool, ...scope });
+  const id = await port.run(async tx => {
+    await tx.readAuthorizationSnapshot();
+    return tx.insertPublishedAnswer(publication);
+  });
+  assert.equal(id, "answer-1");
+  assert.equal(f.calls.some(c => c.sql === "COMMIT"), true);
+  assert.equal(f.calls.some(c => c.sql === "ROLLBACK"), false);
+});
+
+test("rejects reuse of an idempotency key for a different publication", async () => {
+  const f = fakePool({ duplicate:"conflict" });
   const port = createPostgresAnswerPublicationPort({ pool:f.pool, ...scope });
   await assert.rejects(() => port.run(async tx => {
     await tx.readAuthorizationSnapshot();
     return tx.insertPublishedAnswer(publication);
-  }), /Duplicate idempotency key/);
+  }), /different publication/);
   assert.equal(f.calls.some(c => c.sql === "ROLLBACK"), true);
 });
 

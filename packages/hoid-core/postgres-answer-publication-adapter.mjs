@@ -72,9 +72,13 @@ export function createPostgresAnswerPublicationPort({ pool, subjectId, workId, e
             const encodedAnswer = JSON.stringify(row.answer);
             if (typeof encodedAnswer !== "string") throw new TypeError("Answer must be JSON serializable");
             const result = await query.call(client,
-              "INSERT INTO hoid_published_answers (subject_id, idempotency_key, work_id, edition_id, progress_revision, payload) VALUES ($1, $2, $3, $4, $5, $6::jsonb) ON CONFLICT (subject_id, idempotency_key) DO NOTHING RETURNING id",
+              "INSERT INTO hoid_published_answers (subject_id, idempotency_key, work_id, edition_id, progress_revision, payload) VALUES ($1, $2, $3, $4, $5, $6::jsonb) ON CONFLICT (subject_id, idempotency_key) DO UPDATE SET idempotency_key = EXCLUDED.idempotency_key WHERE hoid_published_answers.work_id = EXCLUDED.work_id AND hoid_published_answers.edition_id = EXCLUDED.edition_id AND hoid_published_answers.progress_revision = EXCLUDED.progress_revision AND hoid_published_answers.payload = EXCLUDED.payload RETURNING id",
               [scope.subjectId, requiredText(row.idempotencyKey, "idempotencyKey"), scope.workId, scope.editionId, progressRevision, encodedAnswer]);
-            if (!result?.rows?.[0]?.id) throw new Error("Duplicate idempotency key");
+            const id = result?.rows?.[0]?.id;
+            if (id === undefined || id === null) {
+              throw new Error("Idempotency key was already used for a different publication");
+            }
+            return id;
           }
         });
         const value = await work(tx);

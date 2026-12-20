@@ -123,12 +123,17 @@ export function validateBibliographyCatalog(catalog = BIBLIOGRAPHY_CATALOG) {
   return Object.freeze({ valid: true, count: length, ids: Object.freeze([...ids]) });
 }
 
+function snapshotWork(work, index) {
+  return Object.freeze(readWork(work, index));
+}
+
 export function getBibliographyWork(workId, catalog = BIBLIOGRAPHY_CATALOG) {
   validateBibliographyCatalog(catalog);
   if (typeof workId !== "string" || !workId) return null;
   for (let index = 0; index < catalog.length; index += 1) {
     const work = readOwnData(catalog, String(index), "catalog");
-    if (readOwnData(work, "id", "work") === workId) return work;
+    const snapshot = snapshotWork(work, index);
+    if (snapshot.id === workId) return snapshot;
   }
   return null;
 }
@@ -139,8 +144,9 @@ export function listDeclaredWorks(sourceBundle, catalog = BIBLIOGRAPHY_CATALOG) 
   const result = [];
   for (let index = 0; index < catalog.length; index += 1) {
     const work = readOwnData(catalog, String(index), "catalog");
-    if (sourceBundle === undefined || readOwnData(work, "sourceBundle", "work") === sourceBundle) {
-      result.push(work);
+    const snapshot = snapshotWork(work, index);
+    if (sourceBundle === undefined || snapshot.sourceBundle === sourceBundle) {
+      result.push(snapshot);
     }
   }
   return Object.freeze(result);

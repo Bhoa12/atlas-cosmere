@@ -82,3 +82,21 @@ test("lookup and listing validate custom catalogues before reading them", () => 
   assert.throws(() => getBibliographyWork("elantris", hostile), /own data property/);
   assert.throws(() => listDeclaredWorks(undefined, hostile), /own data property/);
 });
+
+
+test("lookup and listing return immutable snapshots, not caller-owned records", () => {
+  const mutableWork = { ...BIBLIOGRAPHY_CATALOG[0] };
+  const customCatalog = [mutableWork];
+  const found = getBibliographyWork(mutableWork.id, customCatalog);
+  assert.notEqual(found, mutableWork);
+  assert.equal(Object.isFrozen(found), true);
+  assert.throws(() => { found.title = "tampered"; }, TypeError);
+  assert.equal(mutableWork.title, "El Imperio Final");
+
+  const listed = listDeclaredWorks(undefined, customCatalog);
+  assert.equal(Object.isFrozen(listed), true);
+  assert.notEqual(listed[0], mutableWork);
+  assert.equal(Object.isFrozen(listed[0]), true);
+  assert.throws(() => { listed[0].title = "tampered"; }, TypeError);
+  assert.equal(mutableWork.title, "El Imperio Final");
+});

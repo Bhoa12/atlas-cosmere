@@ -72,8 +72,13 @@ test("validator rejects sparse arrays and arrays with extra properties", () => {
 });
 
 test("lookup and listing validate custom catalogues before reading them", () => {
-  const hostile = [BIBLIOGRAPHY_CATALOG[0]];
-  Object.defineProperty(hostile[0], "id", { get() { throw new Error("getter executed"); } });
+  const hostileWork = { ...BIBLIOGRAPHY_CATALOG[0] };
+  Object.defineProperty(hostileWork, "id", {
+    configurable: true,
+    enumerable: true,
+    get() { throw new Error("getter executed"); },
+  });
+  const hostile = [hostileWork];
   assert.throws(() => getBibliographyWork("elantris", hostile), /own data property/);
   assert.throws(() => listDeclaredWorks(undefined, hostile), /own data property/);
 });

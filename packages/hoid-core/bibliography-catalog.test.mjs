@@ -46,3 +46,34 @@ test("unknown source bundles and invented ingestion states are rejected", () => 
     /must not claim inaccessible EPUB content/,
   );
 });
+
+test("validator rejects accessor-backed work fields without evaluating getters", () => {
+  let getterCalls = 0;
+  const hostileWork = Object.create(Object.getPrototypeOf(BIBLIOGRAPHY_CATALOG[0]));
+  for (const [key, value] of Object.entries(BIBLIOGRAPHY_CATALOG[0])) {
+    Object.defineProperty(hostileWork, key, {
+      enumerable: true,
+      configurable: true,
+      ...(key === "title"
+        ? { get() { getterCalls += 1; return value; } }
+        : { value, writable: false }),
+    });
+  }
+  assert.throws(() => validateBibliographyCatalog([hostileWork]), /own data property/);
+  assert.equal(getterCalls, 0);
+});
+
+test("validator rejects sparse arrays and arrays with extra properties", () => {
+  const sparse = new Array(1);
+  assert.throws(() => validateBibliographyCatalog(sparse), /dense/);
+  const extended = [BIBLIOGRAPHY_CATALOG[0]];
+  extended.untrusted = true;
+  assert.throws(() => validateBibliographyCatalog(extended), /dense/);
+});
+
+test("lookup and listing validate custom catalogues before reading them", () => {
+  const hostile = [BIBLIOGRAPHY_CATALOG[0]];
+  Object.defineProperty(hostile[0], "id", { get() { throw new Error("getter executed"); } });
+  assert.throws(() => getBibliographyWork("elantris", hostile), /own data property/);
+  assert.throws(() => listDeclaredWorks(undefined, hostile), /own data property/);
+});

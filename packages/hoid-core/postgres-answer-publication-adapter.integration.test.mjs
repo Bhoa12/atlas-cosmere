@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { Pool } from "pg";
 import { createPostgresAnswerPublicationPort } from "./postgres-answer-publication-adapter.mjs";
 
-test("real PostgreSQL migration, publication and concurrent progress update fail closed", async t => {
+test("real PostgreSQL migration, idempotent retry and concurrent progress update fail closed", async t => {
   const connectionString = process.env.HOID_PG_URL;
   assert.ok(connectionString, "HOID_PG_URL is required");
   const pool = new Pool({ connectionString, max: 4 });
@@ -24,10 +24,10 @@ test("real PostgreSQL migration, publication and concurrent progress update fail
   );
 
   const port = createPostgresAnswerPublicationPort({ pool, subjectId, workId, editionId });
-  await port.run(async tx => {
+  const firstAnswerId = await port.run(async tx => {
     const snapshot = await tx.readAuthorizationSnapshot();
     assert.equal(snapshot.revision, "r1");
-    await tx.insertPublishedAnswer({
+    return tx.insertPublishedAnswer({
       idempotencyKey: "hoid-ci-success-0001",
       workId,
       editionId,
@@ -35,8 +35,19 @@ test("real PostgreSQL migration, publication and concurrent progress update fail
       answer: { citations: [{ evidenceId: "synthetic-evidence-1", unitOrder: 3 }] }
     });
   });
+  const retryAnswerId = await port.run(async tx => {
+    const snapshot = await tx.readAuthorizationSnapshot();
+    return tx.insertPublishedAnswer({
+      idempotencyKey: "hoid-ci-success-0001",
+      workId,
+      editionId,
+      progressRevision: snapshot.revision,
+      answer: { citations: [{ evidenceId: "synthetic-evidence-1", unitOrder: 3 }] }
+    });
+  });
+  assert.equal(retryAnswerId, firstAnswerId);
   const saved = await pool.query(
-    "SELECT progress_revision, payload FROM hoid_published_answers WHERE subject_id = $1 AND idempotency_key = $2",
+    "SELECT id, progress_revision, payload FROM hoid_published_answers WHERE subject_id = $1 AND idempotency_key = $2",
     [subjectId, "hoid-ci-success-0001"]
   );
   assert.equal(saved.rows.length, 1);

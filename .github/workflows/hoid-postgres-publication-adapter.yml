@@ -4,6 +4,7 @@ on:
     paths:
       - "packages/hoid-core/postgres-answer-publication-adapter.mjs"
       - "packages/hoid-core/postgres-answer-publication-adapter.test.mjs"
+      - "packages/hoid-core/postgres-answer-publication-adapter.integration.test.mjs"
       - "migrations/hoid/001_answer_publication.sql"
       - "docs/hoid/POSTGRES_PUBLICATION_ADAPTER.md"
       - ".github/workflows/hoid-postgres-publication-adapter.yml"
@@ -13,6 +14,7 @@ on:
     paths:
       - "packages/hoid-core/postgres-answer-publication-adapter.mjs"
       - "packages/hoid-core/postgres-answer-publication-adapter.test.mjs"
+      - "packages/hoid-core/postgres-answer-publication-adapter.integration.test.mjs"
       - "migrations/hoid/001_answer_publication.sql"
       - "docs/hoid/POSTGRES_PUBLICATION_ADAPTER.md"
       - ".github/workflows/hoid-postgres-publication-adapter.yml"
@@ -21,9 +23,26 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hoid_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hoid_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      HOID_PG_URL: postgres://postgres:postgres@localhost:5432/hoid_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test packages/hoid-core/postgres-answer-publication-adapter.test.mjs
+      - run: npm install --no-save pg
+      - run: node --test packages/hoid-core/postgres-answer-publication-adapter.test.mjs packages/hoid-core/postgres-answer-publication-adapter.integration.test.mjs

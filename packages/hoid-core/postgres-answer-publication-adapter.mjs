@@ -45,12 +45,17 @@ export function createPostgresAnswerPublicationPort({ pool, subjectId, workId, e
             if (row.work_id !== scope.workId || row.edition_id !== scope.editionId) {
               throw new Error("Reader progress scope mismatch");
             }
+            if (row.authorized !== true) throw new Error("Reader progress is not authorized");
+            if (typeof row.revision !== "string" || row.revision.length === 0 ||
+                !Number.isSafeInteger(row.max_unit_order) || row.max_unit_order < 0) {
+              throw new Error("Reader progress snapshot is malformed");
+            }
             authorizationSnapshot = Object.freeze({
               revision: row.revision,
               workId: row.work_id,
               editionId: row.edition_id,
               maxUnitOrder: row.max_unit_order,
-              authorized: row.authorized
+              authorized: true
             });
             return authorizationSnapshot;
           },

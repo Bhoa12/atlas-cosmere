@@ -8,17 +8,22 @@ An answer cache is a derived knowledge surface. It must not outlive the authoriz
 
 Every cache key requires all of the following server-owned string values:
 
-- `schemaVersion`: exactly `1`;
+- `schemaVersion`: exactly `2`;
 - `pipelineVersion`: secure answer pipeline version;
 - `subjectId`: authenticated reader identity;
 - `workId`: canonical bibliographic work;
 - `editionId`: immutable imported edition;
 - `progressRevision`: trusted reading-progress revision;
-- `quarantineRegistryVersion`: version of the active quarantine/lineage policy snapshot.
+- `quarantineRegistryVersion`: version of the active quarantine/lineage policy snapshot;
+- `sourceRegistryVersion`: version of the canonical source registry and source metadata;
+- `authorizationPolicyVersion`: version of the source-access and reader-authorization rules;
+- `evidenceSnapshotVersion`: immutable version of the evidence set used to produce the answer.
 
-A change to any dimension produces a different key. Progress advancement, an edition change, a policy/quarantine update, or a pipeline deployment prevents reuse under the earlier context.
+A change to any dimension produces a different key. Progress advancement, an edition change, a source-registry update, an authorization-policy update, a quarantine update, an evidence-snapshot change, or a pipeline deployment prevents reuse under the earlier context. The v2 schema intentionally invalidates all v1 cache entries.
 
 ## API and key protection
+
+The v2 scope explicitly binds cached answers to the source registry, authorization policy, and immutable evidence snapshot. A quarantine version alone is insufficient: source metadata or authorization rules can change without a quarantine event.
 
 - `createAnswerCacheKey(scope, secret)` returns a deterministic HMAC-SHA-256 key or `null` for invalid input.
 - `isAnswerCacheScopeCurrent(cachedScope, currentScope, secret)` returns true only when both complete scopes match under the same secret.

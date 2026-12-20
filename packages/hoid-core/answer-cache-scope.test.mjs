@@ -8,20 +8,23 @@ import {
 
 const SECRET = "test-only-cache-secret-with-at-least-32-bytes";
 const validScope = () => ({
-  schemaVersion: "1",
+  schemaVersion: "2",
   pipelineVersion: "hoid.secure-answer.v1",
   subjectId: "reader-1",
   workId: "mistborn-final-empire",
   editionId: "epub-es-edition-a",
   progressRevision: "progress-r12",
-  quarantineRegistryVersion: "quarantine-v8"
+  quarantineRegistryVersion: "quarantine-v8",
+  sourceRegistryVersion: "sources-v4",
+  authorizationPolicyVersion: "auth-policy-v3",
+  evidenceSnapshotVersion: "evidence-v19"
 });
 
 test("creates a deterministic HMAC key for a complete trusted scope", () => {
   const scope = validScope();
   const first = createAnswerCacheKey(scope, SECRET);
   assert.equal(first, createAnswerCacheKey({ ...scope }, SECRET));
-  assert.match(first, /^hoid:answer-cache:v1:[a-f0-9]{64}$/u);
+  assert.match(first, /^hoid:answer-cache:v2:[a-f0-9]{64}$/u);
   assert.equal(first.includes(scope.subjectId), false);
   assert.equal(first.includes(scope.editionId), false);
   assert.notEqual(first, createAnswerCacheKey(scope, "different-secret-with-at-least-32-bytes"));
@@ -31,7 +34,7 @@ test("all safety dimensions participate in cache identity", () => {
   const baseline = validScope();
   for (const field of ANSWER_CACHE_SCOPE_FIELDS) {
     const changed = { ...baseline, [field]: field === "schemaVersion"
-      ? "2" : baseline[field] + "-changed" };
+      ? "3" : baseline[field] + "-changed" };
     assert.notEqual(createAnswerCacheKey(baseline, SECRET),
       createAnswerCacheKey(changed, SECRET), field);
   }

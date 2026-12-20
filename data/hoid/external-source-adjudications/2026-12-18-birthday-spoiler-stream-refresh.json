@@ -5,7 +5,7 @@
   "sourceType": "author-qa-event",
   "title": "YouTube Spoiler Stream 8",
   "publishedAt": "2026-12-18",
-  "observedAt": "2026-12-19",
+  "observedAt": "2026-12-20",
   "disposition": "quarantined",
   "spoilerScope": "cosmere-global",
   "spoilerSeverity": "critical",
@@ -15,5 +15,5 @@
   "retrievalAllowed": false,
   "derivativePolicy": "inherit-quarantine-transitively",
   "reasonCode": "explicit-global-spoiler-event",
-  "notes": "Metadata-only record. Do not ingest questions, answers, transcript text, summaries, excerpts, or embeddings. Any mirror, transcript, paraphrase, community summary, or derivative must inherit this quarantine unless separately reviewed and proven independent."
+  "notes": "Metadata-only record refreshed on 2026-12-20. Arcanum's recent-entry views showed six indexed entries for this event at review time; this is an observation snapshot, not an allowlist or completeness claim. Do not ingest questions, answers, transcript text, summaries, excerpts, or embeddings. Any mirror, transcript, paraphrase, community summary, or derivative must inherit this quarantine unless separately reviewed and proven independent."
 }

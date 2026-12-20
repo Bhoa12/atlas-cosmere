@@ -1,0 +1,27 @@
+name: Hoid answer cache scope
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/answer-cache-scope.mjs"
+      - "packages/hoid-core/answer-cache-scope.test.mjs"
+      - "docs/hoid/ANSWER_CACHE_SCOPE.md"
+      - ".github/workflows/hoid-answer-cache-scope.yml"
+  push:
+    branches:
+      - "feat/hoid-cache-scope-fence-run37"
+    paths:
+      - "packages/hoid-core/answer-cache-scope.mjs"
+      - "packages/hoid-core/answer-cache-scope.test.mjs"
+      - "docs/hoid/ANSWER_CACHE_SCOPE.md"
+      - ".github/workflows/hoid-answer-cache-scope.yml"
+permissions:
+  contents: read
+jobs:
+  cache-scope-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/answer-cache-scope.test.mjs

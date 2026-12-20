@@ -11,7 +11,6 @@ test("PostgreSQL RLS isolates progress and published answers by login-bound subj
   const admin = await pool.connect();
   const roleA = "hoid_rls_reader_a";
   const roleB = "hoid_rls_reader_b";
-  const roleUnbound = "hoid_rls_reader_unbound";
   try {
     await admin.query("DROP ROLE IF EXISTS hoid_rls_reader_a");
     await admin.query("DROP ROLE IF EXISTS hoid_rls_reader_b");

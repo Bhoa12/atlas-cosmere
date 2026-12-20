@@ -16,7 +16,8 @@ A reader can have independent progress in many Cosmere works and editions. Progr
 - Requires the authorization snapshot to be read before an answer can be inserted.
 - Binds insertion to the same locked work, edition, and progress revision.
 - Uses a database UNIQUE constraint on `(subject_id, idempotency_key)`.
-- Treats a duplicate idempotency key as a failed publication, not a second success.
+- An exact retry with the same idempotency key, scope, progress revision and JSONB payload returns the original answer ID.
+- Reusing an idempotency key for a different publication is rejected and rolled back.
 - Commits only after the supplied transaction callback resolves; otherwise rolls back.
 - Always releases the client.
 
@@ -24,7 +25,7 @@ The progress writer must update the same composite-key row and increment `revisi
 
 ## Validation
 
-The unit suite uses a deterministic fake client for SQL ordering, scope binding, rollback, duplicate-key handling, stale revision rejection and release. The integration suite runs against a real PostgreSQL 16 service in GitHub Actions, applies the migration, verifies successful publication, then holds and advances a progress row in a competing transaction and confirms that stale publication fails closed.
+The unit suite uses a deterministic fake client for SQL ordering, scope binding, rollback, exact-retry idempotency, conflicting-key rejection, stale revision rejection and release. The integration suite runs against a real PostgreSQL 16 service in GitHub Actions, applies the migration, verifies publication and exact retry reuse of the same persisted answer ID, then holds and advances a progress row in a competing transaction and confirms that stale publication fails closed.
 
 This integration test does not yet establish production grants or Row-Level Security (RLS). Those remain deployment-specific release gates.
 

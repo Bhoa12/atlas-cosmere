@@ -1,0 +1,29 @@
+name: Hoid PostgreSQL publication adapter
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/postgres-answer-publication-adapter.mjs"
+      - "packages/hoid-core/postgres-answer-publication-adapter.test.mjs"
+      - "migrations/hoid/001_answer_publication.sql"
+      - "docs/hoid/POSTGRES_PUBLICATION_ADAPTER.md"
+      - ".github/workflows/hoid-postgres-publication-adapter.yml"
+  push:
+    branches:
+      - "feat/hoid-postgres-publication-adapter-run26"
+    paths:
+      - "packages/hoid-core/postgres-answer-publication-adapter.mjs"
+      - "packages/hoid-core/postgres-answer-publication-adapter.test.mjs"
+      - "migrations/hoid/001_answer_publication.sql"
+      - "docs/hoid/POSTGRES_PUBLICATION_ADAPTER.md"
+      - ".github/workflows/hoid-postgres-publication-adapter.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/postgres-answer-publication-adapter.test.mjs

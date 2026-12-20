@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "pipelineId": "hoid.secure-answer.v1",
+  "status": "composition-contract",
+  "failClosed": true,
+  "providerAuthority": "candidate-generation-only",
+  "trustedContext": [
+    "authenticatedSubject",
+    "canonicalWork",
+    "immutableEdition",
+    "completedUnitBoundary",
+    "progressRevision",
+    "publicationState",
+    "sourceLineage",
+    "quarantineRegistry"
+  ],
+  "stages": [
+    {"order": 1, "id": "authenticate_and_resolve_scope", "required": true},
+    {"order": 2, "id": "load_trusted_reading_boundary", "required": true},
+    {"order": 3, "id": "validate_lineage_and_quarantine", "required": true},
+    {"order": 4, "id": "authorize_sources_for_reader", "required": true},
+    {"order": 5, "id": "retrieve_allowlisted_evidence", "required": true},
+    {"order": 6, "id": "validate_evidence_and_claim_provenance", "required": true},
+    {"order": 7, "id": "review_semantic_support", "required": true},
+    {"order": 8, "id": "generate_untrusted_candidate", "required": true},
+    {"order": 9, "id": "revalidate_before_release", "required": true},
+    {"order": 10, "id": "publish_atomically", "required": true}
+  ],
+  "invalidation": {
+    "progressRevisionChanged": "discard_and_restart",
+    "quarantineRegistryChanged": "discard_affected_evidence_and_restart",
+    "sourceAuthorizationRevoked": "deny_publication",
+    "semanticSupportInsufficient": "abstain"
+  },
+  "cacheScope": [
+    "subjectId",
+    "workId",
+    "editionId",
+    "progressRevision",
+    "quarantineRegistryVersion"
+  ],
+  "copyrightPolicy": {
+    "storeFullEpubText": false,
+    "storeFullPassagesInAudit": false,
+    "allowMetadataAndOriginalSummaries": true,
+    "requireVerifiedSourceEvidence": true
+  },
+  "knownLimitations": [
+    "composition_contract_only",
+    "private_epubs_not_imported_in_this_branch",
+    "production_runtime_integration_not_claimed",
+    "semantic_support_requires_independent_review"
+  ]
+}

@@ -24,7 +24,7 @@ test("PostgreSQL RLS isolates progress and published answers by login-bound subj
 
     await admin.query(await import("node:fs/promises").then(m => m.readFile(new URL("../../migrations/hoid/002_reader_row_level_security.sql", import.meta.url), "utf8")));
     await admin.query("GRANT SELECT, INSERT, UPDATE ON hoid_reader_progress TO hoid_rls_reader_a, hoid_rls_reader_b, hoid_rls_reader_unbound");
-    await admin.query("GRANT SELECT, INSERT ON hoid_published_answers TO hoid_rls_reader_a, hoid_rls_reader_b");
+    await admin.query("GRANT SELECT, INSERT ON hoid_published_answers TO hoid_rls_reader_a, hoid_rls_reader_b, hoid_rls_reader_unbound");
     await admin.query("GRANT USAGE, SELECT ON SEQUENCE hoid_published_answers_id_seq TO hoid_rls_reader_a, hoid_rls_reader_b");
     await admin.query("INSERT INTO hoid_principal_bindings (login_role, subject_id) VALUES ($1, $2), ($3, $4) ON CONFLICT (login_role) DO UPDATE SET subject_id = EXCLUDED.subject_id", [roleA, "reader-a", roleB, "reader-b"]);
     await admin.query("DELETE FROM hoid_published_answers WHERE subject_id IN ('reader-a', 'reader-b')");
@@ -59,6 +59,8 @@ test("PostgreSQL RLS isolates progress and published answers by login-bound subj
     try { await admin.query("DELETE FROM hoid_published_answers WHERE subject_id IN ('reader-a', 'reader-b')"); } catch {}
     try { await admin.query("DELETE FROM hoid_reader_progress WHERE subject_id IN ('reader-a', 'reader-b')"); } catch {}
     try { await admin.query("DELETE FROM hoid_principal_bindings WHERE login_role IN ('hoid_rls_reader_a', 'hoid_rls_reader_b')"); } catch {}
+    try { await admin.query("REVOKE ALL ON hoid_reader_progress, hoid_published_answers FROM hoid_rls_reader_a, hoid_rls_reader_b, hoid_rls_reader_unbound"); } catch {}
+    try { await admin.query("REVOKE ALL ON SEQUENCE hoid_published_answers_id_seq FROM hoid_rls_reader_a, hoid_rls_reader_b, hoid_rls_reader_unbound"); } catch {}
     try { await admin.query("DROP ROLE IF EXISTS hoid_rls_reader_a"); } catch {}
     try { await admin.query("DROP ROLE IF EXISTS hoid_rls_reader_b"); } catch {}
     try { await admin.query("DROP ROLE IF EXISTS hoid_rls_reader_unbound"); } catch {}

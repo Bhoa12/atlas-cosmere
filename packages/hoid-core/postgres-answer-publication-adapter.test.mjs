@@ -102,3 +102,18 @@ test("rejects a stale progress revision", async () => {
   }), /does not match/);
   assert.equal(f.calls.some(c => c.sql.startsWith("INSERT")), false);
 });
+
+test("rejects a revoked progress row at the database boundary", async () => {
+  const f = fakePool({ rows:[{ revision:"r2", work_id:"mistborn", edition_id:"es-1", max_unit_order:9, authorized:false }] });
+  const port = createPostgresAnswerPublicationPort({ pool:f.pool, ...scope });
+  await assert.rejects(() => port.run(tx => tx.readAuthorizationSnapshot()), /not authorized/);
+  assert.equal(f.calls.some(c => c.sql.startsWith("INSERT")), false);
+  assert.equal(f.calls.some(c => c.sql === "ROLLBACK"), true);
+});
+
+test("rejects malformed progress metadata", async () => {
+  const f = fakePool({ rows:[{ revision:"r2", work_id:"mistborn", edition_id:"es-1", max_unit_order:-1, authorized:true }] });
+  const port = createPostgresAnswerPublicationPort({ pool:f.pool, ...scope });
+  await assert.rejects(() => port.run(tx => tx.readAuthorizationSnapshot()), /malformed/);
+  assert.equal(f.calls.some(c => c.sql.startsWith("INSERT")), false);
+});

@@ -1,0 +1,17 @@
+name: Hoid bibliography catalogue
+on:
+  push:
+    branches:
+      - feat/hoid-bibliography-catalog-contract-run30
+  pull_request:
+    branches:
+      - main
+jobs:
+  catalogue-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/bibliography-catalog.test.mjs

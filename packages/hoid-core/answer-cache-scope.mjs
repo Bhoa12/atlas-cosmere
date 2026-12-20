@@ -7,10 +7,13 @@ const FIELDS = Object.freeze([
   "workId",
   "editionId",
   "progressRevision",
-  "quarantineRegistryVersion"
+  "quarantineRegistryVersion",
+  "sourceRegistryVersion",
+  "authorizationPolicyVersion",
+  "evidenceSnapshotVersion"
 ]);
 
-const PREFIX = "hoid:answer-cache:v1:";
+const PREFIX = "hoid:answer-cache:v2:";
 
 function readExactDataRecord(value, expectedFields) {
   if (value === null || typeof value !== "object") return null;
@@ -51,7 +54,7 @@ function validateScope(scope) {
         /[\u0000-\u001f\u007f]/u.test(value)) return null;
   }
 
-  return record.schemaVersion === "1" ? record : null;
+  return record.schemaVersion === "2" ? record : null;
 }
 
 function validateSecret(secret) {

@@ -1,0 +1,38 @@
+name: Hoid PostgreSQL RLS isolation
+
+on:
+  push:
+    branches: [feat/hoid-postgres-rls-isolation-run27]
+  pull_request:
+    paths:
+      - "migrations/hoid/**"
+      - "packages/hoid-core/postgres-row-level-security.integration.test.mjs"
+      - "docs/hoid/POSTGRES_RLS_ISOLATION.md"
+      - ".github/workflows/hoid-postgres-rls.yml"
+
+jobs:
+  postgres-rls:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hoid_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hoid_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      HOID_PG_URL: postgres://postgres:postgres@localhost:5432/hoid_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save pg
+      - run: node --test packages/hoid-core/postgres-row-level-security.integration.test.mjs

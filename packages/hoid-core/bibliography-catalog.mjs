@@ -17,7 +17,7 @@ const declaredWorks = [
   ["white-sand-vol-2", "Arena blanca vol. 2", "cosmere-epub"],
   ["white-sand-vol-3", "Arena blanca vol. 3", "cosmere-epub"],
   ["tress-emerald-sea", "Trenza del mar Esmeralda", "cosmere-epub"],
-  [" yumi-nightmare-painter", "Yumi y el pintor de pesadillas", "cosmere-epub"],
+  ["yumi-nightmare-painter", "Yumi y el pintor de pesadillas", "cosmere-epub"],
   ["sunlit-man", "El Hombre Iluminado", "cosmere-epub"],
   ["isles-emberdark", "Islas de la ascuaoscura", "cosmere-epub"],
   ["arcanum-unbounded", "Arcanum ilimitado", "cosmere-epub"],

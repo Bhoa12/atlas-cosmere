@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 
 const FIELDS = Object.freeze([
   "schemaVersion",
@@ -13,11 +13,10 @@ const FIELDS = Object.freeze([
 const PREFIX = "hoid:answer-cache:v1:";
 
 function readExactDataRecord(value, expectedFields) {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return null;
-  }
+  if (value === null || typeof value !== "object") return null;
 
   try {
+    if (Array.isArray(value)) return null;
     const prototype = Object.getPrototypeOf(value);
     if (prototype !== Object.prototype && prototype !== null) return null;
 
@@ -31,14 +30,12 @@ function readExactDataRecord(value, expectedFields) {
     for (const field of expectedFields) {
       const descriptor = Object.getOwnPropertyDescriptor(value, field);
       if (!descriptor || !Object.hasOwn(descriptor, "value") ||
-          descriptor.enumerable !== true) {
-        return null;
-      }
+          descriptor.enumerable !== true) return null;
       record[field] = descriptor.value;
     }
     return record;
   } catch {
-    // Reflection failures (including revoked proxies) are invalid input.
+    // Includes revoked proxies and hostile reflection traps.
     return null;
   }
 }
@@ -51,35 +48,34 @@ function validateScope(scope) {
     const value = record[field];
     if (typeof value !== "string" || value.length === 0 ||
         value.length > 256 || value.trim() !== value ||
-        /[\u0000-\u001f\u007f]/u.test(value)) {
-      return null;
-    }
+        /[\u0000-\u001f\u007f]/u.test(value)) return null;
   }
 
-  if (record.schemaVersion !== "1") return null;
-  return record;
+  return record.schemaVersion === "1" ? record : null;
+}
+
+function validateSecret(secret) {
+  return typeof secret === "string" && Buffer.byteLength(secret, "utf8") >= 32
+    ? secret : null;
 }
 
 /**
- * Builds a deterministic, opaque cache key from server-owned safety scope.
- * Callers must never construct this scope from model output or client fields.
+ * Builds a deterministic cache key using a server-held secret.
+ * The secret must come from a secret manager, never client/model input.
  */
-export function createAnswerCacheKey(scope) {
+export function createAnswerCacheKey(scope, secret) {
   const record = validateScope(scope);
-  if (!record) return null;
+  const key = validateSecret(secret);
+  if (!record || !key) return null;
 
   const canonical = JSON.stringify(FIELDS.map(field => record[field]));
-  const digest = createHash("sha256").update(canonical, "utf8").digest("hex");
+  const digest = createHmac("sha256", key).update(canonical, "utf8").digest("hex");
   return PREFIX + digest;
 }
 
-/**
- * Cache reuse is permitted only when every trusted scope dimension matches.
- * Invalid or incomplete scopes never match.
- */
-export function isAnswerCacheScopeCurrent(cachedScope, currentScope) {
-  const cachedKey = createAnswerCacheKey(cachedScope);
-  const currentKey = createAnswerCacheKey(currentScope);
+export function isAnswerCacheScopeCurrent(cachedScope, currentScope, secret) {
+  const cachedKey = createAnswerCacheKey(cachedScope, secret);
+  const currentKey = createAnswerCacheKey(currentScope, secret);
   return cachedKey !== null && currentKey !== null && cachedKey === currentKey;
 }
 

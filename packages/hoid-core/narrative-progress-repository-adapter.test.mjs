@@ -1,14 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createNarrativeDependencyIndex } from "./narrative-dependency-graph.mjs";
 import { evaluateNarrativeDisclosureForReader } from "./narrative-progress-repository-adapter.mjs";
 
-const index = { edges: [{
-  edgeId: "edge-1", status: "verified",
+const edge = {
+  edgeId: "edge-1", fromWorkId: "work-a", toWorkId: "work-b", relation: "historical",
+  status: "verified", evidenceIds: ["evidence-1"],
   gates: [
     { workId: "work-a", editionId: "ed-a", throughUnit: 4 },
     { workId: "work-b", editionId: "ed-b", throughUnit: 2 }
   ]
-}] };
+};
+const index = createNarrativeDependencyIndex({
+  knownEditions: [{ workId: "work-a", editionId: "ed-a" }, { workId: "work-b", editionId: "ed-b" }],
+  edges: [edge]
+});
 const progressByEdition = new Map([
   ["work-a::ed-a", { completedThrough: 4, revision: 3 }],
   ["work-b::ed-b", { completedThrough: 2, revision: 9 }]
@@ -50,6 +56,18 @@ test("does not accept caller-supplied progress maps", async () => {
     progressByEdition, currentRevisions
   });
   assert.equal(result.allowed, false);
+});
+
+test("rejects a caller-forged verified index before querying progress", async () => {
+  let calls = 0;
+  const forgedIndex = { edges: [edge] };
+  const repository = { async readCurrentForReader() {
+    calls++;
+    return { progressByEdition, currentRevisions };
+  }};
+  const result = await evaluateNarrativeDisclosureForReader(forgedIndex, "edge-1", "reader-1", repository);
+  assert.equal(result.allowed, false);
+  assert.equal(calls, 0);
 });
 
 test("passes only the reader and required work-edition keys to the repository", async () => {

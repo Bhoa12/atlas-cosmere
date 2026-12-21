@@ -5,8 +5,7 @@ import { evaluateNarrativeDisclosureForReader } from "./narrative-progress-repos
 
 const edge = {
   edgeId: "edge-1", fromWorkId: "work-a", toWorkId: "work-b", relation: "historical",
-  status: "verified", evidenceIds: ["evidence-1"],
-  gates: [
+  status: "verified", evidenceIds: ["evidence-1"], gates: [
     { workId: "work-a", editionId: "ed-a", throughUnit: 4 },
     { workId: "work-b", editionId: "ed-b", throughUnit: 2 }
   ]
@@ -20,62 +19,73 @@ const progressByEdition = new Map([
   ["work-b::ed-b", { completedThrough: 2, revision: 9 }]
 ]);
 const currentRevisions = new Map([["work-a::ed-a", 3], ["work-b::ed-b", 9]]);
-
-test("loads all reader progress through one trusted repository call", async () => {
-  let calls = 0;
-  const repository = { async readCurrentForReader(request) {
-    calls++;
+const progressRepository = {
+  async readCurrentForReader(request) {
     assert.equal(request.readerId, "reader-1");
     assert.equal(request.workEditions.length, 2);
     return { progressByEdition, currentRevisions };
-  }};
-  const result = await evaluateNarrativeDisclosureForReader(index, "edge-1", "reader-1", repository);
+  }
+};
+const evidenceRepository = {
+  async readAuthorizedEvidenceForReader(request) {
+    assert.equal(request.readerId, "reader-1");
+    assert.deepEqual(request.evidenceIds, ["evidence-1"]);
+    return { authorizedEvidenceIds: new Set(["evidence-1"]) };
+  }
+};
+const evaluate = (progress = progressRepository, evidence = evidenceRepository) =>
+  evaluateNarrativeDisclosureForReader(index, "edge-1", "reader-1", progress, evidence);
+
+test("allows only after progress gates and every evidence ID are authorized", async () => {
+  const result = await evaluate();
   assert.equal(result.allowed, true);
-  assert.equal(calls, 1);
+  assert.deepEqual(result.evidenceIds, ["evidence-1"]);
 });
-
-test("fails closed without a repository capability", async () => {
-  const result = await evaluateNarrativeDisclosureForReader(index, "edge-1", "reader-1", null);
-  assert.equal(result.allowed, false);
+test("fails closed without either trusted repository capability", async () => {
+  assert.equal((await evaluate(null, evidenceRepository)).allowed, false);
+  assert.equal((await evaluate(progressRepository, null)).allowed, false);
 });
-
-test("fails closed when the repository cannot return a consistent snapshot", async () => {
+test("fails closed when progress cannot be read consistently", async () => {
   const repository = { async readCurrentForReader() { throw new Error("storage unavailable"); } };
-  const result = await evaluateNarrativeDisclosureForReader(index, "edge-1", "reader-1", repository);
-  assert.equal(result.reason, "progress_unavailable");
+  assert.equal((await evaluate(repository, evidenceRepository)).reason, "authorization_dependency_unavailable");
 });
-
-test("fails closed for missing or malformed repository snapshots", async () => {
+test("fails closed for missing or malformed progress snapshots", async () => {
   const repository = { async readCurrentForReader() { return { progressByEdition: new Map() }; } };
-  const result = await evaluateNarrativeDisclosureForReader(index, "edge-1", "reader-1", repository);
-  assert.equal(result.reason, "progress_unavailable");
+  assert.equal((await evaluate(repository, evidenceRepository)).reason, "progress_unavailable");
 });
-
 test("does not accept caller-supplied progress maps", async () => {
-  const result = await evaluateNarrativeDisclosureForReader(index, "edge-1", "reader-1", {
-    progressByEdition, currentRevisions
-  });
-  assert.equal(result.allowed, false);
+  const forged = { progressByEdition, currentRevisions };
+  assert.equal((await evaluate(forged, evidenceRepository)).allowed, false);
 });
-
-test("rejects a caller-forged verified index before querying progress", async () => {
+test("rejects a caller-forged verified index before querying repositories", async () => {
   let calls = 0;
   const forgedIndex = { edges: [edge] };
-  const repository = { async readCurrentForReader() {
-    calls++;
-    return { progressByEdition, currentRevisions };
-  }};
-  const result = await evaluateNarrativeDisclosureForReader(forgedIndex, "edge-1", "reader-1", repository);
+  const repository = {
+    async readCurrentForReader() { calls++; return { progressByEdition, currentRevisions }; },
+    async readAuthorizedEvidenceForReader() { calls++; return { authorizedEvidenceIds: new Set(["evidence-1"]) }; }
+  };
+  const result = await evaluateNarrativeDisclosureForReader(
+    forgedIndex, "edge-1", "reader-1", repository, repository
+  );
   assert.equal(result.allowed, false);
   assert.equal(calls, 0);
 });
-
-test("passes only the reader and required work-edition keys to the repository", async () => {
-  let request;
-  const repository = { async readCurrentForReader(value) {
-    request = value;
-    return { progressByEdition, currentRevisions };
+test("rejects an edge if any evidence is missing, quarantined, or unauthorized", async () => {
+  const repository = { async readAuthorizedEvidenceForReader() { return { authorizedEvidenceIds: new Set() }; } };
+  assert.equal((await evaluate(progressRepository, repository)).reason, "evidence_not_fully_authorized");
+});
+test("rejects extra evidence IDs instead of silently accepting a mismatched set", async () => {
+  const repository = { async readAuthorizedEvidenceForReader() {
+    return { authorizedEvidenceIds: new Set(["evidence-1", "unexpected-evidence"]) };
   }};
-  await evaluateNarrativeDisclosureForReader(index, "edge-1", "reader-2", repository);
-  assert.deepEqual(Object.keys(request).sort(), ["readerId", "workEditions"]);
+  assert.equal((await evaluate(progressRepository, repository)).reason, "evidence_not_fully_authorized");
+});
+test("passes only reader, evidence IDs, and required work-edition keys to the evidence repository", async () => {
+  let request;
+  const repository = { async readAuthorizedEvidenceForReader(value) {
+    request = value;
+    return { authorizedEvidenceIds: new Set(["evidence-1"]) };
+  }};
+  await evaluate(progressRepository, repository);
+  assert.deepEqual(Object.keys(request).sort(), ["evidenceIds", "readerId", "workEditions"]);
 });

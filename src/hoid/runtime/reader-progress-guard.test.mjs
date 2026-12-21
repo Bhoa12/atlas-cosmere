@@ -53,20 +53,45 @@ test("rejects evidence from another work or edition", () => {
   }).reason, "EDITION_MISMATCH");
 });
 
-test("rejects a completed position not included in completedThrough", () => {\n  assert.equal(createReaderSnapshot("reader-1", {\n    ...progress, positionStatus: "completed", completedThrough: 12, positionChapter: 13,\n  }).reason, "INCONSISTENT_PROGRESS");\n});\n\ntest("rejects inconsistent progress records", () => {
+test("rejects completed positions not included in completedThrough", () => {
+  assert.equal(createReaderSnapshot("reader-1", {
+    ...progress, positionStatus: "completed", completedThrough: 12, positionChapter: 13,
+  }).reason, "INCONSISTENT_PROGRESS");
+});
+
+test("rejects inconsistent progress records", () => {
   assert.equal(createReaderSnapshot("reader-1", {
     ...progress, completedThrough: 13, positionStatus: "in_progress",
   }).reason, "INCONSISTENT_PROGRESS");
 });
 
-test("publishes only when the authoritative revision and scope are unchanged", () => {
+test("rejects symbol, unknown and accessor properties without executing getters", () => {
+  const symbolRecord = { ...progress, [Symbol("extra")]: true };
+  assert.equal(createReaderSnapshot("reader-1", symbolRecord).reason, "INVALID_PROGRESS_RECORD");
+  const getterRecord = { ...progress };
+  let invoked = false;
+  Object.defineProperty(getterRecord, "workId", {
+    enumerable: true, get() { invoked = true; return progress.workId; },
+  });
+  assert.equal(createReaderSnapshot("reader-1", getterRecord).reason, "INVALID_PROGRESS_RECORD");
+  assert.equal(invoked, false);
+  assert.equal(createReaderSnapshot("reader-1", { ...progress, unexpected: true }).reason,
+    "INVALID_PROGRESS_RECORD");
+});
+
+test("publishes only when authoritative revision and scope are unchanged", () => {
   const snapshot = createReaderSnapshot("reader-1", progress).snapshot;
-  assert.deepEqual(checkPublicationRevision(snapshot, progress), { publish: true });
+  assert.deepEqual(checkPublicationRevision(snapshot, {
+    readerId: progress.readerId, revision: progress.revision,
+    workId: progress.workId, editionId: progress.editionId,
+  }), { publish: true });
   assert.equal(checkPublicationRevision(snapshot, {
-    ...progress, revision: 8,
+    readerId: progress.readerId, revision: 8,
+    workId: progress.workId, editionId: progress.editionId,
   }).reason, "PROGRESS_REVISION_CHANGED");
   assert.equal(checkPublicationRevision(snapshot, {
-    ...progress, editionId: "edition-b",
+    readerId: progress.readerId, revision: 7,
+    workId: progress.workId, editionId: "edition-b",
   }).reason, "PROGRESS_SCOPE_CHANGED");
 });
 

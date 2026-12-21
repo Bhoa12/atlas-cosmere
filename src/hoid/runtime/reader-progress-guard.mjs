@@ -2,7 +2,6 @@
  * Trusted reader-progress gate for Hoid.
  * Pure domain logic; authentication, persistence and transactions are adapters.
  */
-
 const PROGRESS_KEYS = [
   "readerId", "revision", "workId", "editionId",
   "completedThrough", "positionChapter", "positionStatus",
@@ -10,10 +9,18 @@ const PROGRESS_KEYS = [
 const EVIDENCE_KEYS = ["evidenceId", "workId", "editionId", "chapter"];
 const PUBLICATION_KEYS = ["readerId", "workId", "editionId", "revision"];
 
+// A snapshot is trusted only when minted by this module in the current process.
+// Do not deserialize/reconstruct it; mint a fresh snapshot from authoritative storage.
+const trustedSnapshots = new WeakSet();
+
 const isNonEmptyString = (value) =>
   typeof value === "string" && value.trim().length > 0;
 
-/** Read only plain data properties; never invoke getters or proxy traps deliberately. */
+/**
+ * Copy exact own data properties into a null-prototype record.
+ * JavaScript cannot reliably identify proxies: reflective traps may run, but all
+ * reflection failures are caught and rejected. Never read a property value directly.
+ */
 function readExactDataRecord(value, expectedKeys) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   try {
@@ -53,11 +60,16 @@ export function createReaderSnapshot(authenticatedReaderId, progress) {
       (p.positionStatus !== "completed" && p.completedThrough >= p.positionChapter)) {
     return { ok: false, reason: "INCONSISTENT_PROGRESS" };
   }
-  return { ok: true, snapshot: Object.freeze({ ...p }) };
+  const snapshot = Object.freeze({ ...p });
+  trustedSnapshots.add(snapshot);
+  return { ok: true, snapshot };
 }
 
-/** Evidence must belong to the exact work/edition and an explicitly completed chapter. */
+/** Evidence must belong to a module-minted snapshot's exact work/edition and completed chapter. */
 export function authorizeEvidence(snapshot, evidence) {
+  if (!trustedSnapshots.has(snapshot)) {
+    return { authorized: false, reason: "UNTRUSTED_SNAPSHOT" };
+  }
   const s = readExactDataRecord(snapshot, PROGRESS_KEYS);
   const e = readExactDataRecord(evidence, EVIDENCE_KEYS);
   if (!s || !e) return { authorized: false, reason: "INVALID_INPUT" };
@@ -73,6 +85,9 @@ export function authorizeEvidence(snapshot, evidence) {
 
 /** Re-read authoritative progress immediately before publish; any drift fails closed. */
 export function checkPublicationRevision(snapshot, currentProgress) {
+  if (!trustedSnapshots.has(snapshot)) {
+    return { publish: false, reason: "UNTRUSTED_SNAPSHOT" };
+  }
   const s = readExactDataRecord(snapshot, PROGRESS_KEYS);
   const p = readExactDataRecord(currentProgress, PUBLICATION_KEYS);
   if (!s || !p) return { publish: false, reason: "PROGRESS_UNAVAILABLE" };

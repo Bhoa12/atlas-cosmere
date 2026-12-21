@@ -1,0 +1,30 @@
+name: Hoid progress repository port snapshot boundary
+
+on:
+  push:
+    branches:
+      - fix/hoid-native-collection-snapshots-run18
+      - fix/hoid-progress-port-snapshot-boundary-run19
+  pull_request:
+    branches:
+      - fix/hoid-proxy-reflection-boundary-run17
+      - fix/hoid-native-collection-snapshots-run18
+    paths:
+      - "packages/hoid-core/narrative-dependency-graph.mjs"
+      - "packages/hoid-core/narrative-progress-repository-adapter.mjs"
+      - "packages/hoid-core/narrative-progress-repository-adapter.test.mjs"
+      - "docs/hoid/NARRATIVE_DEPENDENCY_GRAPH.md"
+      - ".github/workflows/hoid-native-collection-snapshots.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/narrative-dependency-graph.test.mjs packages/hoid-core/narrative-progress-repository-adapter.test.mjs

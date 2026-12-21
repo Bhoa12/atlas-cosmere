@@ -5,6 +5,28 @@ const mapGet = (map, key) => Map.prototype.get.call(map, key);
 const setHas = (set, value) => Set.prototype.has.call(set, value);
 const setSize = set => Object.getOwnPropertyDescriptor(Set.prototype, "size").get.call(set);
 
+// Read only own data properties. Repository ports are trusted composition-root
+// objects, but accessors are rejected so a mutable/getter-backed port cannot
+// swap behavior between validation and invocation.
+function ownDataValue(value, key) {
+  if (value === null || (typeof value !== "object" && typeof value !== "function")) return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  return descriptor && "value" in descriptor ? descriptor.value : undefined;
+}
+
+function readPort(repository, methodName) {
+  if (!repository || typeof repository !== "object") return null;
+  const method = ownDataValue(repository, methodName);
+  return typeof method === "function" ? method : null;
+}
+
+function readSnapshot(snapshot) {
+  const progressByEdition = ownDataValue(snapshot, "progressByEdition");
+  const currentRevisions = ownDataValue(snapshot, "currentRevisions");
+  if (!(progressByEdition instanceof Map) || !(currentRevisions instanceof Map)) return null;
+  return { progressByEdition, currentRevisions };
+}
+
 /**
  * Server-side adapter. Both repository ports are created in the trusted
  * composition root and must enforce reader authorization server-side.
@@ -12,17 +34,18 @@ const setSize = set => Object.getOwnPropertyDescriptor(Set.prototype, "size").ge
  * Evidence resolution must return only IDs whose source authorization,
  * provenance, quarantine status, and semantic review have already passed.
  *
- * Native collection intrinsics are used deliberately: Map/Set subclasses may
- * override instance methods, so repository snapshots must not be read through
- * caller-overridable .get(), .has(), or .size properties.
+ * Native collection intrinsics bypass subclass overrides. Port methods and
+ * snapshot fields are captured from own data descriptors before use; getters
+ * and inherited methods are not accepted as repository capabilities.
  */
 export async function evaluateNarrativeDisclosureForReader(
   index, edgeId, readerId, progressRepository, evidenceRepository
 ) {
+  const readProgress = readPort(progressRepository, "readCurrentForReader");
+  const readEvidence = readPort(evidenceRepository, "readAuthorizedEvidenceForReader");
   if (!isTrustedNarrativeDependencyIndex(index) ||
       typeof readerId !== "string" || readerId.length < 1 || readerId.length > 256 ||
-      !progressRepository || typeof progressRepository.readCurrentForReader !== "function" ||
-      !evidenceRepository || typeof evidenceRepository.readAuthorizedEvidenceForReader !== "function") {
+      !readProgress || !readEvidence) {
     return denied("trusted_repositories_unavailable");
   }
   const edge = index.edges.find(item => item.edgeId === edgeId);
@@ -33,26 +56,22 @@ export async function evaluateNarrativeDisclosureForReader(
     Object.freeze({ workId, editionId })
   );
   try {
-    const snapshot = await progressRepository.readCurrentForReader(Object.freeze({
-      readerId, workEditions: Object.freeze(workEditions)
-    }));
-    if (!snapshot || !(snapshot.progressByEdition instanceof Map) ||
-        !(snapshot.currentRevisions instanceof Map)) return denied("progress_unavailable");
+    const request = Object.freeze({ readerId, workEditions: Object.freeze(workEditions) });
+    const snapshot = readSnapshot(await readProgress.call(progressRepository, request));
+    if (!snapshot) return denied("progress_unavailable");
 
     const progressDecision = evaluateNarrativeDisclosure(
       index, edgeId, snapshot.progressByEdition, snapshot.currentRevisions
     );
     if (!progressDecision.allowed) return progressDecision;
 
-    const evidence = await evidenceRepository.readAuthorizedEvidenceForReader(Object.freeze({
+    const evidence = await readEvidence.call(evidenceRepository, Object.freeze({
       readerId,
       evidenceIds: edge.evidenceIds,
       workEditions: Object.freeze(workEditions)
     }));
-    if (!evidence || !(evidence.authorizedEvidenceIds instanceof Set)) {
-      return denied("authorized_evidence_unavailable");
-    }
-    const authorized = evidence.authorizedEvidenceIds;
+    const authorized = ownDataValue(evidence, "authorizedEvidenceIds");
+    if (!(authorized instanceof Set)) return denied("authorized_evidence_unavailable");
     if (setSize(authorized) !== edge.evidenceIds.length ||
         edge.evidenceIds.some(id => !setHas(authorized, id))) {
       return denied("evidence_not_fully_authorized");
@@ -60,11 +79,8 @@ export async function evaluateNarrativeDisclosureForReader(
 
     // Evidence resolution may be slow. Re-read progress after it completes so
     // stale evidence is never handed to generation if the reader advanced meanwhile.
-    const latestSnapshot = await progressRepository.readCurrentForReader(Object.freeze({
-      readerId, workEditions: Object.freeze(workEditions)
-    }));
-    if (!latestSnapshot || !(latestSnapshot.progressByEdition instanceof Map) ||
-        !(latestSnapshot.currentRevisions instanceof Map)) return denied("progress_unavailable");
+    const latestSnapshot = readSnapshot(await readProgress.call(progressRepository, request));
+    if (!latestSnapshot) return denied("progress_unavailable");
     const latestDecision = evaluateNarrativeDisclosure(
       index, edgeId, latestSnapshot.progressByEdition, latestSnapshot.currentRevisions
     );

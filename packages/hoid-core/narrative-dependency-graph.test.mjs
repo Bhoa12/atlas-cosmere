@@ -67,3 +67,22 @@ test("requires explicit thresholds for both works", () => {
     edges: [{ ...edge, gates: [edge.gates[0]] }]
   }));
 });
+
+
+test("does not trust an overridden Map#get when reading progress", () => {
+  class ForgedMap extends Map {
+    get() { return { completedThrough: 999, revision: 3 }; }
+  }
+  const forgedProgress = new ForgedMap();
+  const forgedRevisions = new ForgedMap();
+  const result = evaluateNarrativeDisclosure(index, "edge-1", forgedProgress, forgedRevisions);
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "progress_unavailable");
+});
+
+test("rejects proxied Map snapshots without throwing", () => {
+  const proxiedProgress = new Proxy(progressByEdition, {});
+  const result = evaluateNarrativeDisclosure(index, "edge-1", proxiedProgress, currentRevisions);
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "progress_unavailable");
+});

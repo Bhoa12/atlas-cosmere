@@ -40,3 +40,10 @@ The low-level evaluator is a pure policy function and is **not** an authenticati
 
 Additional adapter tests cover consistent progress retrieval, missing capabilities, repository failures, malformed snapshots, rejection of caller-supplied maps, incomplete or mismatched evidence authorization, native Map/Set intrinsic use against hostile subclass overrides, and fail-closed behavior for proxied collections. Run both suites with:
 `node --test packages/hoid-core/narrative-dependency-graph.test.mjs packages/hoid-core/narrative-progress-repository-adapter.test.mjs`
+
+
+## Repository port and snapshot boundary hardening
+
+The adapter accepts only own data-property methods on repository port objects; inherited methods and getter-backed capabilities are rejected. It captures each method once before the first await and invokes that captured function with the original repository as `this`. Progress snapshot fields and the evidence Set are also read only from own data descriptors. This prevents accessors from changing repository behavior between capability validation and use. Repository ports remain trusted server composition-root objects: this is not a sandbox for hostile Proxies or arbitrary in-process code. Native Map/Set intrinsics still bypass subclass method overrides, and incompatible proxied collections fail closed.
+
+The adapter regression suite additionally checks inherited ports, getter-backed port methods, and getter-backed snapshot fields. Run both focused suites with the command above.

@@ -35,11 +35,29 @@ export const PRIVATE_WORK_CATALOG = Object.freeze({
 });
 
 const VERIFIED_PROVENANCE = new Set(["metadata_verified", "structure_verified"]);
+const ALLOWED_KEYS = new Set([
+  "workId", "scope", "provenanceStatus", "catalogRevision",
+  "containsNarrativePayload"
+]);
 
-function isPlainRecord(value) {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+function readDataRecord(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
+  if (prototype !== Object.prototype && prototype !== null) return null;
+
+  // Reflect.ownKeys also sees symbols and non-enumerable properties.
+  // Read descriptors instead of properties so getters are never executed.
+  const keys = Reflect.ownKeys(value);
+  const record = Object.create(null);
+  for (const key of keys) {
+    if (typeof key !== "string" || !ALLOWED_KEYS.has(key)) return null;
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, "value")) {
+      return null;
+    }
+    record[key] = descriptor.value;
+  }
+  return record;
 }
 
 /**
@@ -51,35 +69,29 @@ function isPlainRecord(value) {
  */
 export function evaluateSourceAdmission(source) {
   try {
-    if (!isPlainRecord(source)) return deny("invalid_source_record");
-    const allowedKeys = new Set([
-      "workId", "scope", "provenanceStatus", "catalogRevision",
-      "containsNarrativePayload"
-    ]);
-    if (Object.keys(source).some((key) => !allowedKeys.has(key))) {
-      return deny("unexpected_source_field");
-    }
-    if (typeof source.workId !== "string" || !source.workId.trim()) {
+    const record = readDataRecord(source);
+    if (!record) return deny("invalid_source_record");
+    if (typeof record.workId !== "string" || !record.workId.trim()) {
       return deny("missing_work_id");
     }
-    if (!Object.hasOwn(PRIVATE_WORK_CATALOG, source.workId)) {
+    if (!Object.hasOwn(PRIVATE_WORK_CATALOG, record.workId)) {
       return deny("work_not_in_private_catalog");
     }
-    if (source.catalogRevision !== CATALOG_REVISION) {
+    if (record.catalogRevision !== CATALOG_REVISION) {
       return deny("catalog_revision_mismatch");
     }
-    if (source.scope !== "single_work") {
+    if (record.scope !== "single_work") {
       return deny("scope_not_single_work");
     }
-    if (!VERIFIED_PROVENANCE.has(source.provenanceStatus)) {
+    if (!VERIFIED_PROVENANCE.has(record.provenanceStatus)) {
       return deny("provenance_not_verified");
     }
-    if (source.containsNarrativePayload !== false) {
+    if (record.containsNarrativePayload !== false) {
       return deny("narrative_payload_not_admissible");
     }
     return Object.freeze({
       admitted: true,
-      workId: source.workId,
+      workId: record.workId,
       catalogRevision: CATALOG_REVISION,
       admissionBasis: "bibliographic_metadata_only"
     });

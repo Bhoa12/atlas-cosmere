@@ -31,7 +31,7 @@ The caller supplies both `progressByEdition` and `currentRevisions` maps from th
 Run with Node's built-in test runner:
 `node --test packages/hoid-core/narrative-dependency-graph.test.mjs`
 
-Ten tests cover multi-work gates, missing/stale progress, edge status, edition validation, duplicate IDs, hostile object properties, and fail-closed behavior. The module is provider-neutral and has no runtime dependencies.
+Twelve tests cover multi-work gates, missing/stale progress, edge status, edition validation, duplicate IDs, hostile object properties, intrinsic Map reads, and fail-closed Proxy behavior. The module is provider-neutral and has no runtime dependencies.
 
 
 ## Trusted progress repository adapter

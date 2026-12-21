@@ -1,0 +1,25 @@
+# Hoid — guarded answer orchestration
+
+## Purpose
+Compose the existing disclosure policy with provider-neutral generation, claim verification, and a final compare-and-publish boundary. This module contains no provider SDK, database client, EPUB text, or narrative passages.
+
+## Required server ports
+- `authorization.authorizeReaderQuestion({ readerId, question, readingContext })`: server-side authorization. It must resolve the reader's authenticated progress, catalog admission, cross-work gates, source/evidence authorization, and return a server-minted opaque `publicationGuard` plus the complete evidence ID set. Denial or incomplete evidence returns no valid grant.
+- `model.generate({ question, readingContext, evidenceIds })`: provider adapter. It receives opaque evidence IDs, not raw EPUB passages. A trusted retrieval adapter may resolve authorized evidence inside the server boundary, but must not broaden the grant.
+- `verifier.verify({ draft, evidenceIds, readingContext })`: checks every claim against the exact authorized evidence set and reading boundary. All claims must be supported; unsupported or unreviewed claims deny publication.
+- `publisher.publishIfCurrent({ readerId, publicationGuard, answer })`: database adapter. It must atomically compare the guard's progress/catalog revisions with current values and publish in the same transaction. A stale guard must return `published:false`.
+
+## Execution order
+1. Validate request and port contracts.
+2. Authorize before any model call.
+3. Generate a draft only from the authorized scope.
+4. Verify every claim.
+5. Atomically publish only if the publication guard remains current.
+
+The orchestrator never returns draft text. Provider exceptions, authorization failures, verifier failures, and stale publication guards fail closed. The module does not claim that a concrete provider, PostgreSQL transaction, or private EPUB ingestion has been connected; those are composition-root responsibilities.
+
+## Tests
+Run:
+`node --test packages/hoid-core/answer-disclosure-orchestrator.test.mjs`
+
+Seven tests cover ordering, no generation after denial, malformed grants, unsupported claims, stale publication guards, dependency failures, and invalid requests.

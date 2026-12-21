@@ -1,0 +1,108 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { executeHoidAnswer } from "./answer-disclosure-orchestrator.mjs";
+
+const readingContext = Object.freeze({ workId: "mistborn-era1", editionId: "edition-en-1", throughUnit: 12 });
+const guard = Object.freeze({ opaque: "server-minted" });
+const grant = Object.freeze({ allowed: true, evidenceIds: ["ev-1", "ev-2"], publicationGuard: guard });
+const draft = Object.freeze({ text: "A grounded explanation.", claims: [{ id: "c1" }] });
+const verification = Object.freeze({ verified: true, claimCount: 1, unsupportedClaimCount: 0 });
+const success = Object.freeze({ published: true, answerId: "answer-1", reason: "published" });
+
+function ports(overrides = {}) {
+  const calls = [];
+  return {
+    calls,
+    authorization: overrides.authorization ?? {
+      async authorizeReaderQuestion(request) { calls.push(["authorize", request]); return grant; }
+    },
+    model: overrides.model ?? {
+      async generate(request) { calls.push(["generate", request]); return draft; }
+    },
+    verifier: overrides.verifier ?? {
+      async verify(request) { calls.push(["verify", request]); return verification; }
+    },
+    publisher: overrides.publisher ?? {
+      async publishIfCurrent(request) { calls.push(["publish", request]); return success; }
+    }
+  };
+}
+const run = p => executeHoidAnswer({
+  readerId: "reader-1", question: "Explain this connection.", readingContext, ...p
+});
+
+test("runs authorization, provider, verifier, then atomic publisher in order", async () => {
+  const p = ports();
+  const result = await run(p);
+  assert.deepEqual(result, { status: "published", answerId: "answer-1" });
+  assert.deepEqual(p.calls.map(call => call[0]), ["authorize", "generate", "verify", "publish"]);
+  assert.deepEqual(p.calls[1][1].evidenceIds, ["ev-1", "ev-2"]);
+  assert.equal(p.calls[3][1].publicationGuard, guard);
+});
+
+test("does not call the model when disclosure is denied", async () => {
+  let modelCalls = 0;
+  const p = ports({
+    authorization: { async authorizeReaderQuestion() {
+      return { allowed: false, evidenceIds: [], publicationGuard: null };
+    }},
+    model: { async generate() { modelCalls++; return draft; } }
+  });
+  const result = await run(p);
+  assert.equal(result.status, "denied");
+  assert.equal(modelCalls, 0);
+});
+
+test("rejects malformed or duplicate evidence grants before generation", async () => {
+  let modelCalls = 0;
+  const p = ports({
+    authorization: { async authorizeReaderQuestion() {
+      return { allowed: true, evidenceIds: ["ev-1", "ev-1"], publicationGuard: guard };
+    }},
+    model: { async generate() { modelCalls++; return draft; } }
+  });
+  assert.equal((await run(p)).reason, "disclosure_not_authorized");
+  assert.equal(modelCalls, 0);
+});
+
+test("fails closed when the verifier reports unsupported claims", async () => {
+  let publishCalls = 0;
+  const p = ports({
+    verifier: { async verify() {
+      return { verified: false, claimCount: 1, unsupportedClaimCount: 1 };
+    }},
+    publisher: { async publishIfCurrent() { publishCalls++; return success; } }
+  });
+  assert.equal((await run(p)).reason, "claims_not_fully_verified");
+  assert.equal(publishCalls, 0);
+});
+
+test("does not publish when the atomic revision check rejects a stale guard", async () => {
+  const p = ports({
+    publisher: { async publishIfCurrent() {
+      return { published: false, answerId: "", reason: "stale_progress_revision" };
+    }}
+  });
+  const result = await run(p);
+  assert.equal(result.status, "denied");
+  assert.equal(result.reason, "stale_progress_revision");
+});
+
+test("contains provider and repository failures without leaking a draft", async () => {
+  const p = ports({ model: { async generate() { throw new Error("provider detail"); } } });
+  assert.equal((await run(p)).reason, "generation_failed");
+  const q = ports({ authorization: { async authorizeReaderQuestion() { throw new Error("db detail"); } } });
+  assert.equal((await run(q)).reason, "authorization_unavailable");
+});
+
+test("rejects invalid requests and missing ports before any external call", async () => {
+  let calls = 0;
+  const p = ports();
+  const result = await executeHoidAnswer({
+    readerId: "reader-1", question: " ", readingContext,
+    authorization: p.authorization, model: p.model, verifier: p.verifier, publisher: null
+  });
+  assert.equal(result.status, "denied");
+  assert.equal(calls, 0);
+  assert.equal(p.calls.length, 0);
+});

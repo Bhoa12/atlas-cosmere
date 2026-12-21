@@ -1,0 +1,27 @@
+name: Hoid answer disclosure orchestrator
+
+on:
+  push:
+    branches:
+      - feat/hoid-answer-disclosure-orchestrator-run14
+  pull_request:
+    branches:
+      - feat/hoid-narrative-dependency-graph-run13
+    paths:
+      - "packages/hoid-core/answer-disclosure-orchestrator.mjs"
+      - "packages/hoid-core/answer-disclosure-orchestrator.test.mjs"
+      - "docs/hoid/ANSWER_DISCLOSURE_ORCHESTRATOR.md"
+      - ".github/workflows/hoid-answer-disclosure-orchestrator.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/answer-disclosure-orchestrator.test.mjs

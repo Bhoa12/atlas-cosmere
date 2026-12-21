@@ -138,3 +138,36 @@ test("fails closed when an incompatible Proxy wraps a native collection", async 
   const result = await evaluate(repository, evidenceRepository);
   assert.equal(result.allowed, false);
 });
+
+test("rejects inherited repository methods instead of treating prototypes as capabilities", async () => {
+  const inherited = Object.create({
+    async readCurrentForReader() { return { progressByEdition, currentRevisions }; }
+  });
+  const result = await evaluate(inherited, evidenceRepository);
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "trusted_repositories_unavailable");
+});
+
+test("rejects getter-backed repository capabilities without invoking the getter", async () => {
+  let getterCalls = 0;
+  const hostile = Object.defineProperty({}, "readCurrentForReader", {
+    enumerable: true,
+    get() { getterCalls++; throw new Error("getter must not execute"); }
+  });
+  const result = await evaluate(hostile, evidenceRepository);
+  assert.equal(result.allowed, false);
+  assert.equal(getterCalls, 0);
+});
+
+test("rejects getter-backed snapshot fields without invoking their getters", async () => {
+  let getterCalls = 0;
+  const hostile = Object.defineProperty({ currentRevisions }, "progressByEdition", {
+    enumerable: true,
+    get() { getterCalls++; throw new Error("snapshot getter must not execute"); }
+  });
+  const repository = { async readCurrentForReader() { return hostile; } };
+  const result = await evaluate(repository, evidenceRepository);
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "progress_unavailable");
+  assert.equal(getterCalls, 0);
+});

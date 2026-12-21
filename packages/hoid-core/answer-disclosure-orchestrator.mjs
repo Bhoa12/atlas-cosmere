@@ -15,10 +15,45 @@ function dataRecord(value, keys) {
   } catch { return false; }
 }
 
+function denseArray(value) {
+  if (!Array.isArray(value)) return null;
+  try {
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== value.length + 1 || !keys.includes("length")) return null;
+    const result = [];
+    for (let i = 0; i < value.length; i += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) return null;
+      result.push(descriptor.value);
+    }
+    return result;
+  } catch { return null; }
+}
+
 function validEvidenceIds(value) {
-  return Array.isArray(value) && value.length > 0 &&
-    value.every(id => typeof id === "string" && /^[a-z0-9][a-z0-9._-]{1,127}$/.test(id)) &&
-    new Set(value).size === value.length;
+  const ids = denseArray(value);
+  return ids !== null && ids.length > 0 &&
+    ids.every(id => typeof id === "string" && /^[a-z0-9][a-z0-9._-]{1,127}$/.test(id)) &&
+    new Set(ids).size === ids.length;
+}
+
+function claimsBoundToGrant(value, grantedEvidenceIds) {
+  const claims = denseArray(value);
+  if (claims === null || claims.length === 0) return false;
+  const allowed = new Set(grantedEvidenceIds);
+  const used = new Set();
+  const claimIds = new Set();
+  for (const item of claims) {
+    if (!dataRecord(item, ["id", "evidenceIds"]) ||
+        typeof item.id !== "string" || !/^[a-z0-9][a-z0-9._-]{0,127}$/.test(item.id) ||
+        claimIds.has(item.id) || !validEvidenceIds(item.evidenceIds)) return false;
+    claimIds.add(item.id);
+    for (const id of item.evidenceIds) {
+      if (!allowed.has(id)) return false;
+      used.add(id);
+    }
+  }
+  return used.size === allowed.size;
 }
 
 /**
@@ -27,6 +62,7 @@ function validEvidenceIds(value) {
  * - authorization.authorizeReaderQuestion(...) returns a server-minted opaque
  *   publicationGuard and the complete authorized evidence ID set.
  * - model.generate(...) produces a draft; it never receives raw source text here.
+ * - every generated claim must explicitly reference only granted evidence IDs.
  * - verifier.verify(...) validates every claim against the authorized evidence.
  * - publisher.publishIfCurrent(...) atomically checks the guard's progress
  *   revisions and publishes, or returns {published:false, reason}.
@@ -70,8 +106,8 @@ export async function executeHoidAnswer({
     }));
   } catch { return failed("generation_failed"); }
   if (!dataRecord(draft, ["text", "claims"]) || typeof draft.text !== "string" ||
-      draft.text.trim().length === 0 || !Array.isArray(draft.claims) || draft.claims.length === 0) {
-    return failed("invalid_draft");
+      draft.text.trim().length === 0 || !claimsBoundToGrant(draft.claims, evidenceIds)) {
+    return failed("invalid_or_unbound_draft");
   }
 
   let verification;
@@ -80,8 +116,9 @@ export async function executeHoidAnswer({
       draft, evidenceIds, readingContext: Object.freeze({ ...readingContext })
     }));
   } catch { return failed("verification_unavailable"); }
+  const claims = denseArray(draft.claims);
   if (!dataRecord(verification, ["verified", "claimCount", "unsupportedClaimCount"]) ||
-      verification.verified !== true || verification.claimCount !== draft.claims.length ||
+      verification.verified !== true || verification.claimCount !== claims.length ||
       verification.unsupportedClaimCount !== 0) {
     return denied("claims_not_fully_verified");
   }
@@ -91,7 +128,7 @@ export async function executeHoidAnswer({
     publication = await publisher.publishIfCurrent(Object.freeze({
       readerId,
       publicationGuard: grant.publicationGuard,
-      answer: Object.freeze({ text: draft.text, claims: Object.freeze([...draft.claims]), evidenceIds })
+      answer: Object.freeze({ text: draft.text, claims: Object.freeze([...claims]), evidenceIds })
     }));
   } catch { return failed("publication_unavailable"); }
   if (!dataRecord(publication, ["published", "answerId", "reason"]) || publication.published !== true ||

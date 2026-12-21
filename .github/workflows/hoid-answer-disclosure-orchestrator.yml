@@ -6,7 +6,7 @@ on:
       - feat/hoid-answer-disclosure-orchestrator-run14
   pull_request:
     branches:
-      - main
+      - feat/hoid-narrative-dependency-graph-run13
     paths:
       - "packages/hoid-core/answer-disclosure-orchestrator.mjs"
       - "packages/hoid-core/answer-disclosure-orchestrator.test.mjs"

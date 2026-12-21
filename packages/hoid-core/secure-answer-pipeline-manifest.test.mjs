@@ -39,6 +39,14 @@ test("revalidation and atomic publication are the final stages", () => {
   assert.equal(ids.at(-1), "publish_atomically");
 });
 
+test("cache scope includes every HMAC v2 authorization dimension", () => {
+  assert.deepEqual(manifest.cacheScope, [
+    "schemaVersion", "pipelineVersion", "subjectId", "workId", "editionId",
+    "progressRevision", "quarantineRegistryVersion", "sourceRegistryVersion",
+    "authorizationPolicyVersion", "evidenceSnapshotVersion"
+  ]);
+});
+
 test("provider authority is restricted and private text is excluded", () => {
   assert.equal(manifest.providerAuthority, "candidate-generation-only");
   assert.equal(manifest.copyrightPolicy.storeFullEpubText, false);

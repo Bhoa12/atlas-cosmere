@@ -27,6 +27,9 @@ A source is admitted only when all conditions hold:
 3. Its scope is exactly `single_work`.
 4. Its provenance is `metadata_verified` or `structure_verified`.
 5. It contains no narrative payload.
+6. Its input is a plain record containing only enumerable own data properties
+   from the exact allowlist. Symbol keys, non-enumerable keys, accessors, and
+   unexpected properties are rejected without invoking getters.
 
 Any missing, unknown, cross-work, malformed, or unexpected field fails closed.
 The policy does not infer a work from a title, URL, publisher, or model output.

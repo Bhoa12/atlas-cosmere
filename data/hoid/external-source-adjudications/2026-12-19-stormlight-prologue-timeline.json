@@ -1,0 +1,44 @@
+{
+  "recordVersion": 1,
+  "sourceId": "external-manatoast-stormlight-prologue-timeline-2026-12-19",
+  "source": {
+    "title": "An Interactive Timeline of the Night Gavilar Died",
+    "publisher": "Mana Toast Media",
+    "url": "https://manatoastmedia.com/?mt_topic=cosmere",
+    "publishedAt": "2026-12-19",
+    "sourceKind": "interactive_fan_media"
+  },
+  "scope": {
+    "collectionId": "stormlight_archive",
+    "works": [
+      "the_way_of_kings",
+      "words_of_radiance",
+      "oathbringer",
+      "rhythm_of_war",
+      "wind_and_truth"
+    ],
+    "scopeKind": "multi_work_collection"
+  },
+  "adjudication": {
+    "status": "pending_human_review",
+    "risk": "high",
+    "retrieval": "quarantined",
+    "reasonCode": "multi_book_prologue_timeline_requires_reader_progress_review",
+    "reviewedAt": "2026-12-21",
+    "policy": {
+      "allowOrdinaryRetrieval": false,
+      "allowIndexing": false,
+      "allowSummarization": false,
+      "allowEmbedding": false,
+      "allowCrossWorkPropagation": false,
+      "derivativesInheritQuarantine": true
+    }
+  },
+  "handling": {
+    "storedContent": "metadata_only",
+    "narrativeTextIncluded": false,
+    "chapterLocatorsVerified": false,
+    "readerProgressRequired": true,
+    "notes": "Do not ingest the interactive timeline or its narrative details. Reassess only after a human reviewer establishes work-by-work spoiler boundaries against verified editions and reader progress."
+  }
+}

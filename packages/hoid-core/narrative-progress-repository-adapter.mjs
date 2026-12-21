@@ -1,4 +1,4 @@
-import { evaluateNarrativeDisclosure } from "./narrative-dependency-graph.mjs";
+import { evaluateNarrativeDisclosure, isTrustedNarrativeDependencyIndex } from "./narrative-dependency-graph.mjs";
 
 /**
  * Server-side adapter. The repository is a trusted infrastructure port created
@@ -7,9 +7,9 @@ import { evaluateNarrativeDisclosure } from "./narrative-dependency-graph.mjs";
  * atomically for all requested work/edition pairs.
  */
 export async function evaluateNarrativeDisclosureForReader(index, edgeId, readerId, progressRepository) {
-  if (typeof readerId !== "string" || readerId.length < 1 || readerId.length > 256 ||
-      !progressRepository || typeof progressRepository.readCurrentForReader !== "function" ||
-      !Array.isArray(index?.edges)) {
+  if (!isTrustedNarrativeDependencyIndex(index) ||
+      typeof readerId !== "string" || readerId.length < 1 || readerId.length > 256 ||
+      !progressRepository || typeof progressRepository.readCurrentForReader !== "function") {
     return Object.freeze({ allowed: false, reason: "trusted_progress_repository_unavailable" });
   }
   const edge = index.edges.find(item => item.edgeId === edgeId);

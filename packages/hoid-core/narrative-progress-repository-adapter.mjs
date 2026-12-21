@@ -1,6 +1,9 @@
 import { evaluateNarrativeDisclosure, isTrustedNarrativeDependencyIndex } from "./narrative-dependency-graph.mjs";
 
 const denied = reason => Object.freeze({ allowed: false, reason });
+const mapGet = (map, key) => Map.prototype.get.call(map, key);
+const setHas = (set, value) => Set.prototype.has.call(set, value);
+const setSize = set => Object.getOwnPropertyDescriptor(Set.prototype, "size").get.call(set);
 
 /**
  * Server-side adapter. Both repository ports are created in the trusted
@@ -8,6 +11,10 @@ const denied = reason => Object.freeze({ allowed: false, reason });
  * Progress and its revision are read atomically for all work/edition pairs.
  * Evidence resolution must return only IDs whose source authorization,
  * provenance, quarantine status, and semantic review have already passed.
+ *
+ * Native collection intrinsics are used deliberately: Map/Set subclasses may
+ * override instance methods, so repository snapshots must not be read through
+ * caller-overridable .get(), .has(), or .size properties.
  */
 export async function evaluateNarrativeDisclosureForReader(
   index, edgeId, readerId, progressRepository, evidenceRepository
@@ -46,8 +53,8 @@ export async function evaluateNarrativeDisclosureForReader(
       return denied("authorized_evidence_unavailable");
     }
     const authorized = evidence.authorizedEvidenceIds;
-    if (authorized.size !== edge.evidenceIds.length ||
-        edge.evidenceIds.some(id => !authorized.has(id))) {
+    if (setSize(authorized) !== edge.evidenceIds.length ||
+        edge.evidenceIds.some(id => !setHas(authorized, id))) {
       return denied("evidence_not_fully_authorized");
     }
 
@@ -64,7 +71,7 @@ export async function evaluateNarrativeDisclosureForReader(
     if (!latestDecision.allowed) return latestDecision;
     for (const { workId, editionId } of workEditions) {
       const key = workId + "::" + editionId;
-      if (snapshot.currentRevisions.get(key) !== latestSnapshot.currentRevisions.get(key)) {
+      if (mapGet(snapshot.currentRevisions, key) !== mapGet(latestSnapshot.currentRevisions, key)) {
         return denied("stale_progress_revision");
       }
     }

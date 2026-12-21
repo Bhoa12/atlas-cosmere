@@ -1,31 +1,35 @@
 # Hoid reader progress guard
 
-This module is a provider-independent domain boundary. It does not authenticate users,
-persist progress, parse EPUBs, or generate answers. Those concerns belong to adapters.
+This provider-independent policy module defines the trusted reading boundary. It does
+not authenticate users, persist progress, parse EPUBs, retrieve passages, or generate
+answers; those responsibilities belong to adapters.
 
 ## Security invariants
 
-1. The authenticated identity comes from the server session, never from model output.
-2. A reader snapshot is accepted only when its reader ID matches that identity.
-3. `completedThrough` means explicitly completed chapters. Opening or currently
-   reading a chapter does not grant access to its evidence.
-4. Evidence must match both the exact catalogue work and edition.
-5. Evidence after `completedThrough` is denied (fail closed).
-6. Before publication, the authoritative progress scope and revision are re-read.
-   Any change requires discarding and regenerating the answer.
+1. The authenticated reader ID is supplied by the server session, never by model output.
+2. Progress is accepted only when its reader ID matches the authenticated identity.
+3. Progress and evidence inputs must be plain records with exact own data properties.
+   Symbols, unknown keys, accessors and exotic prototypes are rejected; getters are
+   never evaluated during validation.
+4. `completedThrough` means explicitly completed chapters. Opening or currently reading
+   a chapter does not grant access to evidence from that chapter.
+5. Evidence must match the exact catalogue work and edition.
+6. Evidence after `completedThrough` is denied (fail closed).
+7. Before publication, the authoritative reader/work/edition/revision tuple is re-read.
+   Any drift requires discarding and regenerating the answer.
 
 ## Integration contract
 
 - Authentication adapter: supplies the trusted reader ID.
 - Progress repository: returns a monotonic revision and normalized progress record.
-- Catalogue adapter: supplies stable work/edition/chapter identifiers.
+- Catalogue adapter: supplies stable work, edition and chapter identifiers.
 - Evidence service: supplies server-owned evidence records.
-- Provider adapter: receives only the already-authorized context.
-- Publisher: calls `checkPublicationRevision` immediately before releasing output.
+- Provider adapter: receives only already-authorized context.
+- Publisher: re-reads progress immediately before releasing output.
 
-The provider must never supply or widen the authorized evidence ID set. Cross-book
-spoiler dependencies require a separate, explicit dependency policy; this module
-intentionally does not infer reading order between works.
+The provider must never supply or widen the authorized evidence ID set. Cross-book spoiler
+dependencies require a separate explicit dependency policy; this module does not infer
+reading order between works.
 
 ## Run tests
 
@@ -33,8 +37,9 @@ intentionally does not infer reading order between works.
 node --test src/hoid/runtime/reader-progress-guard.test.mjs
 ```
 
-## Limitations
+## Consistency limitation
 
-This is a pure policy module, not a complete transaction implementation. A production
-publisher must perform the final revision read and publication under the repository's
-transaction/consistency guarantees (or use an equivalent compare-and-swap boundary).
+The final revision check is a pure policy guard, not an atomic publication transaction.
+A production publisher must perform the read/check/write within the same database
+transaction or equivalent compare-and-swap boundary. A check followed by an unrelated
+write still has a time-of-check/time-of-use race.

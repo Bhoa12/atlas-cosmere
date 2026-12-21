@@ -99,3 +99,22 @@ test("fails closed when progress cannot be re-read", () => {
   const snapshot = createReaderSnapshot("reader-1", progress).snapshot;
   assert.equal(checkPublicationRevision(snapshot, null).reason, "PROGRESS_UNAVAILABLE");
 });
+
+test("rejects caller-forged snapshots even when their fields look valid", () => {
+  const forged = Object.freeze({ ...progress });
+  assert.equal(authorizeEvidence(forged, {
+    evidenceId: "ev-forged", workId: progress.workId,
+    editionId: progress.editionId, chapter: 1,
+  }).reason, "UNTRUSTED_SNAPSHOT");
+  assert.equal(checkPublicationRevision(forged, {
+    readerId: progress.readerId, revision: progress.revision,
+    workId: progress.workId, editionId: progress.editionId,
+  }).reason, "UNTRUSTED_SNAPSHOT");
+});
+
+test("rejects revoked evidence proxies without throwing", () => {
+  const snapshot = createReaderSnapshot("reader-1", progress).snapshot;
+  const { proxy, revoke } = Proxy.revocable({}, {});
+  revoke();
+  assert.equal(authorizeEvidence(snapshot, proxy).reason, "INVALID_INPUT");
+});

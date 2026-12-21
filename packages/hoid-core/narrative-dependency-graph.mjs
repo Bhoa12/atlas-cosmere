@@ -1,6 +1,5 @@
 const WORK_ID = /^[a-z0-9][a-z0-9._-]{1,95}$/;
 const EDGE_ID = /^[a-z0-9][a-z0-9._-]{1,127}$/;
-
 function isRecord(value) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
   try {
@@ -12,24 +11,19 @@ function isRecord(value) {
       if (!d || !("value" in d) || !d.enumerable || !d.configurable) return false;
     }
     return true;
-  } catch {
-    return false;
-  }
+  } catch { return false; }
 }
-
 function exactKeys(value, expected) {
   if (!isRecord(value)) return false;
   const keys = Reflect.ownKeys(value);
-  return keys.length === expected.length && expected.every((key) => keys.includes(key));
+  return keys.length === expected.length && expected.every(key => keys.includes(key));
 }
-
 function validGate(gate) {
   return exactKeys(gate, ["workId", "editionId", "throughUnit"]) &&
     typeof gate.workId === "string" && WORK_ID.test(gate.workId) &&
     typeof gate.editionId === "string" && WORK_ID.test(gate.editionId) &&
     Number.isSafeInteger(gate.throughUnit) && gate.throughUnit >= 1;
 }
-
 function validEdge(edge) {
   return exactKeys(edge, ["edgeId", "fromWorkId", "toWorkId", "relation", "gates", "evidenceIds", "status"]) &&
     typeof edge.edgeId === "string" && EDGE_ID.test(edge.edgeId) &&
@@ -37,75 +31,64 @@ function validEdge(edge) {
     typeof edge.toWorkId === "string" && WORK_ID.test(edge.toWorkId) &&
     edge.fromWorkId !== edge.toWorkId &&
     ["character", "world", "magic", "historical", "thematic", "authorial"].includes(edge.relation) &&
-    Array.isArray(edge.gates) && edge.gates.length > 0 && edge.gates.every(validGate) &&
+    Array.isArray(edge.gates) && edge.gates.length >= 2 && edge.gates.every(validGate) &&
+    edge.gates.some(g => g.workId === edge.fromWorkId) &&
+    edge.gates.some(g => g.workId === edge.toWorkId) &&
     Array.isArray(edge.evidenceIds) && edge.evidenceIds.length > 0 &&
-    edge.evidenceIds.every((id) => typeof id === "string" && EDGE_ID.test(id)) &&
+    edge.evidenceIds.every(id => typeof id === "string" && EDGE_ID.test(id)) &&
     ["draft", "verified", "quarantined"].includes(edge.status);
 }
-
-/**
- * Builds an immutable, provider-neutral narrative dependency index.
- * It stores identifiers and spoiler thresholds only, never copyrighted passages.
- */
+/** Immutable provider-neutral index; contains no narrative passages. */
 export function createNarrativeDependencyIndex({ knownEditions, edges }) {
-  if (!Array.isArray(knownEditions) || !Array.isArray(edges)) {
-    throw new TypeError("knownEditions and edges must be arrays");
-  }
+  if (!Array.isArray(knownEditions) || !Array.isArray(edges)) throw new TypeError("knownEditions and edges must be arrays");
   const editions = new Set();
   for (const item of knownEditions) {
-    if (!exactKeys(item, ["workId", "editionId"]) ||
-        typeof item.workId !== "string" || !WORK_ID.test(item.workId) ||
-        typeof item.editionId !== "string" || !WORK_ID.test(item.editionId)) {
+    if (!exactKeys(item, ["workId", "editionId"]) || typeof item.workId !== "string" ||
+        !WORK_ID.test(item.workId) || typeof item.editionId !== "string" || !WORK_ID.test(item.editionId)) {
       throw new TypeError("invalid known edition");
     }
     const key = item.workId + "::" + item.editionId;
     if (editions.has(key)) throw new TypeError("duplicate known edition");
     editions.add(key);
   }
-
   const ids = new Set();
-  const normalized = edges.map((edge) => {
+  const normalized = edges.map(edge => {
     if (!validEdge(edge)) throw new TypeError("invalid narrative edge");
     if (ids.has(edge.edgeId)) throw new TypeError("duplicate edgeId");
     ids.add(edge.edgeId);
-    if (!editions.has(edge.fromWorkId + "::" + edge.gates.find(g => g.workId === edge.fromWorkId)?.editionId)) {
-      throw new TypeError("source work/edition is not in catalog");
-    }
     for (const gate of edge.gates) {
       if (!editions.has(gate.workId + "::" + gate.editionId)) throw new TypeError("gate edition is not in catalog");
     }
-    if (!editions.has(edge.toWorkId + "::" + edge.gates.find(g => g.workId === edge.toWorkId)?.editionId) &&
-        edge.gates.some(g => g.workId === edge.toWorkId)) {
-      throw new TypeError("target edition is not in catalog");
-    }
-    return Object.freeze({
-      ...edge,
+    return Object.freeze({ ...edge,
       gates: Object.freeze(edge.gates.map(g => Object.freeze({ ...g }))),
       evidenceIds: Object.freeze([...edge.evidenceIds])
     });
   });
   return Object.freeze({ edges: Object.freeze(normalized) });
 }
-
 /**
- * Disclosure is fail-closed. Every gate must be met by trusted, edition-specific
- * progress. Missing, stale, malformed, or ambiguous progress never grants access.
+ * Every gate is conjunctive. currentRevisions must come from the authoritative
+ * progress repository in the same request; mismatches deny disclosure.
  */
-export function evaluateNarrativeDisclosure(index, edgeId, progressByEdition) {
+export function evaluateNarrativeDisclosure(index, edgeId, progressByEdition, currentRevisions) {
   if (!index || !Array.isArray(index.edges) || typeof edgeId !== "string" ||
-      !(progressByEdition instanceof Map)) return Object.freeze({ allowed: false, reason: "invalid_input" });
+      !(progressByEdition instanceof Map) || !(currentRevisions instanceof Map)) {
+    return Object.freeze({ allowed: false, reason: "invalid_input" });
+  }
   const edge = index.edges.find(item => item.edgeId === edgeId);
   if (!edge) return Object.freeze({ allowed: false, reason: "unknown_edge" });
   if (edge.status !== "verified") return Object.freeze({ allowed: false, reason: "edge_not_verified" });
-
   for (const gate of edge.gates) {
     const key = gate.workId + "::" + gate.editionId;
     const progress = progressByEdition.get(key);
+    const currentRevision = currentRevisions.get(key);
     if (!exactKeys(progress, ["completedThrough", "revision"]) ||
         !Number.isSafeInteger(progress.completedThrough) || progress.completedThrough < 0 ||
-        !Number.isSafeInteger(progress.revision) || progress.revision < 1) {
+        !Number.isSafeInteger(progress.revision) || progress.revision < 1 ||
+        !Number.isSafeInteger(currentRevision) || currentRevision < 1) {
       return Object.freeze({ allowed: false, reason: "progress_unavailable" });
     }
+    if (progress.revision !== currentRevision) return Object.freeze({ allowed: false, reason: "stale_progress_revision" });
     if (progress.completedThrough < gate.throughUnit) {
       return Object.freeze({ allowed: false, reason: "reading_boundary_not_reached" });
     }

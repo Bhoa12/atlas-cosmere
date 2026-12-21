@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 const record = JSON.parse(await readFile(new URL('./2026-12-19-stormlight-prologue-timeline.json', import.meta.url), 'utf8'));
 
 test('timeline record remains metadata-only and critically quarantined pending review', () => {
+  assert.equal(record.recordVersion, 1);
   assert.equal(record.adjudication.status, 'pending_human_review');
   assert.equal(record.adjudication.risk, 'critical');
   assert.equal(record.adjudication.retrieval, 'quarantined');
@@ -12,17 +13,40 @@ test('timeline record remains metadata-only and critically quarantined pending r
   assert.equal(record.handling.storedContent, 'metadata_only');
   assert.equal(record.handling.narrativeTextIncluded, false);
   assert.equal(record.handling.chapterLocatorsVerified, false);
+  assert.equal(record.handling.readerProgressRequired, true);
 });
 
-test('cross-work Cosmere source cannot be retrieved, indexed, summarized, embedded or propagated', () => {
+test('declared cross-work coverage is complete and cannot be narrowed to one series', () => {
   assert.equal(record.scope.scopeKind, 'cosmere_cross_work');
-  assert.ok(record.scope.declaredSpoilerCoverage.includes('stormlight_archive_through_wind_and_truth'));
-  assert.ok(record.scope.declaredSpoilerCoverage.includes('warbreaker'));
-  assert.ok(record.scope.declaredSpoilerCoverage.includes('mistborn_including_secret_history'));
-  assert.equal(record.adjudication.policy.allowOrdinaryRetrieval, false);
-  assert.equal(record.adjudication.policy.allowIndexing, false);
-  assert.equal(record.adjudication.policy.allowSummarization, false);
-  assert.equal(record.adjudication.policy.allowEmbedding, false);
-  assert.equal(record.adjudication.policy.allowCrossWorkPropagation, false);
-  assert.equal(record.adjudication.policy.derivativesInheritQuarantine, true);
+  assert.deepEqual(record.scope.declaredSpoilerCoverage, [
+    'stormlight_archive_through_wind_and_truth',
+    'warbreaker',
+    'mistborn_including_secret_history'
+  ]);
+  assert.ok(record.scope.works.includes('wind_and_truth'));
+  assert.ok(record.scope.works.includes('warbreaker'));
+  assert.ok(record.scope.works.includes('arcanum_unbounded_secret_history'));
+  assert.equal(new Set(record.scope.works).size, record.scope.works.length);
+});
+
+test('all retrieval and derivative paths remain fail-closed', () => {
+  const policy = record.adjudication.policy;
+  for (const key of [
+    'allowOrdinaryRetrieval',
+    'allowIndexing',
+    'allowSummarization',
+    'allowEmbedding',
+    'allowCrossWorkPropagation'
+  ]) {
+    assert.equal(policy[key], false, key);
+  }
+  assert.equal(policy.derivativesInheritQuarantine, true);
+});
+
+test('record contains no narrative payload or unverified chapter locators', () => {
+  assert.equal(record.handling.narrativeTextIncluded, false);
+  assert.equal(record.handling.chapterLocatorsVerified, false);
+  for (const forbidden of ['excerpt', 'passage', 'summary', 'embedding', 'chapterText', 'narrativeText']) {
+    assert.equal(Object.hasOwn(record, forbidden), false, forbidden);
+  }
 });

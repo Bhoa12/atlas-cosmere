@@ -36,7 +36,10 @@ test("blocks unverified and quarantined edges", () => {
   assert.equal(evaluateNarrativeDisclosure(draftIndex, edge.edgeId, ready, revisions).reason, "edge_not_verified");
 });
 test("rejects unknown editions and duplicate edge identifiers", () => {
-  assert.throws(() => createNarrativeDependencyIndex({ knownEditions: editions, edges: [{ ...edge, gates: [{ ...edge.gates[0], editionId: "unknown" }, edge.gates[1] }] }));
+  assert.throws(() => createNarrativeDependencyIndex({
+    knownEditions: editions,
+    edges: [{ ...edge, gates: [{ ...edge.gates[0], editionId: "unknown" }, edge.gates[1]] }]
+  }));
   assert.throws(() => createNarrativeDependencyIndex({ knownEditions: editions, edges: [edge, edge] }));
 });
 test("rejects getters without invoking them", () => {
@@ -59,5 +62,8 @@ test("blocks stale progress even when its chapter threshold was previously met",
   assert.equal(decide(ready, r).reason, "stale_progress_revision");
 });
 test("requires explicit thresholds for both works", () => {
-  assert.throws(() => createNarrativeDependencyIndex({ knownEditions: editions, edges: [{ ...edge, gates: [edge.gates[0]] }] }));
+  assert.throws(() => createNarrativeDependencyIndex({
+    knownEditions: editions,
+    edges: [{ ...edge, gates: [edge.gates[0]] }]
+  }));
 });

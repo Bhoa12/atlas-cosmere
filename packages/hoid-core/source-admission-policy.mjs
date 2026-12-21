@@ -21,7 +21,7 @@ export const PRIVATE_WORK_CATALOG = Object.freeze({
   "white-sand-vol-2": "Arena blanca vol. 2",
   "white-sand-vol-3": "Arena blanca vol. 3",
   "tress-emerald-sea": "Trenza del mar Esmeralda",
-  " yumi-nightmare-painter": "Yumi y el pintor de pesadillas",
+  "yumi-nightmare-painter": "Yumi y el pintor de pesadillas",
   "sunlit-man": "El Hombre Iluminado",
   "embers-dark": "Islas de la ascuaoscura",
   "arcanum-unbounded": "Arcanum ilimitado",

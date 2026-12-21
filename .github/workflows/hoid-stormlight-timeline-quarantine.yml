@@ -1,0 +1,23 @@
+name: Hoid Stormlight timeline quarantine metadata
+on:
+  pull_request:
+    paths:
+      - 'data/hoid/external-source-adjudications/2026-12-19-stormlight-prologue-timeline.json'
+      - 'data/hoid/external-source-adjudications/2026-12-19-stormlight-prologue-timeline.test.mjs'
+      - '.github/workflows/hoid-stormlight-timeline-quarantine.yml'
+  push:
+    branches:
+      - 'docs/hoid-stormlight-timeline-quarantine-run45'
+    paths:
+      - 'data/hoid/external-source-adjudications/2026-12-19-stormlight-prologue-timeline.json'
+      - 'data/hoid/external-source-adjudications/2026-12-19-stormlight-prologue-timeline.test.mjs'
+      - '.github/workflows/hoid-stormlight-timeline-quarantine.yml'
+jobs:
+  metadata-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test data/hoid/external-source-adjudications/2026-12-19-stormlight-prologue-timeline.test.mjs

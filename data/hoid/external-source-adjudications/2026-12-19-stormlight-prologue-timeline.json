@@ -4,26 +4,40 @@
   "source": {
     "title": "An Interactive Timeline of the Night Gavilar Died",
     "publisher": "Mana Toast Media",
-    "url": "https://manatoastmedia.com/?mt_topic=cosmere",
+    "url": "https://manatoastmedia.com/an-interactive-timeline-of-the-night-gavilar-died/",
     "publishedAt": "2026-12-19",
     "sourceKind": "interactive_fan_media"
   },
   "scope": {
-    "collectionId": "stormlight_archive",
+    "collectionId": "cosmere",
+    "scopeKind": "cosmere_cross_work",
+    "declaredSpoilerCoverage": [
+      "stormlight_archive_through_wind_and_truth",
+      "warbreaker",
+      "mistborn_including_secret_history"
+    ],
     "works": [
       "the_way_of_kings",
       "words_of_radiance",
       "oathbringer",
       "rhythm_of_war",
-      "wind_and_truth"
-    ],
-    "scopeKind": "multi_work_collection"
+      "wind_and_truth",
+      "warbreaker",
+      "mistborn_the_final_empire",
+      "mistborn_the_well_of_ascension",
+      "mistborn_the_hero_of_ages",
+      "mistborn_alloy_of_law",
+      "mistborn_shadows_of_self",
+      "mistborn_bands_of_mourning",
+      "mistborn_the_lost_metal",
+      "arcanum_unbounded_secret_history"
+    ]
   },
   "adjudication": {
     "status": "pending_human_review",
-    "risk": "high",
+    "risk": "critical",
     "retrieval": "quarantined",
-    "reasonCode": "multi_book_prologue_timeline_requires_reader_progress_review",
+    "reasonCode": "explicit_multi_work_cosmere_spoiler_coverage_requires_global_quarantine",
     "reviewedAt": "2026-12-21",
     "policy": {
       "allowOrdinaryRetrieval": false,
@@ -39,6 +53,6 @@
     "narrativeTextIncluded": false,
     "chapterLocatorsVerified": false,
     "readerProgressRequired": true,
-    "notes": "Do not ingest the interactive timeline or its narrative details. Reassess only after a human reviewer establishes work-by-work spoiler boundaries against verified editions and reader progress."
+    "notes": "The publisher describes this interactive timeline as containing spoilers through Wind and Truth, plus Warbreaker and Mistborn including Secret History. Keep the entire source and all derivatives out of ordinary retrieval. Do not infer chapter-level eligibility from the article. Reassess only after human review against verified editions and explicit per-work progress."
   }
 }

@@ -9,13 +9,17 @@ answers; those responsibilities belong to adapters.
 1. The authenticated reader ID is supplied by the server session, never by model output.
 2. Progress is accepted only when its reader ID matches the authenticated identity.
 3. Progress and evidence inputs must be plain records with exact own data properties.
-   Symbols, unknown keys, accessors and exotic prototypes are rejected; getters are
-   never evaluated during validation.
-4. `completedThrough` means explicitly completed chapters. Opening or currently reading
+   Symbols, unknown keys, accessors and exotic prototypes are rejected. Getters are
+   never evaluated; JavaScript cannot reliably identify proxies, so reflective traps
+   may execute, but thrown reflection errors are caught and rejected.
+4. A progress snapshot is trusted only if minted by this module in the current process.
+   Caller-constructed lookalike records are rejected. Snapshots are ephemeral and must
+   be recreated from authoritative storage after process or serialization boundaries.
+5. `completedThrough` means explicitly completed chapters. Opening or currently reading
    a chapter does not grant access to evidence from that chapter.
-5. Evidence must match the exact catalogue work and edition.
-6. Evidence after `completedThrough` is denied (fail closed).
-7. Before publication, the authoritative reader/work/edition/revision tuple is re-read.
+6. Evidence must match the exact catalogue work and edition.
+7. Evidence after `completedThrough` is denied (fail closed).
+8. Before publication, the authoritative reader/work/edition/revision tuple is re-read.
    Any drift requires discarding and regenerating the answer.
 
 ## Integration contract
@@ -36,6 +40,13 @@ reading order between works.
 ```sh
 node --test src/hoid/runtime/reader-progress-guard.test.mjs
 ```
+
+## Snapshot lifecycle limitation
+
+The module-local snapshot brand is intentionally process-local. Do not persist or send a
+snapshot across workers; reconstruct it from trusted server-side progress in the receiving
+process. This prevents a caller from forging a structurally identical object and presenting
+it as an authenticated snapshot.
 
 ## Consistency limitation
 

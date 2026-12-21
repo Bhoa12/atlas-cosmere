@@ -51,8 +51,24 @@ test("rejects narrative payloads; metadata admission is not text ingestion", () 
   assert.equal(evaluateSourceAdmission({ ...validSource, containsNarrativePayload: undefined }).admitted, false);
 });
 
-test("rejects extra fields rather than silently widening the contract", () => {
-  assert.equal(evaluateSourceAdmission({ ...validSource, chapterText: "must not enter" }).reason, "unexpected_source_field");
+test("rejects extra string fields, symbol keys, and non-enumerable fields", () => {
+  assert.equal(evaluateSourceAdmission({ ...validSource, chapterText: "must not enter" }).reason, "invalid_source_record");
+  const symbolField = { ...validSource, [Symbol("hidden")]: "unexpected" };
+  assert.equal(evaluateSourceAdmission(symbolField).reason, "invalid_source_record");
+  const hiddenField = { ...validSource };
+  Object.defineProperty(hiddenField, "hidden", { value: true, enumerable: false });
+  assert.equal(evaluateSourceAdmission(hiddenField).reason, "invalid_source_record");
+});
+
+test("rejects accessors without executing their getters", () => {
+  let getterCalled = false;
+  const accessorRecord = { ...validSource };
+  Object.defineProperty(accessorRecord, "workId", {
+    enumerable: true,
+    get() { getterCalled = true; return "mistborn-final-empire"; }
+  });
+  assert.equal(evaluateSourceAdmission(accessorRecord).reason, "invalid_source_record");
+  assert.equal(getterCalled, false);
 });
 
 test("malformed and hostile objects fail closed", () => {

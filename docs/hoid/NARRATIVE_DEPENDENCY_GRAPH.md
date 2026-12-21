@@ -32,3 +32,11 @@ Run with Node's built-in test runner:
 `node --test packages/hoid-core/narrative-dependency-graph.test.mjs`
 
 Ten tests cover multi-work gates, missing/stale progress, edge status, edition validation, duplicate IDs, hostile object properties, and fail-closed behavior. The module is provider-neutral and has no runtime dependencies.
+
+
+## Trusted progress repository adapter
+
+The low-level evaluator is a pure policy function and is **not** an authentication boundary: callers must never pass client-provided maps to it. Server request handlers should use `evaluateNarrativeDisclosureForReader` from `narrative-progress-repository-adapter.mjs` instead. Its repository port must be created in the server composition root and implement `readCurrentForReader({ readerId, workEditions })`. That method must authenticate/authorize the reader and read progress plus current revisions consistently in one database snapshot/transaction. The adapter makes one call for all gates and fails closed on missing repositories, storage errors, or malformed snapshots. Do not expose this repository capability to clients. Re-check the revision again inside the final publication transaction; this adapter alone does not provide publication atomicity.
+
+Additional adapter tests cover one-call snapshot retrieval, missing capabilities, repository failures, malformed snapshots, and rejection of caller-supplied maps. Run both suites with:
+`node --test packages/hoid-core/narrative-dependency-graph.test.mjs packages/hoid-core/narrative-progress-repository-adapter.test.mjs`

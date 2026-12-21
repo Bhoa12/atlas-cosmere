@@ -5,7 +5,7 @@ import { executeHoidAnswer } from "./answer-disclosure-orchestrator.mjs";
 const readingContext = Object.freeze({ workId: "mistborn-era1", editionId: "edition-en-1", throughUnit: 12 });
 const guard = Object.freeze({ opaque: "server-minted" });
 const grant = Object.freeze({ allowed: true, evidenceIds: ["ev-1", "ev-2"], publicationGuard: guard });
-const draft = Object.freeze({ text: "A grounded explanation.", claims: [{ id: "c1" }] });
+const draft = Object.freeze({ text: "A grounded explanation.", claims: [{ id: "c1", evidenceIds: ["ev-1", "ev-2"] }] });
 const verification = Object.freeze({ verified: true, claimCount: 1, unsupportedClaimCount: 0 });
 const success = Object.freeze({ published: true, answerId: "answer-1", reason: "published" });
 
@@ -65,6 +65,35 @@ test("rejects malformed or duplicate evidence grants before generation", async (
   assert.equal(modelCalls, 0);
 });
 
+test("rejects a claim that cites evidence outside the authorized grant", async () => {
+  let verifierCalls = 0;
+  const p = ports({
+    model: { async generate() {
+      return { text: "Untrusted draft.", claims: [{ id: "c1", evidenceIds: ["ev-1", "ev-outside"] }] };
+    }},
+    verifier: { async verify() { verifierCalls++; return verification; } }
+  });
+  assert.equal((await run(p)).reason, "invalid_or_unbound_draft");
+  assert.equal(verifierCalls, 0);
+});
+
+test("rejects a claim with no evidence reference", async () => {
+  let verifierCalls = 0;
+  const p = ports({
+    model: { async generate() { return { text: "Unbound claim.", claims: [{ id: "c1", evidenceIds: [] }] }; } },
+    verifier: { async verify() { verifierCalls++; return verification; } }
+  });
+  assert.equal((await run(p)).reason, "invalid_or_unbound_draft");
+  assert.equal(verifierCalls, 0);
+});
+
+test("rejects unreferenced granted evidence", async () => {
+  const p = ports({
+    model: { async generate() { return { text: "Partial draft.", claims: [{ id: "c1", evidenceIds: ["ev-1"] }] }; } }
+  });
+  assert.equal((await run(p)).reason, "invalid_or_unbound_draft");
+});
+
 test("fails closed when the verifier reports unsupported claims", async () => {
   let publishCalls = 0;
   const p = ports({
@@ -96,13 +125,11 @@ test("contains provider and repository failures without leaking a draft", async 
 });
 
 test("rejects invalid requests and missing ports before any external call", async () => {
-  let calls = 0;
   const p = ports();
   const result = await executeHoidAnswer({
     readerId: "reader-1", question: " ", readingContext,
     authorization: p.authorization, model: p.model, verifier: p.verifier, publisher: null
   });
   assert.equal(result.status, "denied");
-  assert.equal(calls, 0);
   assert.equal(p.calls.length, 0);
 });

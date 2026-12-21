@@ -1,24 +1,67 @@
 const denied = reason => Object.freeze({ status: "denied", reason });
 const failed = reason => Object.freeze({ status: "failed", reason });
 
-function dataRecord(value, keys) {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+function readDataRecord(value, keys) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   try {
     const proto = Object.getPrototypeOf(value);
-    if (proto !== Object.prototype && proto !== null) return false;
+    if (proto !== Object.prototype && proto !== null) return null;
     const own = Reflect.ownKeys(value);
-    if (own.length !== keys.length || own.some(k => typeof k !== "string" || !keys.includes(k))) return false;
-    return own.every(k => {
-      const d = Object.getOwnPropertyDescriptor(value, k);
-      return d && "value" in d && d.enumerable;
-    });
-  } catch { return false; }
+    if (own.length !== keys.length || own.some(k => typeof k !== "string" || !keys.includes(k))) return null;
+    const snapshot = Object.create(null);
+    for (const key of keys) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) return null;
+      snapshot[key] = descriptor.value;
+    }
+    return snapshot;
+  } catch { return null; }
+}
+
+function denseArray(value) {
+  if (!Array.isArray(value)) return null;
+  try {
+    const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
+    if (!lengthDescriptor || !("value" in lengthDescriptor) ||
+        !Number.isSafeInteger(lengthDescriptor.value) || lengthDescriptor.value < 0) return null;
+    const length = lengthDescriptor.value;
+    const keys = Reflect.ownKeys(value);
+    if (keys.length !== length + 1 || !keys.includes("length")) return null;
+    const result = [];
+    for (let i = 0; i < length; i += 1) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
+      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) return null;
+      result.push(descriptor.value);
+    }
+    return result;
+  } catch { return null; }
 }
 
 function validEvidenceIds(value) {
-  return Array.isArray(value) && value.length > 0 &&
-    value.every(id => typeof id === "string" && /^[a-z0-9][a-z0-9._-]{1,127}$/.test(id)) &&
-    new Set(value).size === value.length;
+  const ids = denseArray(value);
+  return ids !== null && ids.length > 0 &&
+    ids.every(id => typeof id === "string" && /^[a-z0-9][a-z0-9._-]{1,127}$/.test(id)) &&
+    new Set(ids).size === ids.length;
+}
+
+function claimsBoundToGrant(value, grantedEvidenceIds) {
+  const claims = denseArray(value);
+  if (claims === null || claims.length === 0) return false;
+  const allowed = new Set(grantedEvidenceIds);
+  const used = new Set();
+  const claimIds = new Set();
+  for (const item of claims) {
+    const claim = readDataRecord(item, ["id", "evidenceIds"]);
+    if (!claim || typeof claim.id !== "string" ||
+        !/^[a-z0-9][a-z0-9._-]{0,127}$/.test(claim.id) ||
+        claimIds.has(claim.id) || !validEvidenceIds(claim.evidenceIds)) return false;
+    claimIds.add(claim.id);
+    for (const id of denseArray(claim.evidenceIds)) {
+      if (!allowed.has(id)) return false;
+      used.add(id);
+    }
+  }
+  return used.size === allowed.size;
 }
 
 /**
@@ -27,74 +70,81 @@ function validEvidenceIds(value) {
  * - authorization.authorizeReaderQuestion(...) returns a server-minted opaque
  *   publicationGuard and the complete authorized evidence ID set.
  * - model.generate(...) produces a draft; it never receives raw source text here.
+ * - every generated claim must explicitly reference only granted evidence IDs.
  * - verifier.verify(...) validates every claim against the authorized evidence.
  * - publisher.publishIfCurrent(...) atomically checks the guard's progress
  *   revisions and publishes, or returns {published:false, reason}.
  *
- * No model call occurs before authorization. No answer is returned as published
- * unless verification succeeds and the publication port confirms its CAS.
+ * Record inputs are snapshotted from own data descriptors; accessors and
+ * proxy get-traps are never used to read policy-bearing fields.
+ * No model call occurs before authorization.
  */
 export async function executeHoidAnswer({
   readerId, question, readingContext, authorization, model, verifier, publisher
 }) {
+  const context = readDataRecord(readingContext, ["workId", "editionId", "throughUnit"]);
   if (typeof readerId !== "string" || readerId.length < 1 || readerId.length > 256 ||
       typeof question !== "string" || question.trim().length === 0 || question.length > 12000 ||
-      !dataRecord(readingContext, ["workId", "editionId", "throughUnit"]) ||
-      typeof readingContext.workId !== "string" || typeof readingContext.editionId !== "string" ||
-      !Number.isSafeInteger(readingContext.throughUnit) || readingContext.throughUnit < 0 ||
+      !context || typeof context.workId !== "string" || typeof context.editionId !== "string" ||
+      !Number.isSafeInteger(context.throughUnit) || context.throughUnit < 0 ||
       !authorization || typeof authorization.authorizeReaderQuestion !== "function" ||
       !model || typeof model.generate !== "function" ||
       !verifier || typeof verifier.verify !== "function" ||
       !publisher || typeof publisher.publishIfCurrent !== "function") {
     return denied("invalid_request_or_ports");
   }
+  const safeContext = Object.freeze({ workId: context.workId, editionId: context.editionId, throughUnit: context.throughUnit });
 
-  let grant;
+  let rawGrant;
   try {
-    grant = await authorization.authorizeReaderQuestion(Object.freeze({
-      readerId, question, readingContext: Object.freeze({ ...readingContext })
+    rawGrant = await authorization.authorizeReaderQuestion(Object.freeze({
+      readerId, question, readingContext: safeContext
     }));
   } catch { return denied("authorization_unavailable"); }
 
-  if (!dataRecord(grant, ["allowed", "evidenceIds", "publicationGuard"]) ||
-      grant.allowed !== true || !validEvidenceIds(grant.evidenceIds) ||
+  const grant = readDataRecord(rawGrant, ["allowed", "evidenceIds", "publicationGuard"]);
+  if (!grant || grant.allowed !== true || !validEvidenceIds(grant.evidenceIds) ||
       grant.publicationGuard === null || typeof grant.publicationGuard !== "object") {
     return denied("disclosure_not_authorized");
   }
-  const evidenceIds = Object.freeze([...grant.evidenceIds]);
+  const evidenceIds = Object.freeze(denseArray(grant.evidenceIds));
 
-  let draft;
+  let rawDraft;
   try {
-    draft = await model.generate(Object.freeze({
-      question, readingContext: Object.freeze({ ...readingContext }), evidenceIds
+    rawDraft = await model.generate(Object.freeze({
+      question, readingContext: safeContext, evidenceIds
     }));
   } catch { return failed("generation_failed"); }
-  if (!dataRecord(draft, ["text", "claims"]) || typeof draft.text !== "string" ||
-      draft.text.trim().length === 0 || !Array.isArray(draft.claims) || draft.claims.length === 0) {
-    return failed("invalid_draft");
+  const draft = readDataRecord(rawDraft, ["text", "claims"]);
+  if (!draft || typeof draft.text !== "string" || draft.text.trim().length === 0 ||
+      !claimsBoundToGrant(draft.claims, evidenceIds)) {
+    return failed("invalid_or_unbound_draft");
   }
+  const claims = denseArray(draft.claims);
 
-  let verification;
+  let rawVerification;
   try {
-    verification = await verifier.verify(Object.freeze({
-      draft, evidenceIds, readingContext: Object.freeze({ ...readingContext })
+    rawVerification = await verifier.verify(Object.freeze({
+      draft: Object.freeze({ text: draft.text, claims: Object.freeze(claims) }),
+      evidenceIds, readingContext: safeContext
     }));
   } catch { return failed("verification_unavailable"); }
-  if (!dataRecord(verification, ["verified", "claimCount", "unsupportedClaimCount"]) ||
-      verification.verified !== true || verification.claimCount !== draft.claims.length ||
+  const verification = readDataRecord(rawVerification, ["verified", "claimCount", "unsupportedClaimCount"]);
+  if (!verification || verification.verified !== true || verification.claimCount !== claims.length ||
       verification.unsupportedClaimCount !== 0) {
     return denied("claims_not_fully_verified");
   }
 
-  let publication;
+  let rawPublication;
   try {
-    publication = await publisher.publishIfCurrent(Object.freeze({
+    rawPublication = await publisher.publishIfCurrent(Object.freeze({
       readerId,
       publicationGuard: grant.publicationGuard,
-      answer: Object.freeze({ text: draft.text, claims: Object.freeze([...draft.claims]), evidenceIds })
+      answer: Object.freeze({ text: draft.text, claims: Object.freeze([...claims]), evidenceIds })
     }));
   } catch { return failed("publication_unavailable"); }
-  if (!dataRecord(publication, ["published", "answerId", "reason"]) || publication.published !== true ||
+  const publication = readDataRecord(rawPublication, ["published", "answerId", "reason"]);
+  if (!publication || publication.published !== true ||
       typeof publication.answerId !== "string" || publication.answerId.length === 0) {
     return denied(publication && typeof publication.reason === "string"
       ? publication.reason : "publication_revision_changed");

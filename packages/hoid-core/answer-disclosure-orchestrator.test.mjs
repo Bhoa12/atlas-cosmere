@@ -183,3 +183,19 @@ test("rejects accessor-backed port methods before invoking any dependency", asyn
   assert.equal(getterCalls, 0);
   assert.equal(p.calls.length, 0);
 });
+
+test("fails closed when a Proxy reflection trap throws before any dependency call", async () => {
+  let reflectionTrapCalls = 0;
+  const p = ports();
+  const hostileEnvelope = new Proxy({
+    readerId: "reader-1", question: "Explain this connection.", readingContext,
+    authorization: p.authorization, model: p.model, verifier: p.verifier, publisher: p.publisher
+  }, {
+    getPrototypeOf() { reflectionTrapCalls++; throw new Error("hostile reflection trap"); }
+  });
+  const result = await executeHoidAnswer(hostileEnvelope);
+  assert.equal(result.status, "denied");
+  assert.equal(result.reason, "invalid_request_or_ports");
+  assert.equal(reflectionTrapCalls, 1);
+  assert.equal(p.calls.length, 0);
+});

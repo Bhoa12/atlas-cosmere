@@ -1,0 +1,25 @@
+name: Hoid Source Admission Policy
+
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/source-admission-policy.*"
+      - "docs/hoid/SOURCE_ADMISSION_AND_CATALOG_BOUNDARIES.md"
+      - ".github/workflows/hoid-source-admission.yml"
+  push:
+    branches:
+      - "feat/hoid-catalog-admission-gate-run11"
+
+permissions:
+  contents: read
+
+jobs:
+  source-admission:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run source admission contract tests
+        run: node --test packages/hoid-core/source-admission-policy.test.mjs

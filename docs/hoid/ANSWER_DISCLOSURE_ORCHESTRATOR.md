@@ -11,11 +11,12 @@ Compose reader disclosure authorization with provider-neutral generation, claim 
 
 ## Execution order
 1. Validate request and port contracts.
-2. Authorize before any model call.
-3. Generate a draft only from the authorized scope.
-4. Reject malformed, unbound, out-of-grant, or orphan evidence references.
-5. Verify every claim semantically.
-6. Atomically publish only if the publication guard remains current.
+2. Snapshot policy-bearing records from own data descriptors; do not invoke getters.
+3. Authorize before any model call.
+4. Generate a draft only from the authorized scope.
+5. Reject malformed, unbound, out-of-grant, or orphan evidence references.
+6. Verify every claim semantically.
+7. Atomically publish only if the publication guard remains current.
 
 The orchestrator never returns draft text. Provider exceptions, authorization failures, verifier failures, and stale publication guards fail closed. The module does not claim that a concrete provider, PostgreSQL transaction, or private EPUB ingestion has been connected; those are composition-root responsibilities.
 
@@ -23,4 +24,4 @@ The orchestrator never returns draft text. Provider exceptions, authorization fa
 Run:
 `node --test packages/hoid-core/answer-disclosure-orchestrator.test.mjs`
 
-Ten tests cover ordering, no generation after denial, malformed grants, evidence-reference binding, unsupported claims, stale publication guards, dependency failures, and invalid requests.
+Eleven tests cover ordering, no generation after denial, malformed grants, evidence-reference binding, proxy getter non-execution, unsupported claims, stale publication guards, dependency failures, and invalid requests.

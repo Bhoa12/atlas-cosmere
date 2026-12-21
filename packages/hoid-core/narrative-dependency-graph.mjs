@@ -89,10 +89,16 @@ export function evaluateNarrativeDisclosure(index, edgeId, progressByEdition, cu
   const edge = index.edges.find(item => item.edgeId === edgeId);
   if (!edge) return Object.freeze({ allowed: false, reason: "unknown_edge" });
   if (edge.status !== "verified") return Object.freeze({ allowed: false, reason: "edge_not_verified" });
+  const safeMapGet = (map, key) => {
+    try { return Map.prototype.get.call(map, key); }
+    catch { return undefined; }
+  };
   for (const gate of edge.gates) {
     const key = gate.workId + "::" + gate.editionId;
-    const progress = progressByEdition.get(key);
-    const currentRevision = currentRevisions.get(key);
+    // Use the built-in Map operation, not an overridable instance method.
+    // Proxies and incompatible Map-like objects fail closed.
+    const progress = safeMapGet(progressByEdition, key);
+    const currentRevision = safeMapGet(currentRevisions, key);
     if (!exactKeys(progress, ["completedThrough", "revision"]) ||
         !Number.isSafeInteger(progress.completedThrough) || progress.completedThrough < 0 ||
         !Number.isSafeInteger(progress.revision) || progress.revision < 1 ||

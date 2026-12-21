@@ -1,5 +1,7 @@
 const WORK_ID = /^[a-z0-9][a-z0-9._-]{1,95}$/;
 const EDGE_ID = /^[a-z0-9][a-z0-9._-]{1,127}$/;
+const trustedIndexes = new WeakSet();
+
 function isRecord(value) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
   try {
@@ -38,6 +40,12 @@ function validEdge(edge) {
     edge.evidenceIds.every(id => typeof id === "string" && EDGE_ID.test(id)) &&
     ["draft", "verified", "quarantined"].includes(edge.status);
 }
+
+/** True only for an index minted by this module in the current process. */
+export function isTrustedNarrativeDependencyIndex(index) {
+  return index !== null && typeof index === "object" && trustedIndexes.has(index);
+}
+
 /** Immutable provider-neutral index; contains no narrative passages. */
 export function createNarrativeDependencyIndex({ knownEditions, edges }) {
   if (!Array.isArray(knownEditions) || !Array.isArray(edges)) throw new TypeError("knownEditions and edges must be arrays");
@@ -64,14 +72,17 @@ export function createNarrativeDependencyIndex({ knownEditions, edges }) {
       evidenceIds: Object.freeze([...edge.evidenceIds])
     });
   });
-  return Object.freeze({ edges: Object.freeze(normalized) });
+  const index = Object.freeze({ edges: Object.freeze(normalized) });
+  trustedIndexes.add(index);
+  return index;
 }
+
 /**
  * Every gate is conjunctive. currentRevisions must come from the authoritative
  * progress repository in the same request; mismatches deny disclosure.
  */
 export function evaluateNarrativeDisclosure(index, edgeId, progressByEdition, currentRevisions) {
-  if (!index || !Array.isArray(index.edges) || typeof edgeId !== "string" ||
+  if (!isTrustedNarrativeDependencyIndex(index) || typeof edgeId !== "string" ||
       !(progressByEdition instanceof Map) || !(currentRevisions instanceof Map)) {
     return Object.freeze({ allowed: false, reason: "invalid_input" });
   }

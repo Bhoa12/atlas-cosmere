@@ -18,10 +18,14 @@ Compose reader disclosure authorization with provider-neutral generation, claim 
 6. Verify every claim semantically.
 7. Atomically publish only if the publication guard remains current.
 
+## JavaScript proxy boundary
+Own-property descriptor inspection avoids ordinary property `get` operations and accessor invocation. It does **not** make arbitrary Proxy objects side-effect-free: reflection operations such as `getPrototypeOf`, `ownKeys`, and `getOwnPropertyDescriptor` can execute Proxy traps. The implementation catches inspection failures and fails closed before invoking authorization/model/verifier/publisher ports. Callers must still pass plain data records created inside the trusted server boundary; this validation is not a sandbox for hostile JavaScript objects and cannot undo side effects performed by Proxy traps.
+
+## Operational limits
 The orchestrator never returns draft text. Provider exceptions, authorization failures, verifier failures, and stale publication guards fail closed. The module does not claim that a concrete provider, PostgreSQL transaction, or private EPUB ingestion has been connected; those are composition-root responsibilities.
 
 ## Tests
 Run:
 `node --test packages/hoid-core/answer-disclosure-orchestrator.test.mjs`
 
-Thirteen tests cover ordering, no generation after denial, malformed grants, evidence-reference binding, proxy getter non-execution, accessor-backed top-level input rejection, accessor-backed port rejection, unsupported claims, stale publication guards, dependency failures, and invalid requests.
+Fourteen tests cover ordering, no generation after denial, malformed grants, evidence-reference binding, ordinary property-get avoidance, fail-closed Proxy reflection errors, accessor-backed top-level input rejection, accessor-backed port rejection, unsupported claims, stale publication guards, dependency failures, and invalid requests.

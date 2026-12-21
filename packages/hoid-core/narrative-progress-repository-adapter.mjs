@@ -50,6 +50,24 @@ export async function evaluateNarrativeDisclosureForReader(
         edge.evidenceIds.some(id => !authorized.has(id))) {
       return denied("evidence_not_fully_authorized");
     }
+
+    // Evidence resolution may be slow. Re-read progress after it completes so
+    // stale evidence is never handed to generation if the reader advanced meanwhile.
+    const latestSnapshot = await progressRepository.readCurrentForReader(Object.freeze({
+      readerId, workEditions: Object.freeze(workEditions)
+    }));
+    if (!latestSnapshot || !(latestSnapshot.progressByEdition instanceof Map) ||
+        !(latestSnapshot.currentRevisions instanceof Map)) return denied("progress_unavailable");
+    const latestDecision = evaluateNarrativeDisclosure(
+      index, edgeId, latestSnapshot.progressByEdition, latestSnapshot.currentRevisions
+    );
+    if (!latestDecision.allowed) return latestDecision;
+    for (const { workId, editionId } of workEditions) {
+      const key = workId + "::" + editionId;
+      if (snapshot.currentRevisions.get(key) !== latestSnapshot.currentRevisions.get(key)) {
+        return denied("stale_progress_revision");
+      }
+    }
     return Object.freeze({
       allowed: true,
       reason: "all_gates_and_evidence_authorized",

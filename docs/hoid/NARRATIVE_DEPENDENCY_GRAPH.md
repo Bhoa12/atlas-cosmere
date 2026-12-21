@@ -8,16 +8,16 @@ An edge contains:
 - stable `edgeId`;
 - `fromWorkId` and `toWorkId`;
 - a controlled relation type;
-- one or more edition-specific `gates` (`workId`, `editionId`, `throughUnit`);
+- one or more edition-specific `gates` (`workId`, `editionId`, `throughUnit`), including at least one gate for both endpoint works;
 - opaque `evidenceIds` resolving only to separately authorized, provenance-checked evidence;
 - a review `status`.
 
 Only `verified` edges can be disclosed. Draft, quarantined, unknown, malformed, and unprovenanced edges are denied.
 
 ## Disclosure rule
-For every gate, trusted progress for the exact work+edition must exist and its `completedThrough` ordinal must be at least `throughUnit`. All gates are conjunctive (AND), never alternatives. Missing progress, stale revisions, unknown editions, or invalid objects fail closed.
+For every gate, trusted progress for the exact work+edition must exist and its `completedThrough` ordinal must be at least `throughUnit`. The progress revision must exactly match a current revision obtained from the authoritative progress repository in the same request. All gates are conjunctive (AND), never alternatives. Missing progress, stale revisions, unknown editions, or invalid objects fail closed.
 
-The progress map must be built by the authenticated progress repository after verifying its current revision. Do not accept client-supplied progress as authoritative. Re-check the progress revision immediately before publication; if it changed, discard the answer and evaluate again.
+The caller supplies both `progressByEdition` and `currentRevisions` maps from the authenticated progress repository. Do not accept client-supplied progress as authoritative. Re-check the progress revision immediately before publication; if it changed, discard the answer and evaluate again.
 
 ## Important boundaries
 - Unit ordinals are edition-specific and must come from an imported table of contents; never infer chapter numbers across editions.
@@ -31,4 +31,4 @@ The progress map must be built by the authenticated progress repository after ve
 Run with Node's built-in test runner:
 `node --test packages/hoid-core/narrative-dependency-graph.test.mjs`
 
-The module is provider-neutral and has no runtime dependencies.
+Ten tests cover multi-work gates, missing/stale progress, edge status, edition validation, duplicate IDs, hostile object properties, and fail-closed behavior. The module is provider-neutral and has no runtime dependencies.

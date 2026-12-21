@@ -94,6 +94,20 @@ test("rejects unreferenced granted evidence", async () => {
   assert.equal((await run(p)).reason, "invalid_or_unbound_draft");
 });
 
+test("snapshots proxy-backed records without invoking get traps", async () => {
+  let getCalls = 0;
+  const hostileContext = new Proxy({ workId: "mistborn-era1", editionId: "edition-en-1", throughUnit: 12 }, {
+    get() { getCalls++; throw new Error("get trap must not run"); }
+  });
+  const hostileDraft = new Proxy({ text: "A grounded explanation.", claims: [{ id: "c1", evidenceIds: ["ev-1", "ev-2"] }] }, {
+    get() { getCalls++; throw new Error("get trap must not run"); }
+  });
+  const p = ports({ model: { async generate() { return hostileDraft; } } });
+  const result = await run({ ...p, readingContext: hostileContext });
+  assert.equal(result.status, "published");
+  assert.equal(getCalls, 0);
+});
+
 test("fails closed when the verifier reports unsupported claims", async () => {
   let publishCalls = 0;
   const p = ports({

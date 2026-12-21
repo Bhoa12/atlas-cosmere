@@ -31,12 +31,12 @@ The caller supplies both `progressByEdition` and `currentRevisions` maps from th
 Run with Node's built-in test runner:
 `node --test packages/hoid-core/narrative-dependency-graph.test.mjs`
 
-Ten tests cover multi-work gates, missing/stale progress, edge status, edition validation, duplicate IDs, hostile object properties, and fail-closed behavior. The module is provider-neutral and has no runtime dependencies.
+Twelve tests cover multi-work gates, missing/stale progress, edge status, edition validation, duplicate IDs, hostile object properties, intrinsic Map reads, and fail-closed Proxy behavior. The module is provider-neutral and has no runtime dependencies.
 
 
 ## Trusted progress repository adapter
 
 The low-level evaluator is a pure policy function and is **not** an authentication boundary: callers must never pass client-provided maps to it. Server request handlers should use `evaluateNarrativeDisclosureForReader` from `narrative-progress-repository-adapter.mjs` instead. Its repository port must be created in the server composition root and implement `readCurrentForReader({ readerId, workEditions })`. That method must authenticate/authorize the reader and read progress plus current revisions consistently in one database snapshot/transaction. The adapter reads progress for all gates, resolves the complete evidence ID set through `readAuthorizedEvidenceForReader({ readerId, evidenceIds, workEditions })`. That evidence port must return a `Set` containing exactly the requested IDs, and may include an ID only after source authorization, provenance, quarantine, and semantic review have passed. Missing, extra, or unauthorized evidence fails closed. After evidence resolution, progress and revisions are read again; any changed revision or newly crossed boundary denies disclosure before generation. Both ports belong only in the server composition root and must enforce reader authorization server-side. Re-check progress revision again inside the final publication transaction; this adapter alone does not provide publication atomicity.
 
-Additional adapter tests cover consistent progress retrieval, missing capabilities, repository failures, malformed snapshots, rejection of caller-supplied maps, and incomplete or mismatched evidence authorization. Run both suites with:
+Additional adapter tests cover consistent progress retrieval, missing capabilities, repository failures, malformed snapshots, rejection of caller-supplied maps, incomplete or mismatched evidence authorization, native Map/Set intrinsic use against hostile subclass overrides, and fail-closed behavior for proxied collections. Run both suites with:
 `node --test packages/hoid-core/narrative-dependency-graph.test.mjs packages/hoid-core/narrative-progress-repository-adapter.test.mjs`

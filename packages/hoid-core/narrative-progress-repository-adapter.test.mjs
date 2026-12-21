@@ -103,3 +103,38 @@ test("passes only reader, evidence IDs, and required work-edition keys to the ev
   await evaluate(progressRepository, repository);
   assert.deepEqual(Object.keys(request).sort(), ["evidenceIds", "readerId", "workEditions"]);
 });
+test("does not invoke overridden Map#get or Set#has while rechecking revisions and evidence", async () => {
+  let overriddenCalls = 0;
+  class HostileMap extends Map {
+    get() { overriddenCalls++; throw new Error("overridden get must not run"); }
+  }
+  class HostileSet extends Set {
+    has() { overriddenCalls++; throw new Error("overridden has must not run"); }
+  }
+  const safeProgress = () => new HostileMap([
+    ["work-a::ed-a", { completedThrough: 4, revision: 3 }],
+    ["work-b::ed-b", { completedThrough: 2, revision: 9 }]
+  ]);
+  const safeRevisions = () => new HostileMap([["work-a::ed-a", 3], ["work-b::ed-b", 9]]);
+  const hostileProgressRepository = {
+    async readCurrentForReader() {
+      return { progressByEdition: safeProgress(), currentRevisions: safeRevisions() };
+    }
+  };
+  const hostileEvidenceRepository = {
+    async readAuthorizedEvidenceForReader() {
+      return { authorizedEvidenceIds: new HostileSet(["evidence-1"]) };
+    }
+  };
+  const result = await evaluate(hostileProgressRepository, hostileEvidenceRepository);
+  assert.equal(result.allowed, true);
+  assert.equal(overriddenCalls, 0);
+});
+test("fails closed when an incompatible Proxy wraps a native collection", async () => {
+  const proxied = new Proxy(progressByEdition, { get() { throw new Error("no get trap expected"); } });
+  const repository = { async readCurrentForReader() {
+    return { progressByEdition: proxied, currentRevisions };
+  }};
+  const result = await evaluate(repository, evidenceRepository);
+  assert.equal(result.allowed, false);
+});

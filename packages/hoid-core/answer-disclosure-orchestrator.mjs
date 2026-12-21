@@ -79,25 +79,34 @@ function claimsBoundToGrant(value, grantedEvidenceIds) {
  * proxy get-traps are never used to read policy-bearing fields.
  * No model call occurs before authorization.
  */
-export async function executeHoidAnswer({
-  readerId, question, readingContext, authorization, model, verifier, publisher
-}) {
+export async function executeHoidAnswer(rawInput) {
+  // Snapshot the call envelope before reading any field: destructuring a hostile
+  // caller object would execute getters before the validation boundary.
+  const input = readDataRecord(rawInput, [
+    "readerId", "question", "readingContext", "authorization", "model", "verifier", "publisher"
+  ]);
+  if (!input) return denied("invalid_request_or_ports");
+  const { readerId, question, readingContext, authorization, model, verifier, publisher } = input;
   const context = readDataRecord(readingContext, ["workId", "editionId", "throughUnit"]);
+  const authorizationPort = readDataRecord(authorization, ["authorizeReaderQuestion"]);
+  const modelPort = readDataRecord(model, ["generate"]);
+  const verifierPort = readDataRecord(verifier, ["verify"]);
+  const publisherPort = readDataRecord(publisher, ["publishIfCurrent"]);
   if (typeof readerId !== "string" || readerId.length < 1 || readerId.length > 256 ||
       typeof question !== "string" || question.trim().length === 0 || question.length > 12000 ||
       !context || typeof context.workId !== "string" || typeof context.editionId !== "string" ||
       !Number.isSafeInteger(context.throughUnit) || context.throughUnit < 0 ||
-      !authorization || typeof authorization.authorizeReaderQuestion !== "function" ||
-      !model || typeof model.generate !== "function" ||
-      !verifier || typeof verifier.verify !== "function" ||
-      !publisher || typeof publisher.publishIfCurrent !== "function") {
+      !authorizationPort || typeof authorizationPort.authorizeReaderQuestion !== "function" ||
+      !modelPort || typeof modelPort.generate !== "function" ||
+      !verifierPort || typeof verifierPort.verify !== "function" ||
+      !publisherPort || typeof publisherPort.publishIfCurrent !== "function") {
     return denied("invalid_request_or_ports");
   }
   const safeContext = Object.freeze({ workId: context.workId, editionId: context.editionId, throughUnit: context.throughUnit });
 
   let rawGrant;
   try {
-    rawGrant = await authorization.authorizeReaderQuestion(Object.freeze({
+    rawGrant = await authorizationPort.authorizeReaderQuestion.call(authorization, Object.freeze({
       readerId, question, readingContext: safeContext
     }));
   } catch { return denied("authorization_unavailable"); }
@@ -111,7 +120,7 @@ export async function executeHoidAnswer({
 
   let rawDraft;
   try {
-    rawDraft = await model.generate(Object.freeze({
+    rawDraft = await modelPort.generate.call(model, Object.freeze({
       question, readingContext: safeContext, evidenceIds
     }));
   } catch { return failed("generation_failed"); }
@@ -124,7 +133,7 @@ export async function executeHoidAnswer({
 
   let rawVerification;
   try {
-    rawVerification = await verifier.verify(Object.freeze({
+    rawVerification = await verifierPort.verify.call(verifier, Object.freeze({
       draft: Object.freeze({ text: draft.text, claims: Object.freeze(claims) }),
       evidenceIds, readingContext: safeContext
     }));
@@ -137,7 +146,7 @@ export async function executeHoidAnswer({
 
   let rawPublication;
   try {
-    rawPublication = await publisher.publishIfCurrent(Object.freeze({
+    rawPublication = await publisherPort.publishIfCurrent.call(publisher, Object.freeze({
       readerId,
       publicationGuard: grant.publicationGuard,
       answer: Object.freeze({ text: draft.text, claims: Object.freeze([...claims]), evidenceIds })

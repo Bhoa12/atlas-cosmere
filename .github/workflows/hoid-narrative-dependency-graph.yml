@@ -1,0 +1,26 @@
+name: Hoid Narrative Dependency Graph
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/narrative-dependency-graph.*"
+      - "packages/hoid-core/narrative-progress-repository-adapter.*"
+      - "docs/hoid/NARRATIVE_DEPENDENCY_GRAPH.md"
+      - ".github/workflows/hoid-narrative-dependency-graph.yml"
+  push:
+    branches:
+      - "feat/hoid-narrative-dependency-graph-run13"
+    paths:
+      - "packages/hoid-core/narrative-dependency-graph.*"
+      - "packages/hoid-core/narrative-progress-repository-adapter.*"
+      - ".github/workflows/hoid-narrative-dependency-graph.yml"
+permissions:
+  contents: read
+jobs:
+  narrative-dependency-graph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test packages/hoid-core/narrative-dependency-graph.test.mjs packages/hoid-core/narrative-progress-repository-adapter.test.mjs

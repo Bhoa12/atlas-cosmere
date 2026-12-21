@@ -1,0 +1,20 @@
+name: Hoid reader progress guard
+on:
+  pull_request:
+    paths:
+      - "src/hoid/runtime/reader-progress-guard.mjs"
+      - "src/hoid/runtime/reader-progress-guard.test.mjs"
+      - "docs/hoid/READER_PROGRESS_GUARD.md"
+      - ".github/workflows/hoid-reader-progress-guard.yml"
+  push:
+    branches:
+      - "feat/hoid-reader-progress-guard-run12"
+jobs:
+  reader-progress-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/runtime/reader-progress-guard.test.mjs

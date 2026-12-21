@@ -74,6 +74,20 @@ test("rejects an edge if any evidence is missing, quarantined, or unauthorized",
   const repository = { async readAuthorizedEvidenceForReader() { return { authorizedEvidenceIds: new Set() }; } };
   assert.equal((await evaluate(progressRepository, repository)).reason, "evidence_not_fully_authorized");
 });
+test("rechecks every progress revision after evidence resolution", async () => {
+  let reads = 0;
+  const changingProgress = { async readCurrentForReader() {
+    reads++;
+    if (reads === 1) return { progressByEdition, currentRevisions };
+    const latest = new Map(currentRevisions);
+    latest.set("work-b::ed-b", 10);
+    return { progressByEdition, currentRevisions: latest };
+  }};
+  const result = await evaluate(changingProgress, evidenceRepository);
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "stale_progress_revision");
+  assert.equal(reads, 2);
+});
 test("rejects extra evidence IDs instead of silently accepting a mismatched set", async () => {
   const repository = { async readAuthorizedEvidenceForReader() {
     return { authorizedEvidenceIds: new Set(["evidence-1", "unexpected-evidence"]) };

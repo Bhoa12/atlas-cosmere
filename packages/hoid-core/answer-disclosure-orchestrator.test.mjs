@@ -147,3 +147,39 @@ test("rejects invalid requests and missing ports before any external call", asyn
   assert.equal(result.status, "denied");
   assert.equal(p.calls.length, 0);
 });
+
+
+test("rejects a caller envelope with accessor-backed fields without invoking getters", async () => {
+  let getterCalls = 0;
+  const hostile = {
+    question: "Explain this connection.",
+    readingContext,
+    authorization: ports().authorization,
+    model: ports().model,
+    verifier: ports().verifier,
+    publisher: ports().publisher
+  };
+  Object.defineProperty(hostile, "readerId", {
+    enumerable: true,
+    get() { getterCalls++; throw new Error("must not execute"); }
+  });
+  const result = await executeHoidAnswer(hostile);
+  assert.equal(result.status, "denied");
+  assert.equal(result.reason, "invalid_request_or_ports");
+  assert.equal(getterCalls, 0);
+});
+
+test("rejects accessor-backed port methods before invoking any dependency", async () => {
+  let getterCalls = 0;
+  const authorization = {};
+  Object.defineProperty(authorization, "authorizeReaderQuestion", {
+    enumerable: true,
+    get() { getterCalls++; throw new Error("must not execute"); }
+  });
+  const p = ports({ authorization });
+  const result = await run(p);
+  assert.equal(result.status, "denied");
+  assert.equal(result.reason, "invalid_request_or_ports");
+  assert.equal(getterCalls, 0);
+  assert.equal(p.calls.length, 0);
+});

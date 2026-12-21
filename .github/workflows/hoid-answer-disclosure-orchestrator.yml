@@ -5,10 +5,12 @@ on:
     branches:
       - feat/hoid-answer-disclosure-orchestrator-run14
       - feat/hoid-orchestrator-claim-binding-run15
+      - feat/hoid-orchestrator-input-snapshot-run16
   pull_request:
     branches:
       - feat/hoid-narrative-dependency-graph-run13
       - feat/hoid-answer-disclosure-orchestrator-run14
+      - feat/hoid-orchestrator-claim-binding-run15
     paths:
       - "packages/hoid-core/answer-disclosure-orchestrator.mjs"
       - "packages/hoid-core/answer-disclosure-orchestrator.test.mjs"

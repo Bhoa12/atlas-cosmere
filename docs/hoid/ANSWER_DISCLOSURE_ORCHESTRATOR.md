@@ -11,7 +11,7 @@ Compose reader disclosure authorization with provider-neutral generation, claim 
 
 ## Execution order
 1. Validate request and port contracts.
-2. Snapshot policy-bearing records from own data descriptors; do not invoke getters.
+2. Snapshot the top-level request envelope, reading context, and port method records from own data descriptors; do not invoke getters or trust inherited methods. Port adapters must expose one own data method each.
 3. Authorize before any model call.
 4. Generate a draft only from the authorized scope.
 5. Reject malformed, unbound, out-of-grant, or orphan evidence references.
@@ -24,4 +24,4 @@ The orchestrator never returns draft text. Provider exceptions, authorization fa
 Run:
 `node --test packages/hoid-core/answer-disclosure-orchestrator.test.mjs`
 
-Eleven tests cover ordering, no generation after denial, malformed grants, evidence-reference binding, proxy getter non-execution, unsupported claims, stale publication guards, dependency failures, and invalid requests.
+Thirteen tests cover ordering, no generation after denial, malformed grants, evidence-reference binding, proxy getter non-execution, accessor-backed top-level input rejection, accessor-backed port rejection, unsupported claims, stale publication guards, dependency failures, and invalid requests.

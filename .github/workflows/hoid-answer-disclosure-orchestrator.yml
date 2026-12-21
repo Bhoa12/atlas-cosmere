@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feat/hoid-answer-disclosure-orchestrator-run14
+      - feat/hoid-orchestrator-claim-binding-run15
   pull_request:
     branches:
       - feat/hoid-narrative-dependency-graph-run13
+      - feat/hoid-answer-disclosure-orchestrator-run14
     paths:
       - "packages/hoid-core/answer-disclosure-orchestrator.mjs"
       - "packages/hoid-core/answer-disclosure-orchestrator.test.mjs"

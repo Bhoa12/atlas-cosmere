@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { authorizeSourceForEvidence, resolveSourceLineage, validateSourceRecord } from "./source-admission-policy.mjs";
 
 const base = (overrides = {}) => ({
-  source_id: "s1", source_kind: "private_edition", work_ids: ["mistborn-final-empire"],
+  source_id: "s1", source_kind: "private_edition", work_ids: ["mistborn-final-empire"], edition_ids: ["edition-1"],
   spoiler_scope: "work_specific", spoiler_level: "minor", admission_state: "approved",
   lineage_ids: [], policy_version: "spoiler-policy-v1", max_reading_unit: 8, ...overrides,
 });
@@ -11,8 +11,8 @@ const grant = (overrides = {}) => ({
   readerId: "reader-a", workId: "mistborn-final-empire", editionId: "edition-1",
   maxReadingUnit: 8, policyVersion: "spoiler-policy-v1", ...overrides,
 });
-const authorize = (source, readerGrant = grant(), registry = new Map([["s1", source]])) =>
-  authorizeSourceForEvidence({ sourceId: "s1", registry, grant: readerGrant, currentPolicyVersion: "spoiler-policy-v1" });
+const authorize = (source, readerGrant = grant(), registry = new Map([["s1", source]]), sourceId = "s1") =>
+  authorizeSourceForEvidence({ sourceId, registry, grant: readerGrant, currentPolicyVersion: "spoiler-policy-v1" });
 
 test("validates source records and rejects unknown spoiler classification", () => {
   assert.equal(validateSourceRecord(base()).valid, true);
@@ -28,7 +28,7 @@ test("allows an approved source within the reader's exact work and reading bound
 test("quarantine propagates through derived sources before retrieval", () => {
   const root = base({ source_id: "root", admission_state: "quarantined" });
   const derived = base({ source_id: "summary-1", lineage_ids: ["root"] });
-  const result = authorize(derived, grant(), new Map([["root", root], ["summary-1", derived]]));
+  const result = authorize(derived, grant(), new Map([["root", root], ["summary-1", derived]]), "summary-1");
   assert.equal(result.allowed, false);
   assert.equal(result.reason, "quarantined_ancestor");
 });
@@ -61,10 +61,10 @@ test("denies cross-work, metadata-only, mismatched-work and stale-policy sources
 test("inherits cross-work scope and policy-version mismatch from ancestors", () => {
   const crossWorkRoot = base({ source_id: "root", spoiler_scope: "cross_work" });
   const derived = base({ source_id: "derived", lineage_ids: ["root"] });
-  const crossResult = authorize(derived, grant(), new Map([["root", crossWorkRoot], ["derived", derived]]));
+  const crossResult = authorize(derived, grant(), new Map([["root", crossWorkRoot], ["derived", derived]]), "derived");
   assert.equal(crossResult.reason, "cross_work_source_requires_separate_review");
   const staleRoot = base({ source_id: "root", policy_version: "spoiler-policy-old" });
-  const staleResult = authorize(derived, grant(), new Map([["root", staleRoot], ["derived", derived]]));
+  const staleResult = authorize(derived, grant(), new Map([["root", staleRoot], ["derived", derived]]), "derived");
   assert.equal(staleResult.reason, "source_policy_version_mismatch");
 });
 
@@ -111,4 +111,12 @@ test("rejects extra record and request keys and requires a valid reading boundar
   const missingBoundary = base();
   delete missingBoundary.max_reading_unit;
   assert.equal(validateSourceRecord(missingBoundary).valid, false);
+});
+
+
+test("binds every source ancestor to the exact authorized edition", () => {
+  const wrongEdition = base({ edition_ids: ["edition-2"] });
+  const result = authorize(wrongEdition, grant({ editionId: "edition-1" }));
+  assert.equal(result.allowed, false);
+  assert.equal(result.reason, "edition_scope_mismatch");
 });

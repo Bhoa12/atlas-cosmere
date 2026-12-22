@@ -45,7 +45,7 @@ const stringArray = value => {
   return true;
 };
 const SOURCE_KEYS = [
-  "source_id", "source_kind", "work_ids", "spoiler_scope", "spoiler_level",
+  "source_id", "source_kind", "work_ids", "edition_ids", "spoiler_scope", "spoiler_level",
   "admission_state", "lineage_ids", "policy_version", "max_reading_unit",
 ];
 const GRANT_KEYS = ["readerId", "workId", "editionId", "maxReadingUnit", "policyVersion"];
@@ -53,11 +53,12 @@ const REQUEST_KEYS = ["sourceId", "registry", "grant", "currentPolicyVersion"];
 
 function snapshotSource(record) {
   const value = ownDataRecord(record, SOURCE_KEYS);
-  if (!stringArray(value.work_ids) || !stringArray(value.lineage_ids)) throw new TypeError("invalid_source_arrays");
+  if (!stringArray(value.work_ids) || !stringArray(value.edition_ids) || !stringArray(value.lineage_ids) || value.edition_ids.length === 0) throw new TypeError("invalid_source_arrays");
   return Object.freeze({
     source_id: value.source_id,
     source_kind: value.source_kind,
     work_ids: Object.freeze(Array.from(value.work_ids)),
+    edition_ids: Object.freeze(Array.from(value.edition_ids)),
     spoiler_scope: value.spoiler_scope,
     spoiler_level: value.spoiler_level,
     admission_state: value.admission_state,
@@ -153,6 +154,7 @@ export function authorizeSourceForEvidence(request) {
   if (typeof grant.readerId !== "string" || !grant.readerId.trim()) return { allowed: false, reason: "missing_reader" };
   if (typeof grant.workId !== "string" || !grant.workId.trim()) return { allowed: false, reason: "missing_work" };
   if (typeof grant.editionId !== "string" || !grant.editionId.trim()) return { allowed: false, reason: "missing_edition" };
+  if (!Number.isSafeInteger(grant.maxReadingUnit) || grant.maxReadingUnit < 0) return { allowed: false, reason: "invalid_reading_boundary" };
   if (typeof input.currentPolicyVersion !== "string" || grant.policyVersion !== input.currentPolicyVersion) {
     return { allowed: false, reason: "policy_version_mismatch" };
   }
@@ -164,6 +166,7 @@ export function authorizeSourceForEvidence(request) {
     try { ancestor = snapshotSource(raw); } catch { return { allowed: false, reason: "invalid_source_record" }; }
     if (ancestor.policy_version !== input.currentPolicyVersion) return { allowed: false, reason: "source_policy_version_mismatch" };
     if (!ancestor.work_ids.includes(grant.workId)) return { allowed: false, reason: "work_scope_mismatch" };
+    if (!ancestor.edition_ids.includes(grant.editionId)) return { allowed: false, reason: "edition_scope_mismatch" };
     if (ancestor.spoiler_scope === "cross_work") return { allowed: false, reason: "cross_work_source_requires_separate_review" };
     if (ancestor.spoiler_level === "metadata_only" || ancestor.admission_state === "metadata_only") {
       return { allowed: false, reason: "metadata_is_not_evidence" };
@@ -171,9 +174,6 @@ export function authorizeSourceForEvidence(request) {
     if (ancestor.max_reading_unit > grant.maxReadingUnit) {
       return { allowed: false, reason: "source_exceeds_reading_boundary" };
     }
-  }
-  if (!Number.isSafeInteger(grant.maxReadingUnit) || grant.maxReadingUnit < 0) {
-    return { allowed: false, reason: "invalid_reading_boundary" };
   }
   return { allowed: true, reason: null, lineage: resolved.lineage };
 }

@@ -12,7 +12,7 @@ let runtime;
 try {
   await admin.query("DROP TABLE IF EXISTS hoid_evidence_source_handles CASCADE");
   await admin.query("DROP TABLE IF EXISTS hoid_evidence_index_revisions CASCADE");
-  await admin.query("DROP ROLE IF EXISTS hoid_it_runtime");
+  await admin.query("DO $ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hoid_it_runtime') THEN EXECUTE 'DROP OWNED BY hoid_it_runtime'; EXECUTE 'DROP ROLE hoid_it_runtime'; END IF; END $");
   await admin.query("CREATE ROLE hoid_it_runtime LOGIN PASSWORD 'hoid-runtime-ci-only'");
 
   const migration = await readFile("migrations/hoid/001_opaque_evidence_handles.sql", "utf8");
@@ -67,6 +67,8 @@ try {
   if (runtime) await runtime.end();
   await admin.query("DROP TABLE IF EXISTS hoid_evidence_source_handles CASCADE");
   await admin.query("DROP TABLE IF EXISTS hoid_evidence_index_revisions CASCADE");
-  await admin.query("DROP ROLE IF EXISTS hoid_it_runtime");
+  await admin.query("REVOKE USAGE ON SCHEMA public FROM hoid_it_runtime");
+  await admin.query("DROP OWNED BY hoid_it_runtime");
+  await admin.query("DROP ROLE hoid_it_runtime");
   await admin.end();
 }

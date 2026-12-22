@@ -15,7 +15,9 @@ export function createPostgresEvidenceStore(pool){
    if(!Array.isArray(result?.rows)||result.rows.length===0)throw new Error("Evidence index scope not found");
    const revision=result.rows[0].index_revision;
    if(!requiredString(revision)||result.rows.some(row=>row.index_revision!==revision))throw new Error("Inconsistent evidence index revision");
+   if(revision!==args.expectedRevision)throw new Error("Stale evidence index revision");
    const handles=result.rows.map(row=>row.evidence_handle).filter(v=>v!==null&&v!==undefined);
+   if(handles.some(v=>!requiredString(v))||new Set(handles).size!==handles.length)throw new Error("Malformed or duplicate evidence handles");
    await client.query("COMMIT");open=false;
    return Object.freeze({revision,handles:Object.freeze(handles)});
   }catch(error){if(open){try{await client.query("ROLLBACK");}catch{}}throw error;}

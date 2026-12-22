@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - feat/hoid-source-admission-policy-run26
+      - fix/hoid-source-admission-snapshot-hardening-run27
+      - fix/hoid-source-admission-snapshot-hardening-run27
   pull_request:
     branches:
       - feat/hoid-source-admission-policy-run26

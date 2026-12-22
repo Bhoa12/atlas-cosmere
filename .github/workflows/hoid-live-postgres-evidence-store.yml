@@ -1,0 +1,44 @@
+name: Hoid live PostgreSQL RLS evidence-store integration
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/postgres-evidence-store.*"
+      - "migrations/hoid/**"
+      - "scripts/hoid/postgres-evidence-store.integration.mjs"
+      - ".github/workflows/hoid-live-postgres-evidence-store.yml"
+  push:
+    branches:
+      - "test/hoid-live-postgres-rls-evidence-store-run33"
+    paths:
+      - "packages/hoid-core/postgres-evidence-store.*"
+      - "migrations/hoid/**"
+      - "scripts/hoid/postgres-evidence-store.integration.mjs"
+      - ".github/workflows/hoid-live-postgres-evidence-store.yml"
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: hoid_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hoid_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      HOID_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/hoid_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save --no-package-lock pg@8
+      - run: node --test packages/hoid-core/postgres-evidence-store.test.mjs
+      - run: node scripts/hoid/postgres-evidence-store.integration.mjs

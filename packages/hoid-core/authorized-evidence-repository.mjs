@@ -65,12 +65,15 @@ export async function retrieveAuthorizedEvidenceHandles(rawRequest) {
     return Object.freeze({ allowed: false, reason: "invalid_store_contract" });
   }
 
+  const grant = snapshotRecord(request.grant, ["readerId", "workId", "editionId", "maxReadingUnit", "policyVersion"]);
+  if (!grant) return Object.freeze({ allowed: false, reason: "invalid_grant" });
+
   const authorization = resolveAdmittedEvidenceHandles({
     requiredSourceIds: request.requiredSourceIds,
     requestedSourceIds: request.requestedSourceIds,
     registry: request.registry,
     evidenceIndex: request.evidenceIndex,
-    grant: request.grant,
+    grant,
     currentPolicyVersion: request.currentPolicyVersion,
   });
   if (!authorization.allowed) return authorization;
@@ -81,7 +84,7 @@ export async function retrieveAuthorizedEvidenceHandles(rawRequest) {
     for (const sourceId of authorization.sourceIds) {
       const stored = await storePort.readSourceHandles({
         sourceId,
-        editionId: request.grant.editionId,
+        editionId: grant.editionId,
         expectedRevision: request.expectedIndexRevision,
       });
       const snapshot = snapshotRecord(stored, ["revision", "handles"]);

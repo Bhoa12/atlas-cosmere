@@ -1,0 +1,26 @@
+name: Hoid cross-work progress integration
+on:
+  push:
+    branches:
+      - feat/hoid-cross-work-progress-integration-run24
+    paths:
+      - "packages/hoid-core/answer-disclosure-orchestrator.mjs"
+      - "packages/hoid-core/cross-work-progress.integration.test.mjs"
+      - ".github/workflows/hoid-cross-work-progress-integration.yml"
+  pull_request:
+    paths:
+      - "packages/hoid-core/answer-disclosure-orchestrator.mjs"
+      - "packages/hoid-core/cross-work-progress.integration.test.mjs"
+      - ".github/workflows/hoid-cross-work-progress-integration.yml"
+permissions:
+  contents: read
+jobs:
+  cross-work-progress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run cross-work progress integration tests
+        run: node --test packages/hoid-core/answer-disclosure-orchestrator.test.mjs packages/hoid-core/cross-work-progress.integration.test.mjs

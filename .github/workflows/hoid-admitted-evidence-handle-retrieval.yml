@@ -1,0 +1,23 @@
+name: Hoid admitted evidence handle retrieval
+on:
+  push:
+    branches:
+      - feat/hoid-admitted-evidence-handle-retrieval-run29
+  pull_request:
+    branches:
+      - feat/hoid-admitted-evidence-handle-retrieval-run29
+    paths:
+      - "packages/hoid-core/admitted-evidence-handle-retrieval.mjs"
+      - "packages/hoid-core/admitted-evidence-handle-retrieval.test.mjs"
+      - "packages/hoid-core/source-admission-policy.mjs"
+      - "packages/hoid-core/source-admission-policy.test.mjs"
+      - ".github/workflows/hoid-admitted-evidence-handle-retrieval.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/admitted-evidence-handle-retrieval.test.mjs packages/hoid-core/source-admission-policy.test.mjs

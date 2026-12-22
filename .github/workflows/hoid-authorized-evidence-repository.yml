@@ -1,0 +1,32 @@
+name: Hoid authorized evidence repository
+
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/authorized-evidence-repository.*"
+      - "packages/hoid-core/admitted-evidence-handle-retrieval.mjs"
+      - "packages/hoid-core/source-admission-policy.mjs"
+      - "docs/hoid/authorized-evidence-repository-contract.md"
+      - ".github/workflows/hoid-authorized-evidence-repository.yml"
+  push:
+    branches:
+      - "feat/hoid-evidence-repository-contract-run30"
+    paths:
+      - "packages/hoid-core/authorized-evidence-repository.*"
+      - "packages/hoid-core/admitted-evidence-handle-retrieval.mjs"
+      - "packages/hoid-core/source-admission-policy.mjs"
+      - "docs/hoid/authorized-evidence-repository-contract.md"
+      - ".github/workflows/hoid-authorized-evidence-repository.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test packages/hoid-core/authorized-evidence-repository.test.mjs

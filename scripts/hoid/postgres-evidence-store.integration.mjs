@@ -1,4 +1,3 @@
-import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Pool } from "pg";
@@ -14,7 +13,7 @@ try {
   await admin.query("DROP TABLE IF EXISTS hoid_evidence_source_handles CASCADE");
   await admin.query("DROP TABLE IF EXISTS hoid_evidence_index_revisions CASCADE");
   await admin.query("DROP ROLE IF EXISTS hoid_it_runtime");
-  await admin.query("CREATE ROLE hoid_it_runtime LOGIN PASSWORD $1", [runtimePassword]);
+  await admin.query("CREATE ROLE hoid_it_runtime LOGIN PASSWORD 'hoid-runtime-ci-only'");
 
   const migration = await readFile("migrations/hoid/001_opaque_evidence_handles.sql", "utf8");
   await admin.query(migration);
@@ -29,10 +28,9 @@ try {
     ["reader-a", "work-a", "edition-a", "source-a", "handle-a", "reader-b", "handle-b"]
   );
 
-  const adminConfig = new URL(connectionString);
   runtime = new Pool({
     connectionString,
-    user: decodeURIComponent(adminConfig.username),
+    user: "hoid_it_runtime",
     password: runtimePassword,
     max: 2
   });
@@ -42,36 +40,29 @@ try {
     editionId: "edition-a", expectedRevision: "rev-1"
   });
 
-  test("live RLS returns only the current reader's opaque handles", async () => {
-    assert.deepEqual(await store.readSourceHandles(scope("reader-a")), {
-      revision: "rev-1", handles: ["handle-a"]
-    });
-    assert.deepEqual(await store.readSourceHandles(scope("reader-b")), {
-      revision: "rev-1", handles: ["handle-b"]
-    });
+  assert.deepEqual(await store.readSourceHandles(scope("reader-a")), {
+    revision: "rev-1", handles: ["handle-a"]
+  });
+  assert.deepEqual(await store.readSourceHandles(scope("reader-b")), {
+    revision: "rev-1", handles: ["handle-b"]
   });
 
-  test("RLS denies rows when transaction-local reader/work scope is absent", async () => {
-    const result = await runtime.query("SELECT evidence_handle FROM hoid_evidence_source_handles");
-    assert.deepEqual(result.rows, []);
-  });
+  const unscoped = await runtime.query("SELECT evidence_handle FROM hoid_evidence_source_handles");
+  assert.deepEqual(unscoped.rows, []);
 
-  test("live adapter rejects a stale expected revision and rolls back", async () => {
-    await assert.rejects(
-      () => store.readSourceHandles({ ...scope("reader-a"), expectedRevision: "rev-old" }),
-      /Stale evidence index revision/
-    );
-  });
+  await assert.rejects(
+    () => store.readSourceHandles({ ...scope("reader-a"), expectedRevision: "rev-old" }),
+    /Stale evidence index revision/
+  );
 
-  test("runtime role is not table owner and does not bypass RLS", async () => {
-    const result = await admin.query(
-      "SELECT r.rolbypassrls, pg_get_userbyid(c.relowner) AS owner FROM pg_roles r CROSS JOIN pg_class c WHERE r.rolname=$1 AND c.relname=$2",
-      ["hoid_it_runtime", "hoid_evidence_source_handles"]
-    );
-    assert.equal(result.rows.length, 1);
-    assert.equal(result.rows[0].rolbypassrls, false);
-    assert.notEqual(result.rows[0].owner, "hoid_it_runtime");
-  });
+  const role = await admin.query(
+    "SELECT r.rolbypassrls, pg_get_userbyid(c.relowner) AS owner FROM pg_roles r CROSS JOIN pg_class c WHERE r.rolname=$1 AND c.relname=$2",
+    ["hoid_it_runtime", "hoid_evidence_source_handles"]
+  );
+  assert.equal(role.rows.length, 1);
+  assert.equal(role.rows[0].rolbypassrls, false);
+  assert.notEqual(role.rows[0].owner, "hoid_it_runtime");
+  process.stdout.write("PASS: live PostgreSQL RLS isolation, unscoped denial, revision fence, and non-owner runtime role.\\n");
 } finally {
   if (runtime) await runtime.end();
   await admin.query("DROP TABLE IF EXISTS hoid_evidence_source_handles CASCADE");

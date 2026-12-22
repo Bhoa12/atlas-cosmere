@@ -1,0 +1,29 @@
+name: Hoid PostgreSQL evidence store
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/authorized-evidence-repository.*"
+      - "packages/hoid-core/postgres-evidence-store.*"
+      - "migrations/hoid/**"
+      - "docs/hoid/postgres-evidence-store.md"
+      - ".github/workflows/hoid-postgres-evidence-store.yml"
+  push:
+    branches:
+      - "feat/hoid-postgres-evidence-store-run31"
+    paths:
+      - "packages/hoid-core/authorized-evidence-repository.*"
+      - "packages/hoid-core/postgres-evidence-store.*"
+      - "migrations/hoid/**"
+      - "docs/hoid/postgres-evidence-store.md"
+      - ".github/workflows/hoid-postgres-evidence-store.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test packages/hoid-core/authorized-evidence-repository.test.mjs packages/hoid-core/postgres-evidence-store.test.mjs

@@ -1,34 +1,11 @@
 # Authorized evidence repository contract
 
-This adapter is the persistence boundary between the admitted-evidence resolver and a future database/vector-index implementation.
+The repository is the persistence boundary between admitted-evidence authorization and a provider-specific opaque-handle store.
 
-## Security boundary
+Port: readSourceHandles({ readerId, workId, sourceId, editionId, expectedRevision }) returns { revision, handles }.
 
-- Authorization is evaluated before the persistence adapter is called.
-- The adapter receives only a source identifier, exact edition identifier, and expected index revision.
-- The adapter returns opaque evidence handles and an index revision; it must never return book text, excerpts, embeddings, or generated summaries.
-- Any missing source, malformed handle list, duplicate handle, storage exception, or revision mismatch fails closed.
-- The adapter is provider-neutral. PostgreSQL, SQLite, or another store can implement the same port without changing spoiler policy.
-- Store implementations must enforce tenant/reader isolation independently; the caller's reader grant is not a substitute for database authorization.
+Reader, work, and exact edition are mandatory. The store must independently enforce reader/work isolation; a caller-supplied grant is not a database security boundary. Authorization and source-lineage checks run before any store call. The store returns opaque handles only, never book text, excerpts, embeddings, or generated summaries. Missing scope, stale revision, malformed or duplicate handles, and storage failures deny the request.
 
-## Port
+The PostgreSQL implementation uses an injected pg-compatible pool and RLS. See docs/hoid/postgres-evidence-store.md and migrations/hoid/001_opaque_evidence_handles.sql. The runtime role must not own the tables or have BYPASSRLS.
 
-`readSourceHandles({ sourceId, editionId, expectedRevision })` returns:
-
-```js
-{ revision: "index-r7", handles: ["ev-001", "ev-002"] }
-```
-
-The revision must equal the caller's expected revision. Handles are opaque identifiers only.
-
-## Deliberate limitation
-
-This module does not fetch or expose narrative content. A subsequent evidence-content gateway must accept a server-issued, short-lived authorization capability, re-check reader/work/edition/progress and source lineage, and return only the minimum permitted excerpt or an original summary. Do not treat opaque handles as authorization tokens.
-
-## Tests
-
-Run with Node's built-in test runner:
-
-```sh
-node --test packages/hoid-core/authorized-evidence-repository.test.mjs
-```
+A content gateway is still required before narrative text can be returned. Opaque handles are not authorization tokens.

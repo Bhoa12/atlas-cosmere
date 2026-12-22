@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - fix/hoid-orchestrator-suite-port-fixture-run22
+      - fix/hoid-proxy-snapshot-regression-run23
   pull_request:
     branches:
       - feat/hoid-executable-vertical-slice-run21
       - fix/hoid-orchestrator-suite-port-fixture-run22
+      - fix/hoid-proxy-snapshot-regression-run23
     paths:
       - "packages/hoid-core/answer-disclosure-orchestrator.mjs"
       - "packages/hoid-core/answer-disclosure-orchestrator.test.mjs"

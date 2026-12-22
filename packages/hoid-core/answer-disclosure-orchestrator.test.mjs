@@ -103,18 +103,37 @@ test("rejects unreferenced granted evidence", async () => {
   assert.equal((await run(p)).reason, "invalid_or_unbound_draft");
 });
 
-test("snapshots proxy-backed records without invoking get traps", async () => {
+test("snapshots a proxy-backed reading context without invoking its get trap", async () => {
   let getCalls = 0;
   const hostileContext = new Proxy({ workId: "mistborn-era1", editionId: "edition-en-1", throughUnit: 12 }, {
-    get() { getCalls++; throw new Error("get trap must not run"); }
+    get() { getCalls++; throw new Error("context get trap must not run"); }
   });
-  const hostileDraft = new Proxy({ text: "A grounded explanation.", claims: [{ id: "c1", evidenceIds: ["ev-1", "ev-2"] }] }, {
-    get() { getCalls++; throw new Error("get trap must not run"); }
-  });
-  const p = ports({ model: { async generate() { return hostileDraft; } } });
+  const p = ports();
   const result = await run(p, hostileContext);
   assert.equal(result.status, "published");
   assert.equal(getCalls, 0);
+});
+
+test("fails closed when a provider resolves a Proxy draft with a hostile then lookup", async () => {
+  let thenLookups = 0;
+  let verifierCalls = 0;
+  let publishCalls = 0;
+  const hostileDraft = new Proxy(
+    { text: "A grounded explanation.", claims: [{ id: "c1", evidenceIds: ["ev-1", "ev-2"] }] },
+    { get(target, key, receiver) {
+      if (key === "then") { thenLookups++; throw new Error("hostile then lookup"); }
+      return Reflect.get(target, key, receiver);
+    }}
+  );
+  const p = ports({
+    model: { async generate() { return hostileDraft; } },
+    verifier: { async verify() { verifierCalls++; return verification; } },
+    publisher: { async publishIfCurrent() { publishCalls++; return success; } }
+  });
+  assert.equal((await run(p)).reason, "generation_failed");
+  assert.equal(thenLookups, 1);
+  assert.equal(verifierCalls, 0);
+  assert.equal(publishCalls, 0);
 });
 
 test("fails closed when the verifier reports unsupported claims", async () => {

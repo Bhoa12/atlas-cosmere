@@ -4,10 +4,10 @@ on:
     branches:
       - feat/hoid-source-admission-policy-run26
       - fix/hoid-source-admission-snapshot-hardening-run27
-      - fix/hoid-source-admission-snapshot-hardening-run27
+      - fix/hoid-source-edition-scope-and-ci-run28
   pull_request:
     branches:
-      - feat/hoid-source-admission-policy-run26
+      - fix/hoid-source-edition-scope-and-ci-run28
     paths:
       - "packages/hoid-core/source-admission-policy.mjs"
       - "packages/hoid-core/source-admission-policy.test.mjs"
@@ -19,5 +19,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - run: node --test packages/hoid-core/source-admission-policy.test.mjs

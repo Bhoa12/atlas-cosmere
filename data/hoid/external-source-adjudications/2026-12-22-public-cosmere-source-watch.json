@@ -1,0 +1,57 @@
+{
+  "schema_version": "hoid.external-source-adjudication.v1",
+  "record_id": "public-cosmere-watch-2026-12-22",
+  "observed_at": "2026-12-22",
+  "policy": {
+    "default": "deny",
+    "narrative_ingestion": false,
+    "summary_generation": false,
+    "embedding_generation": false,
+    "ordinary_retrieval": false,
+    "derivatives_inherit_restrictions": true
+  },
+  "observations": [
+    {
+      "source_id": "arcanum-youtube-spoiler-stream-8-2026-12-18",
+      "source_type": "author_qa_event",
+      "event_date": "2026-12-18",
+      "observed_entry_count": 3,
+      "scope": "cosmere_global",
+      "risk": "critical",
+      "admission": "quarantined",
+      "reason": "Public author Q&A may contain cross-work narrative disclosures; no chapter-bounded safe scope has been adjudicated.",
+      "url": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/"
+    },
+    {
+      "source_id": "arcanum-dragonsteel-nexus-2026",
+      "source_type": "convention_qa_event",
+      "event_date": "2026-12-03",
+      "observed_entry_count": 106,
+      "scope": "cosmere_global",
+      "risk": "critical",
+      "admission": "quarantined",
+      "reason": "Mixed-work convention material has no verified reader-progress or chapter boundary.",
+      "url": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/"
+    },
+    {
+      "source_id": "the-fires-of-december",
+      "source_type": "published_work_metadata",
+      "publication_observed": "2026-12-08",
+      "scope": "unadmitted_work",
+      "risk": "unknown",
+      "admission": "catalogue_excluded",
+      "reason": "This work is not part of the user's declared private bibliography. Public release metadata does not authorize narrative ingestion or addition to the private catalogue.",
+      "metadata_urls": [
+        "https://www.deseret.com/entertainment/2026/12/08/brandon-sanderson-releases-fires-of-december-cosmere-novel/",
+        "https://zenoagency.com/category/release/"
+      ]
+    }
+  ],
+  "private_catalogue_policy": {
+    "mutate_catalogue": false,
+    "import_epub": false,
+    "claim_private_file_access": false,
+    "allow_only_user_declared_works": true
+  },
+  "content_boundary": "Metadata-only record. Contains no excerpts, transcript text, plot summaries, embeddings, or copyrighted narrative passages."
+}

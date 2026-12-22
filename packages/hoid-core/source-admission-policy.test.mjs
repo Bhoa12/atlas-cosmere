@@ -62,6 +62,23 @@ test("denies cross-work, metadata-only, mismatched-work and stale-policy sources
   }
 });
 
+test("inherits cross-work scope and policy-version mismatch from ancestors", () => {
+  const crossWorkRoot = base({ source_id: "root", spoiler_scope: "cross_work" });
+  const derived = base({ source_id: "derived", lineage_ids: ["root"] });
+  const crossResult = authorizeSourceForEvidence({
+    sourceId: "derived", registry: new Map([["root", crossWorkRoot], ["derived", derived]]),
+    grant: grant(), currentPolicyVersion: "spoiler-policy-v1",
+  });
+  assert.equal(crossResult.reason, "cross_work_source_requires_separate_review");
+
+  const staleRoot = base({ source_id: "root", policy_version: "spoiler-policy-old" });
+  const staleResult = authorizeSourceForEvidence({
+    sourceId: "derived", registry: new Map([["root", staleRoot], ["derived", derived]]),
+    grant: grant(), currentPolicyVersion: "spoiler-policy-v1",
+  });
+  assert.equal(staleResult.reason, "source_policy_version_mismatch");
+});
+
 test("denies evidence whose reading boundary exceeds the reader's progress", () => {
   const result = authorizeSourceForEvidence({
     sourceId: "s1", registry: new Map([["s1", base({ max_reading_unit: 9 })]]),

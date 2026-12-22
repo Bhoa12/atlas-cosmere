@@ -28,12 +28,17 @@ try {
     ["reader-a", "work-a", "edition-a", "source-a", "handle-a", "reader-b", "handle-b"]
   );
 
-  runtime = new Pool({
-    connectionString,
-    user: "hoid_it_runtime",
-    password: runtimePassword,
-    max: 2
-  });
+  // Build an explicit runtime URL rather than relying on Pool option precedence
+  // over credentials embedded in HOID_TEST_DATABASE_URL.
+  const runtimeUrl = new URL(connectionString);
+  runtimeUrl.username = "hoid_it_runtime";
+  runtimeUrl.password = runtimePassword;
+  runtime = new Pool({ connectionString: runtimeUrl.toString(), max: 2 });
+
+  const identity = await runtime.query("SELECT current_user AS current_user, session_user AS session_user");
+  assert.equal(identity.rows[0]?.current_user, "hoid_it_runtime");
+  assert.equal(identity.rows[0]?.session_user, "hoid_it_runtime");
+
   const store = createPostgresEvidenceStore(runtime);
   const scope = readerId => ({
     readerId, workId: "work-a", sourceId: "source-a",
@@ -62,7 +67,7 @@ try {
   assert.equal(role.rows.length, 1);
   assert.equal(role.rows[0].rolbypassrls, false);
   assert.notEqual(role.rows[0].owner, "hoid_it_runtime");
-  process.stdout.write("PASS: live PostgreSQL RLS isolation, unscoped denial, revision fence, and non-owner runtime role.\\n");
+  process.stdout.write("PASS: live PostgreSQL RLS isolation, runtime identity, unscoped denial, revision fence, and non-owner role.\\n");
 } finally {
   if (runtime) await runtime.end();
   await admin.query("DROP TABLE IF EXISTS hoid_evidence_source_handles CASCADE");

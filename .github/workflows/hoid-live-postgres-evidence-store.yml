@@ -10,6 +10,7 @@ on:
     branches:
       - "test/hoid-live-postgres-rls-evidence-store-run33"
       - "fix/hoid-postgres-role-cleanup-guard-run35"
+      - "fix/hoid-postgres-runtime-identity-rls-run36"
     paths:
       - "packages/hoid-core/postgres-evidence-store.*"
       - "migrations/hoid/**"

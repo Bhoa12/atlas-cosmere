@@ -33,3 +33,15 @@ test("fails closed on throwing Proxy reflection traps", () => {
   const hostile = new Proxy({}, { getPrototypeOf() { throw new Error("blocked"); } });
   assert.equal(validateClaimEnvelope(hostile).code, "UNSAFE_INPUT");
 });
+
+test("snapshots proxied arrays without invoking indexed get traps", () => {
+  let indexedRead = false;
+  const claims = new Proxy(valid().claims, {
+    get(target, key, receiver) {
+      if (key === "0") indexedRead = true;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  assert.equal(validateClaimEnvelope({ claims }).allowed, true);
+  assert.equal(indexedRead, false);
+});

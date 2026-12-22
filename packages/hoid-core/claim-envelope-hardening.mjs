@@ -7,20 +7,24 @@ function isRecord(value) {
   const prototype = Object.getPrototypeOf(value);
   return prototype === Object.prototype || prototype === null;
 }
-function isDenseDataArray(value) {
-  if (!Array.isArray(value)) return false;
-  for (let index = 0; index < value.length; index += 1) {
+function snapshotDenseDataArray(value) {
+  if (!Array.isArray(value)) return null;
+  const length = own(value, "length");
+  if (!Number.isSafeInteger(length) || length < 0) return null;
+  const snapshot = [];
+  for (let index = 0; index < length; index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-    if (!descriptor || !Object.hasOwn(descriptor, "value")) return false;
+    if (!descriptor || !Object.hasOwn(descriptor, "value")) return null;
+    snapshot.push(descriptor.value);
   }
-  return true;
+  return snapshot;
 }
 /** Structural validation only; not a sandbox for hostile Proxies. */
 export function validateClaimEnvelope(input) {
   try {
     if (!isRecord(input)) return { allowed: false, code: "INVALID_ENVELOPE" };
-    const claims = own(input, "claims");
-    if (!isDenseDataArray(claims) || claims.length === 0)
+    const claims = snapshotDenseDataArray(own(input, "claims"));
+    if (!claims || claims.length === 0)
       return { allowed: false, code: "INVALID_CLAIM_COLLECTION" };
     for (let index = 0; index < claims.length; index += 1) {
       const claim = claims[index];
@@ -28,16 +32,19 @@ export function validateClaimEnvelope(input) {
       const classification = own(claim, "classification");
       if (!["confirmed", "interpretation", "theory", "unknown"].includes(classification))
         return { allowed: false, code: "INVALID_CLASSIFICATION", index };
-      const evidence = own(claim, "evidence");
+      const rawEvidence = own(claim, "evidence");
       if (classification === "unknown") {
-        if (evidence !== undefined && (!isDenseDataArray(evidence) || evidence.length !== 0))
-          return { allowed: false, code: "UNKNOWN_HAS_EVIDENCE", index };
+        if (rawEvidence !== undefined) {
+          const evidence = snapshotDenseDataArray(rawEvidence);
+          if (!evidence || evidence.length !== 0)
+            return { allowed: false, code: "UNKNOWN_HAS_EVIDENCE", index };
+        }
         continue;
       }
-      if (!isDenseDataArray(evidence) || evidence.length === 0)
+      const evidence = snapshotDenseDataArray(rawEvidence);
+      if (!evidence || evidence.length === 0)
         return { allowed: false, code: "INVALID_EVIDENCE_COLLECTION", index };
-      for (let evidenceIndex = 0; evidenceIndex < evidence.length; evidenceIndex += 1) {
-        const locator = evidence[evidenceIndex];
+      for (const locator of evidence) {
         if (!isRecord(locator)) return { allowed: false, code: "INVALID_EVIDENCE_RECORD", index };
         const sourceId = own(locator, "sourceId");
         const bookId = own(locator, "bookId");

@@ -1,0 +1,9 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createPostgresEvidenceStore } from "./postgres-evidence-store.mjs";
+function fakePool(rows){const calls=[];const client={async query(sql,params=[]){calls.push({sql,params});return sql.includes("SELECT r.index_revision")?{rows:rows??[{index_revision:"index-r7",evidence_handle:"ev-001"},{index_revision:"index-r7",evidence_handle:"ev-002"}]}:{rows:[]};},release(){calls.push({released:true});}};return {calls,pool:{async connect(){return client;}}};}
+const scope={readerId:"reader-a",workId:"mistborn-final-empire",sourceId:"private-edition-a",editionId:"edition-es-a",expectedRevision:"index-r7"};
+test("uses transaction-local tenant scope and parameterized edition query",async()=>{const {pool,calls}=fakePool();const r=await createPostgresEvidenceStore(pool).readSourceHandles(scope);assert.deepEqual(r,{revision:"index-r7",handles:["ev-001","ev-002"]});assert.equal(calls[0].sql,"BEGIN READ ONLY");assert.deepEqual(calls[1].params,["reader-a","mistborn-final-empire"]);const q=calls.find(c=>c.sql?.includes("SELECT r.index_revision"));assert.deepEqual(q.params,["reader-a","mistborn-final-empire","private-edition-a","edition-es-a"]);assert.ok(calls.some(c=>c.sql==="COMMIT"));assert.ok(calls.some(c=>c.released));});
+test("rolls back and releases when index is missing",async()=>{const {pool,calls}=fakePool([]);await assert.rejects(()=>createPostgresEvidenceStore(pool).readSourceHandles(scope),/scope not found/);assert.ok(calls.some(c=>c.sql==="ROLLBACK"));assert.ok(calls.some(c=>c.released));});
+test("rejects unexpected scope before acquiring connection",async()=>{const {pool,calls}=fakePool();await assert.rejects(()=>createPostgresEvidenceStore(pool).readSourceHandles({...scope,isAdmin:true}),/scope/);assert.equal(calls.length,0);});
+test("rejects invalid pool",()=>assert.throws(()=>createPostgresEvidenceStore({}),/connect/));

@@ -91,8 +91,12 @@ export function authorizeSourceForEvidence({ sourceId, registry, grant, currentP
   const resolved = resolveSourceLineage(sourceId, registry);
   if (!resolved.allowed) return resolved;
   const source = registry.get(sourceId);
-  if (!source.work_ids.includes(grant.workId)) return { allowed: false, reason: "work_scope_mismatch" };
-  if (source.spoiler_scope === "cross_work") return { allowed: false, reason: "cross_work_source_requires_separate_review" };
+  for (const lineageId of resolved.lineage) {
+    const ancestor = registry.get(lineageId);
+    if (!ancestor.work_ids.includes(grant.workId)) return { allowed: false, reason: "work_scope_mismatch" };
+    if (ancestor.spoiler_scope === "cross_work") return { allowed: false, reason: "cross_work_source_requires_separate_review" };
+    if (ancestor.spoiler_level === "metadata_only") return { allowed: false, reason: "metadata_is_not_evidence" };
+  }
   if (source.spoiler_level === "metadata_only" || source.admission_state === "metadata_only") {
     return { allowed: false, reason: "metadata_is_not_evidence" };
   }

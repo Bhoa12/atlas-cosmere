@@ -27,8 +27,17 @@ function ports(overrides = {}) {
     }
   };
 }
-const run = p => executeHoidAnswer({
-  readerId: "reader-1", question: "Explain this connection.", readingContext, ...p
+
+// Pass only the four declared ports. The diagnostic calls array is test state,
+// not part of the production request contract.
+const run = (p, context = readingContext) => executeHoidAnswer({
+  readerId: "reader-1",
+  question: "Explain this connection.",
+  readingContext: context,
+  authorization: p.authorization,
+  model: p.model,
+  verifier: p.verifier,
+  publisher: p.publisher
 });
 
 test("runs authorization, provider, verifier, then atomic publisher in order", async () => {
@@ -103,7 +112,7 @@ test("snapshots proxy-backed records without invoking get traps", async () => {
     get() { getCalls++; throw new Error("get trap must not run"); }
   });
   const p = ports({ model: { async generate() { return hostileDraft; } } });
-  const result = await run({ ...p, readingContext: hostileContext });
+  const result = await run(p, hostileContext);
   assert.equal(result.status, "published");
   assert.equal(getCalls, 0);
 });
@@ -147,7 +156,6 @@ test("rejects invalid requests and missing ports before any external call", asyn
   assert.equal(result.status, "denied");
   assert.equal(p.calls.length, 0);
 });
-
 
 test("rejects a caller envelope with accessor-backed fields without invoking getters", async () => {
   let getterCalls = 0;

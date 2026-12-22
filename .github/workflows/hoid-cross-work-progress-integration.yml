@@ -6,6 +6,7 @@ on:
     paths:
       - "packages/hoid-core/answer-disclosure-orchestrator.mjs"
       - "packages/hoid-core/cross-work-progress.integration.test.mjs"
+      - "docs/hoid/CROSS_WORK_PROGRESS_INTEGRATION.md"
       - ".github/workflows/hoid-cross-work-progress-integration.yml"
   pull_request:
     paths:

@@ -1,0 +1,21 @@
+name: Hoid source admission policy
+on:
+  push:
+    branches:
+      - feat/hoid-source-admission-policy-run26
+  pull_request:
+    branches:
+      - feat/hoid-source-admission-policy-run26
+    paths:
+      - "packages/hoid-core/source-admission-policy.mjs"
+      - "packages/hoid-core/source-admission-policy.test.mjs"
+      - ".github/workflows/hoid-source-admission-policy.yml"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test packages/hoid-core/source-admission-policy.test.mjs

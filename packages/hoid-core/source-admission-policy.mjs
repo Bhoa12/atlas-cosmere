@@ -37,7 +37,7 @@ const stringArray = value => {
   const lengthDescriptor = Object.getOwnPropertyDescriptor(value, "length");
   if (!lengthDescriptor || !Number.isSafeInteger(lengthDescriptor.value)) return false;
   const keys = Reflect.ownKeys(value);
-  if (keys.some(key => key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\\d*)$/.test(key)))) return false;
+  if (keys.some(key => key !== "length" && (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key)))) return false;
   for (let i = 0; i < lengthDescriptor.value; i++) {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(i));
     if (!descriptor || !hasOwn(descriptor, "value") || typeof descriptor.value !== "string" || !descriptor.value.trim()) return false;

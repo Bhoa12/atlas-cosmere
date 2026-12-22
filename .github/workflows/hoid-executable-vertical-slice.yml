@@ -3,13 +3,14 @@ name: Hoid executable vertical slice
 on:
   push:
     branches:
-      - feat/hoid-executable-vertical-slice-run21
+      - fix/hoid-orchestrator-suite-port-fixture-run22
   pull_request:
     branches:
-      - feat/hoid-vertical-slice-composition-run20
       - feat/hoid-executable-vertical-slice-run21
+      - fix/hoid-orchestrator-suite-port-fixture-run22
     paths:
       - "packages/hoid-core/answer-disclosure-orchestrator.mjs"
+      - "packages/hoid-core/answer-disclosure-orchestrator.test.mjs"
       - "packages/hoid-core/vertical-slice-composition.integration.test.mjs"
       - ".github/workflows/hoid-executable-vertical-slice.yml"
 

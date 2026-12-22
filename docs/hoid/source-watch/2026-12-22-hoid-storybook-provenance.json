@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "record_id": "public-media-hoid-storybook-collection-2026",
+  "observed_on": "2026-12-22",
+  "source": {
+    "publisher": "Brandon Sanderson / Dragonsteel",
+    "type": "official_promotional_video",
+    "title": "Hoid's Storybook Collection | Episode 1: The Journey Begins",
+    "url": "https://www.youtube.com/watch?v=b0uc0Qpb7ak",
+    "published_on": "2026-02-06"
+  },
+  "classification": {
+    "canon_status": "explicitly_non_canon",
+    "scope": "promotional_media",
+    "spoiler_scope": "unknown_global",
+    "admission": "excluded_from_canonical_narrative_evidence",
+    "reason": "The official video description explicitly identifies the animated stories as non-canon to the Cosmere."
+  },
+  "policy": {
+    "allow_as_canonical_evidence": false,
+    "allow_as_chapter_summary_input": false,
+    "allow_as_embedding_input": false,
+    "allow_as_canonical_dependency_edge": false,
+    "allow_as_media_metadata": true,
+    "derivatives_inherit_exclusion": true,
+    "require_exact_work_edition_and_reading_boundary_for_future_admission": true
+  },
+  "content_handling": {
+    "store_transcript": false,
+    "store_excerpts": false,
+    "store_plot_summary": false,
+    "store_embeddings": false,
+    "metadata_only": true
+  },
+  "notes": [
+    "Official publication does not imply canonical status.",
+    "This record does not modify the declared private Cosmere/Roshar bibliography.",
+    "This record does not claim that private EPUB files are mounted, inspected, or imported."
+  ]
+}

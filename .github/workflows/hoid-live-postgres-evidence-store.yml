@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - "test/hoid-live-postgres-rls-evidence-store-run33"
+      - "fix/hoid-postgres-role-cleanup-guard-run35"
     paths:
       - "packages/hoid-core/postgres-evidence-store.*"
       - "migrations/hoid/**"

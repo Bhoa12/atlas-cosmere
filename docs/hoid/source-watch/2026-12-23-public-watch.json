@@ -1,0 +1,42 @@
+{
+  "observedAt": "2026-12-23T00:40:52+01:00",
+  "policy": "metadata-only; no narrative ingestion",
+  "observations": [
+    {
+      "source": "Arcanum recent entries",
+      "url": "https://wob.coppermind.net/recent/",
+      "observedPublicationDate": "2026-12-18",
+      "scope": "cross-work or unknown",
+      "admission": "quarantined",
+      "allowedUse": ["source existence metadata", "review queue"],
+      "prohibitedUse": ["ordinary retrieval", "summaries", "embeddings", "chapter evidence", "spoiler-bearing claims"]
+    },
+    {
+      "source": "Dragonsteel Nexus 2026",
+      "url": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/",
+      "observedPublicationDate": "2026-12-03",
+      "scope": "cross-work or unknown",
+      "admission": "quarantined",
+      "allowedUse": ["event metadata", "review queue"],
+      "prohibitedUse": ["ordinary retrieval", "summaries", "embeddings", "chapter evidence", "spoiler-bearing claims"]
+    },
+    {
+      "source": "The Fires of December publisher listing",
+      "url": "https://us.macmillan.com/books/9781250505897/thefiresofdecember/",
+      "scope": "bibliographic metadata",
+      "admission": "excluded-from-private-catalog-unless-user-authorizes",
+      "allowedUse": ["title and publisher metadata"],
+      "prohibitedUse": ["narrative ingestion", "chapter evidence", "progress inference"]
+    },
+    {
+      "source": "Hoid's Storybook Collection episode 1",
+      "url": "https://www.youtube.com/watch?v=b0uc0Qpb7ak",
+      "scope": "officially described as non-canon animation",
+      "admission": "non-canon-media-only",
+      "allowedUse": ["media metadata"],
+      "prohibitedUse": ["canonical evidence", "canonical dependency edges", "chapter summaries", "embeddings"]
+    }
+  ],
+  "privateCatalogueChanged": false,
+  "privateEpubsInspected": false
+}

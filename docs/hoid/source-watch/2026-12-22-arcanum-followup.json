@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-12-22",
+  "purpose": "Metadata-only adjudication of newly observed public Cosmere Q&A records.",
+  "sources": [
+    {
+      "source_id": "arcanum-dragonsteel-nexus-2026",
+      "url": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/",
+      "event_dates": [
+        "2026-12-03",
+        "2026-12-05"
+      ],
+      "classification": "cosmere_global",
+      "admission": "quarantined",
+      "chapter_safe_boundary": false,
+      "permitted_use": [
+        "source existence metadata",
+        "event date metadata"
+      ],
+      "prohibited_use": [
+        "ordinary retrieval",
+        "transcript ingestion",
+        "answer ingestion",
+        "excerpt ingestion",
+        "summary generation",
+        "embedding generation"
+      ],
+      "derivative_policy": "All summaries, embeddings, extracts, and other derivatives inherit quarantine."
+    },
+    {
+      "source_id": "arcanum-recent-records",
+      "url": "https://wob.coppermind.net/recent/?mode=recorded&page=3",
+      "event_dates": [
+        "2026-12-03",
+        "2026-10-01"
+      ],
+      "classification": "cross_work_or_unknown_scope",
+      "admission": "quarantined",
+      "chapter_safe_boundary": false,
+      "permitted_use": [
+        "source existence metadata",
+        "event date metadata"
+      ],
+      "prohibited_use": [
+        "ordinary retrieval",
+        "transcript ingestion",
+        "answer ingestion",
+        "excerpt ingestion",
+        "summary generation",
+        "embedding generation"
+      ],
+      "derivative_policy": "All derivatives inherit quarantine until each record has an independently reviewed, chapter-safe scope."
+    },
+    {
+      "source_id": "arcanum-recent-records-dec-5",
+      "url": "https://wob.coppermind.net/recent/?mode=recorded&page=1",
+      "event_dates": [
+        "2026-12-05"
+      ],
+      "classification": "cosmere_global",
+      "admission": "quarantined",
+      "chapter_safe_boundary": false,
+      "permitted_use": [
+        "source existence metadata",
+        "event date metadata"
+      ],
+      "prohibited_use": [
+        "ordinary retrieval",
+        "transcript ingestion",
+        "answer ingestion",
+        "excerpt ingestion",
+        "summary generation",
+        "embedding generation"
+      ],
+      "derivative_policy": "All derivatives inherit quarantine. Explicit author RAFO/non-answer records must not be transformed into inferred narrative claims."
+    }
+  ],
+  "catalogue_policy": {
+    "private_catalogue_changed": false,
+    "newly_discovered_work_admitted": false,
+    "private_epubs_inspected": false,
+    "copyrighted_text_stored": false,
+    "narrative_summaries_created": false
+  },
+  "review_requirements": [
+    "Keep public Q&A material outside chapter-scoped retrieval unless a human-reviewed mapping establishes an exact work, edition, and reading boundary.",
+    "Treat cross-work, future-work, author-intent, and RAFO material as global quarantine by default.",
+    "Do not infer missing records from differences between event pages and recent-entry indexes."
+  ]
+}

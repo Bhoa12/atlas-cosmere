@@ -8,6 +8,7 @@ export const SOURCE_STATES = Object.freeze([
 ]);
 export const SPOILER_SCOPES = Object.freeze(["none", "work_specific", "cross_work", "unknown"]);
 export const SPOILER_LEVELS = Object.freeze(["metadata_only", "minor", "major", "full", "unknown"]);
+export const SOURCE_KINDS = Object.freeze(["private_edition", "publisher_metadata", "author_event", "interview", "community_reference", "other"]);
 
 const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -20,6 +21,7 @@ export function validateSourceRecord(record) {
     if (!own(record, key)) return { valid: false, reason: `missing_${key}` };
   }
   if (typeof record.source_id !== "string" || !record.source_id.trim()) return { valid: false, reason: "invalid_source_id" };
+  if (!SOURCE_KINDS.includes(record.source_kind)) return { valid: false, reason: "invalid_source_kind" };
   if (!Array.isArray(record.work_ids) || record.work_ids.some(id => typeof id !== "string" || !id.trim())) {
     return { valid: false, reason: "invalid_work_ids" };
   }
@@ -93,6 +95,7 @@ export function authorizeSourceForEvidence({ sourceId, registry, grant, currentP
   const source = registry.get(sourceId);
   for (const lineageId of resolved.lineage) {
     const ancestor = registry.get(lineageId);
+    if (ancestor.policy_version !== currentPolicyVersion) return { allowed: false, reason: "source_policy_version_mismatch" };
     if (!ancestor.work_ids.includes(grant.workId)) return { allowed: false, reason: "work_scope_mismatch" };
     if (ancestor.spoiler_scope === "cross_work") return { allowed: false, reason: "cross_work_source_requires_separate_review" };
     if (ancestor.spoiler_level === "metadata_only") return { allowed: false, reason: "metadata_is_not_evidence" };

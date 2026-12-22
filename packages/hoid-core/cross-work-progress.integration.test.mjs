@@ -18,7 +18,7 @@ function composeCrossWorkRequest({ progress, revisions, session, mutateBeforePub
   const publisher = {
     async publishIfCurrent({ readerId, publicationGuard }) {
       trace.push("publish");
-      if (mutateBeforePublish) mutateBeforePublish();
+      if (mutateBeforePublish) mutateBeforePublish(revisions);
       if (readerId !== session.subjectId) {
         return { published: false, answerId: "", reason: "subject_mismatch" };
       }
@@ -124,17 +124,10 @@ test("cross-work question is published only when both exact work frontiers are s
 });
 
 test("a revision change in the secondary work blocks publication after generation", async () => {
-  let revisions;
   const { request, trace } = fixture({
     secondWorkProgress: 4,
-    mutateBeforePublish: () => revisions?.set("stormlight-1", "sa-r8")
+    mutateBeforePublish: currentRevisions => currentRevisions.set("stormlight-1", "sa-r8")
   });
-  revisions = new Map([
-    ["mistborn-final-empire", "mfe-r3"],
-    ["stormlight-1", "sa-r7"]
-  ]);
-  // Replace the fixture's publisher mutation target through its trusted closure.
-  // The mutation callback is invoked at the final publication boundary.
   const result = await executeHoidAnswer(request);
   assert.deepEqual(result, {
     status: "denied",

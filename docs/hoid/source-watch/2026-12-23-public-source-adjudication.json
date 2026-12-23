@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-23",
+  "purpose": "Metadata-only public-source adjudication. This file is not an authorized narrative source.",
+  "catalogPolicy": {
+    "privateCatalogIsAuthoritative": true,
+    "automaticCatalogExpansion": false,
+    "storePassages": false,
+    "storeTranscripts": false,
+    "storeSummaries": false,
+    "storeEmbeddings": false
+  },
+  "observations": [
+    {
+      "id": "arcanum-youtube-spoiler-stream-8-2026-12-18",
+      "source": "https://wob.coppermind.net/recent/?mode=recorded&page=1",
+      "event": "YouTube Spoiler Stream 8",
+      "eventDate": "2026-12-18",
+      "recordIds": [29, 30, 31],
+      "classification": "global_quarantine",
+      "scope": "cross_work_and_future_material",
+      "reason": "The recorded Q&A includes cross-work references and future-facing information. Preserve only event metadata and record identifiers; do not ingest answer text or derived narrative claims.",
+      "retrievalEligible": false,
+      "embeddingEligible": false,
+      "summaryEligible": false
+    },
+    {
+      "id": "arcanum-dragonsteel-nexus-2026-12-03",
+      "source": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/",
+      "event": "Dragonsteel Nexus 2026",
+      "eventDate": "2026-12-03",
+      "recordIds": [101, 108, 109],
+      "classification": "global_quarantine",
+      "scope": "cross_work_and_unpublished_material",
+      "reason": "The selected records discuss cross-work, character, or unpublished-material topics. Retain identifiers only; do not use as chapter evidence for the private catalog.",
+      "retrievalEligible": false,
+      "embeddingEligible": false,
+      "summaryEligible": false
+    },
+    {
+      "id": "arcanum-nexus-2027-featured-book-status-2026-12-18",
+      "source": "https://wob.coppermind.net/recent/?mode=recorded&page=1",
+      "event": "YouTube Spoiler Stream 8",
+      "eventDate": "2026-12-18",
+      "recordIds": [28],
+      "classification": "bibliographic_watch_only",
+      "scope": "unannounced_future_publication",
+      "reason": "A future featured-book announcement is pending. No work identity is inferred and no catalog entry is created.",
+      "retrievalEligible": false,
+      "embeddingEligible": false,
+      "summaryEligible": false
+    },
+    {
+      "id": "the-fires-of-december-publication-metadata",
+      "sources": [
+        "https://us.macmillan.com/books/9781250505897/thefiresofdecember/",
+        "https://www.brandonsanderson.com/pages/hoids-travails"
+      ],
+      "workTitle": "The Fires of December",
+      "classification": "external_bibliographic_only",
+      "scope": "cosmere_work_not_in_private_catalog",
+      "reason": "Publisher and author pages identify a Cosmere standalone associated with Hoid's Travails. It is not in the user's declared private EPUB catalog; do not add it or ingest sample chapters without explicit catalog authorization.",
+      "retrievalEligible": false,
+      "embeddingEligible": false,
+      "summaryEligible": false
+    }
+  ],
+  "enforcement": {
+    "quarantineIsInheritedByDerivedArtifacts": true,
+    "publicQandAIsNotChapterEvidence": true,
+    "unreleasedMaterialIsNeverCanonicalEvidence": true,
+    "externalBibliographyCannotAdvanceReaderProgress": true,
+    "unknownScopeFailsClosed": true
+  }
+}

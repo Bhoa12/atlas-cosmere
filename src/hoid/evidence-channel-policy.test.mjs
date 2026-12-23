@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { classifyEvidenceChannel } from "./evidence-channel-policy.mjs";
+const expected = { workId: "work-a", editionId: "edition-1", manifestRevision: "m7" };
+const book = { sourceKind: "book_text", admissionStatus: "admitted", quarantined: false, workId: "work-a", editionId: "edition-1", manifestRevision: "m7", chapterIndex: 4, readerFrontier: 4 };
+test("allows admitted book evidence at the exact frontier", () => assert.equal(classifyEvidenceChannel(book, expected).decision, "allow"));
+test("blocks evidence beyond the frontier", () => assert.equal(classifyEvidenceChannel({ ...book, chapterIndex: 5 }, expected).code, "BEYOND_READING_FRONTIER"));
+test("author Q&A remains external without book-only fields", () => { const r = classifyEvidenceChannel({ sourceKind: "author_qa", quarantined: false }); assert.equal(r.decision, "external_only"); assert.equal(r.usableForChapterAnswer, false); });
+test("publisher metadata cannot ground chapter answers", () => assert.equal(classifyEvidenceChannel({ sourceKind: "publisher_metadata" }).decision, "external_only"));
+test("quarantined external material stays quarantined", () => assert.equal(classifyEvidenceChannel({ sourceKind: "author_interview", quarantined: true }).code, "QUARANTINED_EXTERNAL_SOURCE"));
+test("rejects cross-edition evidence", () => assert.equal(classifyEvidenceChannel({ ...book, editionId: "edition-2" }, expected).code, "SCOPE_MISMATCH"));
+test("rejects unadmitted book sources", () => assert.equal(classifyEvidenceChannel({ ...book, admissionStatus: "candidate" }, expected).code, "SOURCE_NOT_ADMITTED"));
+test("fails closed on accessor-backed records", () => { const x = { ...book }; Object.defineProperty(x, "chapterIndex", { get() { throw Error("must not execute"); } }); assert.equal(classifyEvidenceChannel(x, expected).code, "MALFORMED_RECORD"); });

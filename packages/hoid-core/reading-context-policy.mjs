@@ -41,14 +41,17 @@ export function evaluateReadingEvidence(progress, evidence) {
 
 export function filterReadingEvidence(progress, evidenceItems) {
   if (!Array.isArray(evidenceItems)) {
-    return { allowed: [], rejected: [{ evidence: evidenceItems, reason: "INVALID_EVIDENCE_COLLECTION" }] };
+    return { allowed: [], rejected: [{ evidenceId: null, reason: "INVALID_EVIDENCE_COLLECTION" }] };
   }
   const allowed = [];
   const rejected = [];
   for (const evidence of evidenceItems) {
     const decision = evaluateReadingEvidence(progress, evidence);
     if (decision.allowed) allowed.push(evidence);
-    else rejected.push({ evidence, reason: decision.reason });
+    else rejected.push({
+      evidenceId: isNonEmptyString(evidence?.id) ? evidence.id : null,
+      reason: decision.reason
+    });
   }
   return { allowed, rejected };
 }

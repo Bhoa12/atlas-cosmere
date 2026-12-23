@@ -1,18 +1,22 @@
 const fail = code => ({ ok: false, code });
 
+function hasControl(value) {
+  return /[\u0000-\u001f\u007f]/.test(value);
+}
+
 function decodeSegment(segment) {
   try {
     const value = decodeURIComponent(segment);
     if (!value || value === "." || value === ".." ||
-        /[\\/\\0-\\x1f\\x7f]/.test(value) || value.includes(":")) return null;
+        value.includes("/") || value.includes("\\") ||
+        hasControl(value) || value.includes(":")) return null;
     return value;
   } catch { return null; }
 }
 
 function decodePath(path) {
   if (typeof path !== "string" || !path || path.startsWith("/") ||
-      path.startsWith("//") || path.includes("\\\\") ||
-      /[\\0-\\x1f\\x7f]/.test(path) || path.includes("?") ||
+      path.includes("\\") || hasControl(path) || path.includes("?") ||
       /^[a-z][a-z0-9+.-]*:/i.test(path)) return null;
   const raw = path.split("/");
   if (raw.some(part => !part)) return null;
@@ -28,8 +32,8 @@ function decodePath(path) {
 export function resolveEpubReference(opfPath, href) {
   const base = decodePath(opfPath);
   if (!base) return fail("OPF_PATH_INVALID");
-  if (typeof href !== "string" || !href || /[\\0-\\x1f\\x7f]/.test(href) ||
-      href.includes("\\\\") || href.includes("?")) return fail("REFERENCE_INVALID");
+  if (typeof href !== "string" || !href || hasControl(href) ||
+      href.includes("\\") || href.includes("?")) return fail("REFERENCE_INVALID");
 
   const hashAt = href.indexOf("#");
   if (hashAt !== -1 && href.indexOf("#", hashAt + 1) !== -1) return fail("FRAGMENT_INVALID");
@@ -45,7 +49,7 @@ export function resolveEpubReference(opfPath, href) {
   const fragment = rawFragment === null ? null : (() => {
     try {
       const decoded = decodeURIComponent(rawFragment);
-      return decoded && !/[\\0-\\x1f\\x7f]/.test(decoded) ? decoded : null;
+      return decoded && !hasControl(decoded) ? decoded : null;
     } catch { return null; }
   })();
   if (rawFragment !== null && fragment === null) return fail("FRAGMENT_INVALID");

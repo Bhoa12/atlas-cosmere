@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-12-23",
+  "record_id": "public-work-candidate-the-fires-of-december",
+  "title": "The Fires of December",
+  "author": "Brandon Sanderson",
+  "work_universe_claim": "Cosmere",
+  "series_label": "Hoid's Travails",
+  "publication": {
+    "publisher": "Tor Books",
+    "format_recorded": "hardcover",
+    "on_sale_date": "2026-12-08",
+    "isbn_13": "9781250462657",
+    "official_url": "https://us.macmillan.com/books/9781250462657/thefiresofdecember/"
+  },
+  "catalogue_status": "external_candidate_not_user_authorized",
+  "ingestion_status": "metadata_only_not_imported",
+  "retrieval_status": "excluded",
+  "spoiler_scope": "unknown",
+  "policy": {
+    "may_expand_private_catalogue": false,
+    "may_create_reading_progress": false,
+    "may_enter_canonical_retrieval": false,
+    "may_ingest_publisher_synopsis_or_sample": false,
+    "may_create_embeddings_or_derivatives": false,
+    "requires_explicit_user_authorization_for_catalogue_admission": true,
+    "requires_actual_edition_and_progress_boundary_before_narrative_use": true
+  },
+  "provenance": [
+    {
+      "kind": "publisher_metadata",
+      "url": "https://us.macmillan.com/books/9781250462657/thefiresofdecember/",
+      "observed_date": "2026-12-23"
+    },
+    {
+      "kind": "author_catalogue_metadata",
+      "url": "https://www.brandonsanderson.com/pages/standalones-cosmere",
+      "observed_date": "2026-12-23"
+    }
+  ],
+  "notes": [
+    "This public bibliographic candidate does not alter the user's declared private catalogue.",
+    "The publisher identifies the work as a Cosmere novel and labels it Hoid's Travails.",
+    "No narrative synopsis, sample text, transcript, excerpt, summary, or embedding is stored."
+  ]
+}

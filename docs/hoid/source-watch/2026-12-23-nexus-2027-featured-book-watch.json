@@ -1,0 +1,13 @@
+{
+  "record_type": "bibliographic_watch",
+  "source": "Arcanum recent entries",
+  "event": "YouTube Spoiler Stream 8",
+  "event_date": "2026-12-18",
+  "entry_id": 28,
+  "subject": "Dragonsteel Nexus 2027 featured book",
+  "status": "announced_but_not_identified",
+  "catalogue_admission": "not_authorized",
+  "narrative_retrieval_allowed": false,
+  "stored_content": "identifier_and_status_metadata_only",
+  "note": "The public entry confirms a future featured book but does not identify it. Do not infer title, Cosmere status, reading order, or narrative content."
+}

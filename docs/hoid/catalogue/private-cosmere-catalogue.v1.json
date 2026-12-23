@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "catalogue_id": "user-private-cosmere-library",
+  "catalogue_revision": 1,
+  "recorded_on": "2026-12-23",
+  "provenance": "user_declared_catalogue",
+  "access_status": "metadata_only_source_files_not_mounted",
+  "copyright_policy": {
+    "store_full_text": false,
+    "store_long_excerpts": false,
+    "allow_original_evidence_backed_summaries": true,
+    "require_source_locator_for_narrative_claims": true
+  },
+  "works": [
+    {"id":"mistborn-final-empire","title":"El Imperio Final","series":"Nacidos de la Bruma","sequence":1,"source_group":"cosmere.epub"},
+    {"id":"mistborn-well-of-ascension","title":"El Pozo de la Ascensión","series":"Nacidos de la Bruma","sequence":2,"source_group":"cosmere.epub"},
+    {"id":"mistborn-hero-of-ages","title":"El Héroe de las Eras","series":"Nacidos de la Bruma","sequence":3,"source_group":"cosmere.epub"},
+    {"id":"mistborn-alloy-of-law","title":"Aleación de ley","series":"Nacidos de la Bruma","sequence":4,"source_group":"cosmere.epub"},
+    {"id":"mistborn-shadows-of-self","title":"Sombras de identidad","series":"Nacidos de la Bruma","sequence":5,"source_group":"cosmere.epub"},
+    {"id":"mistborn-bands-of-mourning","title":"Brazales de Duelo","series":"Nacidos de la Bruma","sequence":6,"source_group":"cosmere.epub"},
+    {"id":"mistborn-lost-metal","title":"El metal perdido","series":"Nacidos de la Bruma","sequence":7,"source_group":"cosmere.epub"},
+    {"id":"warbreaker","title":"El aliento de los dioses","source_group":"cosmere.epub"},
+    {"id":"elantris","title":"Elantris","source_group":"cosmere.epub"},
+    {"id":"white-sand-vol-1","title":"Arena blanca vol. 1","series":"Arena blanca","sequence":1,"source_group":"cosmere.epub"},
+    {"id":"white-sand-vol-2","title":"Arena blanca vol. 2","series":"Arena blanca","sequence":2,"source_group":"cosmere.epub"},
+    {"id":"white-sand-vol-3","title":"Arena blanca vol. 3","series":"Arena blanca","sequence":3,"source_group":"cosmere.epub"},
+    {"id":"tress-emerald-sea","title":"Trenza del mar Esmeralda","source_group":"cosmere.epub"},
+    {"id":"yumi-nightmare-painter","title":"Yumi y el pintor de pesadillas","source_group":"cosmere.epub"},
+    {"id":"sunlit-man","title":"El Hombre Iluminado","source_group":"cosmere.epub"},
+    {"id":"isles-emberdark","title":"Islas de la ascuaoscura","source_group":"cosmere.epub"},
+    {"id":"arcanum-unbounded","title":"Arcanum ilimitado","source_group":"cosmere.epub"},
+    {"id":"stormlight-way-of-kings","title":"El camino de los reyes","series":"El Archivo de las Tormentas","sequence":1,"source_group":"roshar_epubs"},
+    {"id":"stormlight-words-of-radiance","title":"Palabras radiantes","series":"El Archivo de las Tormentas","sequence":2,"source_group":"roshar_epubs"},
+    {"id":"stormlight-oathbringer","title":"Juramentada","series":"El Archivo de las Tormentas","sequence":3,"source_group":"roshar_epubs"},
+    {"id":"stormlight-rhythm-of-war","title":"El ritmo de la guerra","series":"El Archivo de las Tormentas","sequence":4,"source_group":"roshar_epubs"},
+    {"id":"stormlight-wind-and-truth","title":"Viento y verdad","series":"El Archivo de las Tormentas","sequence":5,"source_group":"roshar_epubs"},
+    {"id":"edgedancer","title":"Danzante del Filo","series":"El Archivo de las Tormentas","source_group":"roshar_epubs"},
+    {"id":"dawnshard","title":"Esquirla del amanecer","series":"El Archivo de las Tormentas","source_group":"roshar_epubs"}
+  ],
+  "ingestion_invariants": [
+    "A catalogue declaration is not proof that source bytes are accessible.",
+    "No chapter manifest, page count, reading frontier, evidence, summary, or embedding may be created until the corresponding EPUB has been inspected.",
+    "Each imported work must receive an edition identifier and a content-derived manifest revision.",
+    "Progress is isolated by reader, work, and edition.",
+    "Cross-work retrieval requires an explicit server-authorized plan and per-work progress checks."
+  ]
+}

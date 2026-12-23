@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-23",
+  "record_type": "external_source_watch",
+  "source": {
+    "publisher": "Arcanum / The Coppermind",
+    "event": "Blightfall Celebration Livestream",
+    "event_date": "2026-10-01",
+    "record_number": 130,
+    "url": "https://wob.coppermind.net/recent/?mode=recorded&page=3",
+    "subject_tag": "hoid_narrator_reliability"
+  },
+  "classification": {
+    "source_kind": "author_q_and_a",
+    "scope": "cross_work_unknown",
+    "admission": "quarantined",
+    "retrieval_allowed": false,
+    "embedding_allowed": false,
+    "summary_derivatives_allowed": false,
+    "claim_evidence_allowed": false
+  },
+  "handling": {
+    "store_answer_text": false,
+    "store_transcript": false,
+    "store_excerpt": false,
+    "requires_snapshot_hash_before_review": true,
+    "requires_authenticated_scope_review": true,
+    "quarantine_inheritance": true
+  },
+  "policy_link": "docs/hoid/narrator-provenance-policy.md",
+  "notes": "Metadata and locator only. No Q&A answer, quotation, plot detail, or narrative inference is stored."
+}

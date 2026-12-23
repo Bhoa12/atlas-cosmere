@@ -10,7 +10,8 @@ export function openEpubArchive(input,options={}){
  try{
   if(!(input instanceof Uint8Array))return fail("ARCHIVE_BYTES_REQUIRED");
   const b=Buffer.from(input.buffer,input.byteOffset,input.byteLength),lim={...defaults,...options};
-  if(b.length<22||b.length>lim.maxArchiveBytes)return fail("ARCHIVE_SIZE_LIMIT");
+  if(b.length>lim.maxArchiveBytes)return fail("ARCHIVE_SIZE_LIMIT");
+  if(b.length<22)return fail("ZIP_EOCD_MISSING");
   const end=eocd(b);if(end<0)return fail("ZIP_EOCD_MISSING");
   if(b.readUInt16LE(end+4)||b.readUInt16LE(end+6)||b.readUInt16LE(end+8)!==b.readUInt16LE(end+10))return fail("MULTI_DISK_UNSUPPORTED");
   const count=b.readUInt16LE(end+10),size=b.readUInt32LE(end+12),offset=b.readUInt32LE(end+16);

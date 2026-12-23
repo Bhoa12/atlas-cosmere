@@ -24,8 +24,9 @@ An evidence item is allowed only when all of the following hold:
 6. Book, edition and manifest identifiers match exactly.
 7. Evidence ordinal is not later than the reader's last completed ordinal.
 
-Any missing or malformed field denies access. The filter returns rejected evidence
-separately so callers can log reason codes without sending rejected content to a model.
+Any missing or malformed field denies access. The filter returns allowed evidence separately
+and rejected descriptors containing only an evidence ID and reason code—never rejected
+narrative content. Do not send rejected records or unfiltered retrieval results to a model.
 
 ## Integration invariant
 

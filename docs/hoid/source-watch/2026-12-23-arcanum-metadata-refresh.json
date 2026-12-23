@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-23",
+  "source": "Arcanum recent entries",
+  "policy": "metadata-only; do not ingest question text, answers, transcripts, summaries, or embeddings",
+  "events": [
+    {
+      "event": "YouTube Spoiler Stream 8",
+      "eventDate": "2026-12-18",
+      "observedEntryIds": [
+        39,
+        40,
+        41,
+        42,
+        45,
+        46
+      ]
+    },
+    {
+      "event": "Dragonsteel Nexus 2026",
+      "eventDate": "2026-12-03",
+      "observedEntryIds": [
+        131
+      ]
+    }
+  ],
+  "handling": "quarantine all associated narrative content and derivatives until a reader-specific authorization policy can establish safe scope"
+}

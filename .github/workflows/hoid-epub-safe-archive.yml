@@ -1,0 +1,20 @@
+name: Hoid safe EPUB archive
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/epub-safe-archive.mjs"
+      - "packages/hoid-core/epub-safe-archive.test.mjs"
+      - "docs/hoid/catalogue/epub-safe-archive-reader.md"
+      - ".github/workflows/hoid-epub-safe-archive.yml"
+  push:
+    branches:
+      - "feat/hoid-epub-safe-archive-reader-run15"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/epub-safe-archive.test.mjs

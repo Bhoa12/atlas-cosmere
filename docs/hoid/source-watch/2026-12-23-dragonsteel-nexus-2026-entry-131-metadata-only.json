@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "source": "Arcanum",
+  "event": "Dragonsteel Nexus 2026",
+  "eventDate": "2026-12-03",
+  "entryId": 131,
+  "observedDate": "2026-12-23",
+  "classification": "external_author_qa",
+  "scope": "unknown_cross_work",
+  "admission": "quarantined",
+  "allowedUse": ["source_locator", "event_metadata"],
+  "deniedUse": ["chapter_evidence", "narrative_retrieval", "summaries", "embeddings", "recommendation_rationale"],
+  "inheritQuarantine": true,
+  "contentStored": false,
+  "reason": "New public Q&A locator. Keep the answer and any narrative derivatives outside reader-grounded retrieval until scope and spoiler policy are reviewed."
+}

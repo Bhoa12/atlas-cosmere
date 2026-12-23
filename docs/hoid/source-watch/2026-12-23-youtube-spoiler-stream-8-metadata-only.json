@@ -1,0 +1,22 @@
+{
+  "record_type": "public_source_watch",
+  "source": "Arcanum recent entries",
+  "event": "YouTube Spoiler Stream 8",
+  "event_date": "2026-12-18",
+  "checked_at": "2026-12-23",
+  "entry_ids": [29, 30, 31],
+  "classification": "cross_work_or_unknown_scope",
+  "admission": "quarantined",
+  "retrieval_allowed": false,
+  "derivative_policy": "inherit_quarantine",
+  "stored_content": "identifiers_and_metadata_only",
+  "prohibited_material": [
+    "question_text",
+    "answer_text",
+    "transcripts",
+    "excerpts",
+    "summaries",
+    "embeddings"
+  ],
+  "note": "The public index exposes narrative Q&A entries. Record identifiers only; do not treat public availability as chapter authorization."
+}

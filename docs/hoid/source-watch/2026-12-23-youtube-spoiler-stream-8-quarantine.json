@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-12-23",
+  "source_id": "arcanum-youtube-spoiler-stream-8",
+  "source_title": "YouTube Spoiler Stream 8",
+  "event_date": "2026-12-18",
+  "source_url": "https://wob.coppermind.net/recent/",
+  "observed_entry_ids": [20, 25, 26, 27, 28, 29, 30, 31, 33, 34, 35, 36, 49, 50, 76],
+  "scope": "cross-work_and_newly_published_work",
+  "spoiler_classification": "unknown_or_global",
+  "admission_status": "quarantined",
+  "retrieval_status": "excluded",
+  "derivative_policy": "all_derivatives_inherit_quarantine",
+  "prohibited_uses": [
+    "ordinary_retrieval",
+    "chapter_summary_generation",
+    "evidence_generation",
+    "embedding_generation",
+    "canonical_dependency_edges",
+    "recommendation_rationales"
+  ],
+  "adjudication": {
+    "answers_ingested": false,
+    "transcripts_ingested": false,
+    "excerpts_ingested": false,
+    "summaries_created": false,
+    "embeddings_created": false,
+    "chapter_scope_verified": false
+  },
+  "notes": [
+    "Recent Arcanum results include cross-work Q&A and material referring to The Fires of December.",
+    "Entry identifiers and event metadata only; no question or answer text is reproduced.",
+    "No mapping to the user's private editions or reading progress is asserted."
+  ]
+}

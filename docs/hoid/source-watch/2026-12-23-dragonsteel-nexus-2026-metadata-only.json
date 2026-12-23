@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "observed_on": "2026-12-23",
+  "source": "Arcanum / Coppermind Words of Brandon event archive",
+  "event": "Dragonsteel Nexus 2026",
+  "event_dates": [
+    "2026-12-03",
+    "2026-12-05"
+  ],
+  "observed_entry_ids": [
+    23,
+    25,
+    64,
+    70,
+    72,
+    73
+  ],
+  "classification": "external_event_metadata",
+  "admission": "quarantined_global",
+  "scope": "cross_work_or_unknown",
+  "permitted_use": [
+    "source_locator",
+    "event_date",
+    "entry_identifier"
+  ],
+  "prohibited_use": [
+    "answer_text",
+    "transcript",
+    "excerpt",
+    "summary",
+    "embedding",
+    "chapter_evidence"
+  ],
+  "derivative_policy": "all_derivatives_inherit_quarantine",
+  "catalogue_effect": "none",
+  "note": "Identifiers only. No Q&A content or narrative revelations are stored."
+}

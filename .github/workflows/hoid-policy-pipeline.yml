@@ -1,0 +1,25 @@
+name: Hoid policy pipeline
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/policy-pipeline.mjs"
+      - "packages/hoid-core/policy-pipeline.test.mjs"
+      - ".github/workflows/hoid-policy-pipeline.yml"
+  push:
+    branches:
+      - "feat/hoid-policy-pipeline-composition-run12"
+    paths:
+      - "packages/hoid-core/policy-pipeline.mjs"
+      - "packages/hoid-core/policy-pipeline.test.mjs"
+      - ".github/workflows/hoid-policy-pipeline.yml"
+permissions:
+  contents: read
+jobs:
+  policy-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test packages/hoid-core/policy-pipeline.test.mjs

@@ -1,0 +1,27 @@
+name: Hoid EPUB reference resolution
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/epub-reference.mjs"
+      - "packages/hoid-core/epub-reference.test.mjs"
+      - "docs/hoid/catalogue/epub-reference-resolution.md"
+      - ".github/workflows/hoid-epub-reference.yml"
+  push:
+    branches:
+      - "feat/hoid-opf-reference-validation-run16"
+    paths:
+      - "packages/hoid-core/epub-reference.mjs"
+      - "packages/hoid-core/epub-reference.test.mjs"
+      - "docs/hoid/catalogue/epub-reference-resolution.md"
+      - ".github/workflows/hoid-epub-reference.yml"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test packages/hoid-core/epub-reference.test.mjs

@@ -1,0 +1,33 @@
+{
+  "record_type": "public_source_watch",
+  "source": "Arcanum recent entries",
+  "event": "YouTube Spoiler Stream 8",
+  "event_date": "2026-12-18",
+  "checked_at": "2026-12-23",
+  "entry_ids": [
+    36,
+    37,
+    38
+  ],
+  "classification": "external_author_qa",
+  "scope": "cross_work_or_unknown",
+  "admission": "quarantined_global",
+  "permitted_use": [
+    "source_locator",
+    "event_metadata",
+    "entry_identifier"
+  ],
+  "prohibited_use": [
+    "question_text",
+    "answer_text",
+    "transcripts",
+    "excerpts",
+    "summaries",
+    "embeddings",
+    "chapter_evidence",
+    "recommendation_rationale"
+  ],
+  "derivative_policy": "inherit_quarantine",
+  "content_stored": false,
+  "note": "Newly observed Arcanum locators only. No Q&A content or narrative derivatives are retained."
+}

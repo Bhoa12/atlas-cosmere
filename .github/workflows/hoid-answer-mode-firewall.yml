@@ -1,0 +1,28 @@
+name: Hoid explicit answer-mode firewall
+on:
+  push:
+    branches:
+      - feat/hoid-explicit-answer-intent-firewall-run11
+    paths:
+      - "packages/hoid-core/answer-mode-policy.mjs"
+      - "packages/hoid-core/answer-mode-policy.test.mjs"
+      - "docs/hoid/answer-mode-firewall.md"
+      - ".github/workflows/hoid-answer-mode-firewall.yml"
+  pull_request:
+    paths:
+      - "packages/hoid-core/answer-mode-policy.mjs"
+      - "packages/hoid-core/answer-mode-policy.test.mjs"
+      - "docs/hoid/answer-mode-firewall.md"
+      - ".github/workflows/hoid-answer-mode-firewall.yml"
+permissions:
+  contents: read
+jobs:
+  answer-mode-firewall:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run answer-mode policy tests
+        run: node --test packages/hoid-core/answer-mode-policy.test.mjs

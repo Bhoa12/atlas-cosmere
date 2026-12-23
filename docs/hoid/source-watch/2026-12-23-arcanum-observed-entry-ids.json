@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-12-23",
+  "source": "https://wob.coppermind.net/recent/",
+  "policy": "metadata-only-quarantine",
+  "narrativeContentStored": false,
+  "entries": [
+    { "event": "YouTube Spoiler Stream 8", "eventDate": "2026-12-18", "entryId": 39, "status": "quarantined" },
+    { "event": "YouTube Spoiler Stream 8", "eventDate": "2026-12-18", "entryId": 40, "status": "quarantined" },
+    { "event": "YouTube Spoiler Stream 8", "eventDate": "2026-12-18", "entryId": 41, "status": "quarantined" },
+    { "event": "YouTube Spoiler Stream 8", "eventDate": "2026-12-18", "entryId": 42, "status": "quarantined" },
+    { "event": "YouTube Spoiler Stream 8", "eventDate": "2026-12-18", "entryId": 43, "status": "quarantined" },
+    { "event": "YouTube Spoiler Stream 8", "eventDate": "2026-12-18", "entryId": 44, "status": "quarantined" },
+    { "event": "YouTube Spoiler Stream 8", "eventDate": "2026-12-18", "entryId": 45, "status": "quarantined" },
+    { "event": "YouTube Spoiler Stream 8", "eventDate": "2026-12-18", "entryId": 46, "status": "quarantined" },
+    { "event": "YouTube Spoiler Stream 8", "eventDate": "2026-12-18", "entryId": 51, "status": "quarantined" },
+    { "event": "YouTube Spoiler Stream 8", "eventDate": "2026-12-18", "entryId": 52, "status": "quarantined" },
+    { "event": "YouTube Spoiler Stream 8", "eventDate": "2026-12-18", "entryId": 53, "status": "quarantined" },
+    { "event": "Dragonsteel Nexus 2026", "eventDate": "2026-12-03", "entryId": 131, "status": "quarantined" }
+  ]
+}

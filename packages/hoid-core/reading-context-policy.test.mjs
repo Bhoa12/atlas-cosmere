@@ -51,16 +51,21 @@ test("rejects malformed or negative evidence ordinals", () => {
   assert.equal(evaluateReadingEvidence(progress, null).reason, "INVALID_INPUT");
 });
 
-test("partitions a mixed collection without leaking rejected items", () => {
+test("partitions allowed evidence while returning metadata-only rejection descriptors", () => {
   const result = filterReadingEvidence(progress, [
     evidence({ id: "safe" }),
     evidence({ id: "future", unitOrdinal: 99 }),
     evidence({ id: "other-book", bookId: "elantris" })
   ]);
   assert.deepEqual(result.allowed.map(x => x.id), ["safe"]);
-  assert.deepEqual(result.rejected.map(x => x.reason), ["BEYOND_READER_PROGRESS", "BOOK_MISMATCH"]);
+  assert.deepEqual(result.rejected, [
+    { evidenceId: "future", reason: "BEYOND_READER_PROGRESS" },
+    { evidenceId: "other-book", reason: "BOOK_MISMATCH" }
+  ]);
+  assert.equal(Object.hasOwn(result.rejected[0], "evidence"), false);
 });
 
-test("rejects a non-array collection", () => {
-  assert.equal(filterReadingEvidence(progress, null).rejected[0].reason, "INVALID_EVIDENCE_COLLECTION");
+test("rejects a non-array collection without returning supplied content", () => {
+  const result = filterReadingEvidence(progress, null);
+  assert.deepEqual(result.rejected, [{ evidenceId: null, reason: "INVALID_EVIDENCE_COLLECTION" }]);
 });

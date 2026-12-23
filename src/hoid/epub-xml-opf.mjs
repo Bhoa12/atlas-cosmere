@@ -4,16 +4,17 @@ const CONTAINER_NS = 'urn:oasis:names:tc:opendocument:xmlns:container';
 
 function fail(code) { const error = new Error(code); error.code = code; throw error; }
 function decodeXmlText(value) {
-  return value.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (_, e) => {
+  const decoded = value.replace(/&(#x[0-9a-fA-F]+|#\\d+|amp|lt|gt|quot|apos);/g, (_, e) => {
     if (e === 'amp') return '&'; if (e === 'lt') return '<'; if (e === 'gt') return '>';
     if (e === 'quot') return '"'; if (e === 'apos') return "'";
     const n = e.startsWith('#x') ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
     if (!Number.isInteger(n) || n < 1 || n > 0x10ffff || (n >= 0xd800 && n <= 0xdfff) ||
       (n < 0x20 && ![9, 10, 13].includes(n))) fail('XML_INVALID_CHARACTER_REFERENCE');
     return String.fromCodePoint(n);
-  }).replace(/&[^;\s<]+;/g, () => fail('XML_UNKNOWN_ENTITY'));
+  }).replace(/&[^;\\s<]+;/g, () => fail('XML_UNKNOWN_ENTITY'));
   const residual = value.replace(/&(?:#x[0-9a-fA-F]+|#\\d+|amp|lt|gt|quot|apos);/g, '');
   if (residual.includes('&')) fail('XML_UNKNOWN_ENTITY');
+  return decoded;
 }
 function splitName(name) {
   const p = name.split(':');

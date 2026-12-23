@@ -38,7 +38,6 @@ test("never returns candidate text after publication denial", async () => {
  const r=await executePolicyPipeline(f.request,f.ports); assert.deepEqual(r,{ok:false,code:"PUBLICATION_DENIED"});
  assert.equal(JSON.stringify(r).includes("synthetic answer"),false);
 });
-
 test("rejects sparse evidence handle arrays before generation", async () => {
  const f=fixture({async authorizeRetrieval(){f.calls.push("authorize");const handles=[];handles.length=1;return {allowed:true,evidenceHandles:handles,policyRevision:"p"};}});
  const r=await executePolicyPipeline(f.request,f.ports); assert.equal(r.code,"RETRIEVAL_DENIED"); assert.deepEqual(f.calls,["context","authorize"]);
@@ -47,4 +46,16 @@ test("rejects accessor-backed request fields without invoking them", async () =>
  const f=fixture(); let invoked=false;
  Object.defineProperty(f.request,"question",{enumerable:true,get(){invoked=true;return "secret";}});
  const r=await executePolicyPipeline(f.request,f.ports); assert.equal(r.code,"INVALID_REQUEST"); assert.equal(invoked,false); assert.deepEqual(f.calls,[]);
+});
+test("rejects a resolved context for a different work or edition", async () => {
+ const f=fixture({async resolveContext(){f.calls.push("context");return {scope:{readerId:"r1",workId:"other",editionId:"e1"},snapshot:{progressRevision:"p1"},retrievalPlan:{mode:"in_book"}};}});
+ const r=await executePolicyPipeline(f.request,f.ports); assert.equal(r.code,"CONTEXT_SCOPE_MISMATCH"); assert.deepEqual(f.calls,["context"]);
+});
+test("rejects a retrieval plan whose mode differs from the explicit intent", async () => {
+ const f=fixture({async resolveContext(){f.calls.push("context");return {scope:{readerId:"r1",workId:"w1",editionId:"e1"},snapshot:{progressRevision:"p1"},retrievalPlan:{mode:"external_cosmere"}};}});
+ const r=await executePolicyPipeline(f.request,f.ports); assert.equal(r.code,"CONTEXT_DENIED"); assert.deepEqual(f.calls,["context"]);
+});
+test("rejects unknown answer modes before resolving context", async () => {
+ const f=fixture(); f.request.intent.mode="unrestricted";
+ const r=await executePolicyPipeline(f.request,f.ports); assert.equal(r.code,"INVALID_REQUEST"); assert.deepEqual(f.calls,[]);
 });

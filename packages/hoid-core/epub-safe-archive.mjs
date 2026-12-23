@@ -30,8 +30,9 @@ export function openEpubArchive(input,options={}){
    if(us>lim.maxEntryBytes)return fail("ENTRY_SIZE_LIMIT");
    if((cs===0&&us>0)||(cs>0&&us/cs>lim.maxCompressionRatio))return fail("COMPRESSION_RATIO_LIMIT");
    const name=decode.decode(b.subarray(p+46,p+46+nl));
-   if(!safePath(name)||name.endsWith("/"))return fail("UNSAFE_ENTRY_PATH");
+   if(!safePath(name))return fail("UNSAFE_ENTRY_PATH");
    if((made>>>8)===3&&(((attrs>>>16)&0xf000)===0xa000))return fail("SYMLINK_ENTRY_UNSUPPORTED");
+   if(name.endsWith("/")){p=next;continue;}
    if(entries.has(name))return fail("DUPLICATE_ENTRY_PATH");
    entries.set(name,{flags,method,crc,cs,us,local});p=next;
   }
@@ -42,8 +43,8 @@ export function openEpubArchive(input,options={}){
     if(path!=="META-INF/container.xml"&&!path.endsWith(".opf")&&!/\.(?:ncx|xhtml)$/i.test(path))return fail("ENTRY_NOT_METADATA_ALLOWLISTED");
     const e=entries.get(path);if(!e)return fail("ENTRY_NOT_FOUND");
     const s=e.local;if(s+30>offset||b.readUInt32LE(s)!==0x04034b50)return fail("LOCAL_HEADER_INVALID");
-    const flags=b.readUInt16LE(s+6),method=b.readUInt16LE(s+8),nl=b.readUInt16LE(s+26),el=b.readUInt16LE(s+28);
-    if(flags!==e.flags||method!==e.method)return fail("LOCAL_CENTRAL_MISMATCH");
+    const flags=b.readUInt16LE(s+6),method=b.readUInt16LE(s+8),localCrc=b.readUInt32LE(s+14),localCs=b.readUInt32LE(s+18),localUs=b.readUInt32LE(s+22),nl=b.readUInt16LE(s+26),el=b.readUInt16LE(s+28);
+    if(flags!==e.flags||method!==e.method||localCrc!==e.crc||localCs!==e.cs||localUs!==e.us)return fail("LOCAL_CENTRAL_MISMATCH");
     if(decode.decode(b.subarray(s+30,s+30+nl))!==path)return fail("LOCAL_NAME_MISMATCH");
     const a=s+30+nl+el,z=a+e.cs;if(z>offset)return fail("ENTRY_DATA_BOUNDS");
     const compressed=b.subarray(a,z),data=e.method===0?Buffer.from(compressed):inflateRawSync(compressed,{maxOutputLength:lim.maxEntryBytes});

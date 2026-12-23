@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "source": "Arcanum / YouTube Spoiler Stream 8",
+  "event_date": "2026-12-18",
+  "observed_on": "2026-12-23",
+  "entries": [
+    {
+      "id": 39,
+      "classification": "author_statement",
+      "spoiler_scope": "unknown",
+      "quarantine": "global"
+    },
+    {
+      "id": 40,
+      "classification": "author_statement",
+      "spoiler_scope": "unknown",
+      "quarantine": "global"
+    },
+    {
+      "id": 41,
+      "classification": "author_statement",
+      "spoiler_scope": "unknown",
+      "quarantine": "global"
+    }
+  ],
+  "policy": {
+    "store_answer_text": false,
+    "store_question_text": false,
+    "store_transcripts": false,
+    "create_embeddings": false,
+    "allow_chapter_retrieval": false,
+    "allow_derivatives": false
+  },
+  "note": "Identifiers and provenance only. No narrative claims or Q&A content are retained."
+}

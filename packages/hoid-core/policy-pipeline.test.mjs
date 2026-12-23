@@ -38,3 +38,13 @@ test("never returns candidate text after publication denial", async () => {
  const r=await executePolicyPipeline(f.request,f.ports); assert.deepEqual(r,{ok:false,code:"PUBLICATION_DENIED"});
  assert.equal(JSON.stringify(r).includes("synthetic answer"),false);
 });
+
+test("rejects sparse evidence handle arrays before generation", async () => {
+ const f=fixture({async authorizeRetrieval(){f.calls.push("authorize");const handles=[];handles.length=1;return {allowed:true,evidenceHandles:handles,policyRevision:"p"};}});
+ const r=await executePolicyPipeline(f.request,f.ports); assert.equal(r.code,"RETRIEVAL_DENIED"); assert.deepEqual(f.calls,["context","authorize"]);
+});
+test("rejects accessor-backed request fields without invoking them", async () => {
+ const f=fixture(); let invoked=false;
+ Object.defineProperty(f.request,"question",{enumerable:true,get(){invoked=true;return "secret";}});
+ const r=await executePolicyPipeline(f.request,f.ports); assert.equal(r.code,"INVALID_REQUEST"); assert.equal(invoked,false); assert.deepEqual(f.calls,[]);
+});

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-23",
+  "record_type": "external_source_watch",
+  "source": {
+    "publisher": "Arcanum / The Coppermind",
+    "event": "YouTube Spoiler Stream 8",
+    "event_date": "2026-12-18",
+    "locator": "https://wob.coppermind.net/recent/",
+    "observed_record_range": [36, 46]
+  },
+  "classification": {
+    "source_kind": "author_q_and_a",
+    "scope": "cross_work_unknown",
+    "admission": "quarantined",
+    "retrieval_allowed": false,
+    "embedding_allowed": false,
+    "summary_derivatives_allowed": false,
+    "claim_evidence_allowed": false
+  },
+  "handling": {
+    "store_answer_text": false,
+    "store_transcript": false,
+    "store_excerpt": false,
+    "quarantine_inheritance": true,
+    "requires_authenticated_scope_review": true
+  },
+  "notes": "Metadata and locator only. The event is explicitly spoiler-oriented; no question text, answer text, plot details, or narrative inference are retained."
+}

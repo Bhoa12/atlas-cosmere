@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-23",
+  "source": "Arcanum",
+  "event": "YouTube Spoiler Stream 8",
+  "eventDate": "2026-12-18",
+  "sourceUrl": "https://wob.coppermind.net/recent/?mode=recorded&page=1",
+  "recordedEntryIds": [28, 29, 30, 31],
+  "classification": "external_author_q_and_a",
+  "spoilerScope": "cross_work_or_unknown",
+  "admission": "quarantined",
+  "allowedUses": ["bibliographic_metadata", "source_watch"],
+  "prohibitedUses": [
+    "chapter_evidence",
+    "ordinary_retrieval",
+    "summaries",
+    "embeddings",
+    "narrative_dependency_edges",
+    "recommendation_rationale"
+  ],
+  "derivativePolicy": "quarantine_inherited",
+  "contentPolicy": "Store identifiers and metadata only; do not copy questions, answers, transcripts, excerpts, summaries, or plot details."
+}

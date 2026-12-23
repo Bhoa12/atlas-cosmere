@@ -1,0 +1,19 @@
+name: Hoid private catalogue
+on:
+  pull_request:
+    paths:
+      - "src/hoid/private-source-catalogue.*"
+      - "docs/hoid/private-source-catalogue.md"
+      - ".github/workflows/hoid-private-catalogue.yml"
+  push:
+    branches:
+      - "feat/hoid-canonical-private-catalogue-run11"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/private-source-catalogue.test.mjs

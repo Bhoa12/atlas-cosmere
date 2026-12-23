@@ -64,7 +64,14 @@ export function parseSafeXml(input, options = {}) {
       i = e + 2; continue;
     }
     if (input.startsWith('<!', i)) fail('XML_DECLARATION_FORBIDDEN');
-    const e = input.indexOf('>', i + 1); if (e < 0) fail('XML_TAG_UNTERMINATED');
+    let e = i + 1; let quote = '';
+    for (; e < input.length; e++) {
+      const ch = input[e];
+      if (quote) { if (ch === quote) quote = ''; }
+      else if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === '>') break;
+    }
+    if (e >= input.length || quote) fail('XML_TAG_UNTERMINATED');
     const token = input.slice(i, e + 1); i = e + 1;
     if (token.startsWith('</')) {
       const m = /^<\/([A-Za-z_][A-Za-z0-9._:-]*)\s*>$/.exec(token);
@@ -74,6 +81,7 @@ export function parseSafeXml(input, options = {}) {
     }
     const tag = startTag(token); if (tag.attrs.length > limits.maxAttributes) fail('XML_ATTRIBUTE_LIMIT');
     const parent = stack.at(-1); const ns = Object.assign(Object.create(null), parent.ns);
+    if (!ns.xml) ns.xml = XML_NS;
     for (const a of tag.attrs) {
       if (a.qName === 'xmlns') ns[''] = a.value;
       else if (a.qName.startsWith('xmlns:')) ns[a.qName.slice(6)] = a.value;

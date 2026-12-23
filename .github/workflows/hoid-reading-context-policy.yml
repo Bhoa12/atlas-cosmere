@@ -1,0 +1,20 @@
+name: Hoid reading-context policy
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/reading-context-policy.mjs"
+      - "packages/hoid-core/reading-context-policy.test.mjs"
+      - "docs/hoid/security/reading-context-policy.md"
+      - ".github/workflows/hoid-reading-context-policy.yml"
+  push:
+    branches:
+      - "feat/hoid-reading-context-policy-run11"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/reading-context-policy.test.mjs

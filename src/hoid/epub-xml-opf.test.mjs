@@ -25,3 +25,10 @@ test('enforces input, depth and node limits', () => {
  assert.throws(() => parseSafeXml('<a><b><c/></b></a>', { maxDepth: 1 }), { code: 'XML_DEPTH_LIMIT' });
  assert.throws(() => parseSafeXml('<a><b/><c/></a>', { maxNodes: 2 }), { code: 'XML_NODE_LIMIT' });
 });
+
+test('handles quoted greater-than signs and the predefined xml namespace', () => {
+ const node = parseSafeXml('<x xml:lang="en" label="a > b"/>');
+ assert.equal(node.attributes.find(a => a.localName === 'lang').namespaceURI, 'http://www.w3.org/XML/1998/namespace');
+ assert.equal(node.attributes.find(a => a.localName === 'label').value, 'a > b');
+});
+test('rejects a bare ampersand', () => assert.throws(() => parseSafeXml('<x>bad & text</x>'), { code: 'XML_UNKNOWN_ENTITY' }));

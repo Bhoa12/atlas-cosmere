@@ -12,6 +12,8 @@ function decodeXmlText(value) {
       (n < 0x20 && ![9, 10, 13].includes(n))) fail('XML_INVALID_CHARACTER_REFERENCE');
     return String.fromCodePoint(n);
   }).replace(/&[^;\s<]+;/g, () => fail('XML_UNKNOWN_ENTITY'));
+  const residual = value.replace(/&(?:#x[0-9a-fA-F]+|#\\d+|amp|lt|gt|quot|apos);/g, '');
+  if (residual.includes('&')) fail('XML_UNKNOWN_ENTITY');
 }
 function splitName(name) {
   const p = name.split(':');

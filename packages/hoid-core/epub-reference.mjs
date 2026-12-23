@@ -41,7 +41,7 @@ export function resolveEpubReference(opfPath, href) {
   if (target === null || (rawPath && /^[a-z][a-z0-9+.-]*:/i.test(rawPath)))
     return fail("REFERENCE_PATH_UNSAFE");
 
-  const resolved = base.slice(0, -1).concat(target);
+  const resolved = rawPath === "" ? base : base.slice(0, -1).concat(target);
   const fragment = rawFragment === null ? null : (() => {
     try {
       const decoded = decodeURIComponent(rawFragment);

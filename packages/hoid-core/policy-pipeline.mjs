@@ -1,36 +1,70 @@
-const isRecord = value => value !== null && typeof value === "object" && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
-function exactRecord(value, keys) {
-  if (!isRecord(value)) return false;
-  const actual = Reflect.ownKeys(value);
-  return actual.length === keys.length && keys.every(key => {
-    const d = Object.getOwnPropertyDescriptor(value, key);
-    return d && Object.hasOwn(d, "value");
-  });
+function recordValues(value, keys) {
+  try {
+    if (value === null || typeof value !== "object") return null;
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) return null;
+    const own = Reflect.ownKeys(value);
+    if (own.length !== keys.length || keys.some(k => !own.includes(k))) return null;
+    const out = Object.create(null);
+    for (const key of keys) {
+      const d = Object.getOwnPropertyDescriptor(value, key);
+      if (!d || !Object.hasOwn(d, "value")) return null;
+      out[key] = d.value;
+    }
+    return out;
+  } catch { return null; }
+}
+function denseStrings(value) {
+  try {
+    if (!Array.isArray(value)) return null;
+    const descriptors = Object.getOwnPropertyDescriptors(value);
+    const length = descriptors.length?.value;
+    if (!Number.isSafeInteger(length) || length < 1) return null;
+    const result = [];
+    for (let i = 0; i < length; i++) {
+      const d = descriptors[String(i)];
+      if (!d || !Object.hasOwn(d, "value") || typeof d.value !== "string" || !d.value) return null;
+      result.push(d.value);
+    }
+    if (Reflect.ownKeys(value).some(k => k !== "length" && !(typeof k === "string" && /^(0|[1-9][0-9]*)$/.test(k) && Number(k) < length))) return null;
+    return Object.freeze(result);
+  } catch { return null; }
 }
 export async function executePolicyPipeline(request, ports) {
-  const required = ["resolveContext", "authorizeRetrieval", "generate", "verify", "publish"];
-  if (!exactRecord(ports, required) || required.some(k => typeof ports[k] !== "function"))
-    return Object.freeze({ ok: false, code: "INVALID_PIPELINE_PORTS" });
-  if (!exactRecord(request, ["readerSession", "intent", "question"]) || !request.readerSession ||
-      !exactRecord(request.intent, ["mode", "workId", "editionId"]) ||
-      typeof request.question !== "string" || !request.question.trim())
-    return Object.freeze({ ok: false, code: "INVALID_REQUEST" });
   try {
-    const context = await ports.resolveContext(Object.freeze({ readerSession: request.readerSession, intent: request.intent }));
-    if (!exactRecord(context, ["scope", "snapshot", "retrievalPlan"]) || !context.scope || !context.snapshot || !context.retrievalPlan)
+    const required = ["resolveContext", "authorizeRetrieval", "generate", "verify", "publish"];
+    const p = recordValues(ports, required);
+    if (!p || required.some(k => typeof p[k] !== "function"))
+      return Object.freeze({ ok: false, code: "INVALID_PIPELINE_PORTS" });
+    const req = recordValues(request, ["readerSession", "intent", "question"]);
+    const intent = req && recordValues(req.intent, ["mode", "workId", "editionId"]);
+    if (!req || !req.readerSession || !intent || typeof req.question !== "string" || !req.question.trim())
+      return Object.freeze({ ok: false, code: "INVALID_REQUEST" });
+
+    const contextRaw = await p.resolveContext(Object.freeze({ readerSession: req.readerSession, intent: Object.freeze(intent) }));
+    const context = recordValues(contextRaw, ["scope", "snapshot", "retrievalPlan"]);
+    if (!context || !context.scope || !context.snapshot || !context.retrievalPlan)
       return Object.freeze({ ok: false, code: "CONTEXT_DENIED" });
-    const auth = await ports.authorizeRetrieval(Object.freeze({ scope: context.scope, snapshot: context.snapshot, retrievalPlan: context.retrievalPlan, intent: request.intent }));
-    if (!exactRecord(auth, ["allowed", "evidenceHandles", "policyRevision"]) || auth.allowed !== true ||
-        !Array.isArray(auth.evidenceHandles) || auth.evidenceHandles.length === 0 || typeof auth.policyRevision !== "string")
+
+    const authRaw = await p.authorizeRetrieval(Object.freeze({ scope: context.scope, snapshot: context.snapshot, retrievalPlan: context.retrievalPlan, intent: Object.freeze(intent) }));
+    const auth = recordValues(authRaw, ["allowed", "evidenceHandles", "policyRevision"]);
+    const handles = auth && denseStrings(auth.evidenceHandles);
+    if (!auth || auth.allowed !== true || !handles || typeof auth.policyRevision !== "string" || !auth.policyRevision)
       return Object.freeze({ ok: false, code: "RETRIEVAL_DENIED" });
-    const draft = await ports.generate(Object.freeze({ question: request.question, intent: request.intent, scope: context.scope, evidenceHandles: Object.freeze([...auth.evidenceHandles]) }));
-    if (!exactRecord(draft, ["candidate", "providerId"]) || typeof draft.candidate !== "string" || typeof draft.providerId !== "string")
+
+    const draftRaw = await p.generate(Object.freeze({ question: req.question, intent: Object.freeze(intent), scope: context.scope, evidenceHandles: handles }));
+    const draft = recordValues(draftRaw, ["candidate", "providerId"]);
+    if (!draft || typeof draft.candidate !== "string" || typeof draft.providerId !== "string")
       return Object.freeze({ ok: false, code: "GENERATION_INVALID" });
-    const verified = await ports.verify(Object.freeze({ candidate: draft.candidate, evidenceHandles: Object.freeze([...auth.evidenceHandles]), scope: context.scope, intent: request.intent }));
-    if (!exactRecord(verified, ["approved", "claimSetRevision"]) || verified.approved !== true || typeof verified.claimSetRevision !== "string")
+
+    const verifiedRaw = await p.verify(Object.freeze({ candidate: draft.candidate, evidenceHandles: handles, scope: context.scope, intent: Object.freeze(intent) }));
+    const verified = recordValues(verifiedRaw, ["approved", "claimSetRevision"]);
+    if (!verified || verified.approved !== true || typeof verified.claimSetRevision !== "string" || !verified.claimSetRevision)
       return Object.freeze({ ok: false, code: "VERIFICATION_DENIED" });
-    const published = await ports.publish(Object.freeze({ candidate: draft.candidate, scope: context.scope, snapshot: context.snapshot, policyRevision: auth.policyRevision, claimSetRevision: verified.claimSetRevision }));
-    if (!exactRecord(published, ["committed", "publicationId"]) || published.committed !== true || typeof published.publicationId !== "string")
+
+    const publishedRaw = await p.publish(Object.freeze({ candidate: draft.candidate, scope: context.scope, snapshot: context.snapshot, policyRevision: auth.policyRevision, claimSetRevision: verified.claimSetRevision }));
+    const published = recordValues(publishedRaw, ["committed", "publicationId"]);
+    if (!published || published.committed !== true || typeof published.publicationId !== "string" || !published.publicationId)
       return Object.freeze({ ok: false, code: "PUBLICATION_DENIED" });
     return Object.freeze({ ok: true, publicationId: published.publicationId });
   } catch {

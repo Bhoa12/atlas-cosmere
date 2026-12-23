@@ -40,7 +40,7 @@ export function openEpubArchive(input,options={}){
   let total=0;
   return {ok:true,entryNames:[...entries.keys()],readMetadataEntry(path){
    try{
-    if(path!=="META-INF/container.xml"&&!path.endsWith(".opf")&&!/\.(?:ncx|xhtml)$/i.test(path))return fail("ENTRY_NOT_METADATA_ALLOWLISTED");
+    if(path!=="META-INF/container.xml"&&!path.endsWith(".opf")&&!path.endsWith(".ncx")&&!(Array.isArray(lim.navigationPaths)&&lim.navigationPaths.includes(path)))return fail("ENTRY_NOT_METADATA_ALLOWLISTED");
     const e=entries.get(path);if(!e)return fail("ENTRY_NOT_FOUND");
     const s=e.local;if(s+30>offset||b.readUInt32LE(s)!==0x04034b50)return fail("LOCAL_HEADER_INVALID");
     const flags=b.readUInt16LE(s+6),method=b.readUInt16LE(s+8),localCrc=b.readUInt32LE(s+14),localCs=b.readUInt32LE(s+18),localUs=b.readUInt32LE(s+22),nl=b.readUInt16LE(s+26),el=b.readUInt16LE(s+28);

@@ -8,6 +8,8 @@ test("rejects traversal paths",()=>assert.equal(openEpubArchive(zip([["../secret
 test("rejects duplicate paths",()=>assert.equal(openEpubArchive(zip([["OPS/a.opf","a"],["OPS/a.opf","b"]])).code,"DUPLICATE_ENTRY_PATH"));
 test("enforces archive size",()=>assert.equal(openEpubArchive(new Uint8Array(64),{maxArchiveBytes:32}).code,"ARCHIVE_SIZE_LIMIT"));
 test("rejects non-ZIP bytes",()=>assert.equal(openEpubArchive(Buffer.from("no zip")).code,"ZIP_EOCD_MISSING"));
-test("rejects reading chapter body",()=>{const a=openEpubArchive(zip([["OPS/ch.xhtml","body"]]));assert.equal(a.readMetadataEntry("OPS/ch.xhtml").code,"ENTRY_NOT_METADATA_ALLOWLISTED");});
+test("rejects reading chapter body",()=>{const a=openEpubArchive(zip([["OPS/ch.xhtml","body"],["OPS/nav.xhtml","<nav/>"]]));assert.equal(a.readMetadataEntry("OPS/ch.xhtml").code,"ENTRY_NOT_METADATA_ALLOWLISTED");assert.equal(a.readMetadataEntry("OPS/nav.xhtml").code,"ENTRY_NOT_METADATA_ALLOWLISTED");const nav=openEpubArchive(zip([["OPS/nav.xhtml","<nav/>"]]),{navigationPaths:["OPS/nav.xhtml"]});assert.equal(nav.readMetadataEntry("OPS/nav.xhtml").ok,true);});
 test("detects CRC corruption",()=>{const b=zip([["OPS/a.opf","metadata"]]);b[30+"OPS/a.opf".length]^=1;const a=openEpubArchive(b);assert.equal(a.readMetadataEntry("OPS/a.opf").code,"ENTRY_INTEGRITY_FAILURE");});
 test("rejects non-byte input",()=>assert.equal(openEpubArchive("bytes").code,"ARCHIVE_BYTES_REQUIRED"));
+
+test("accepts safe directory records without exposing them",()=>{const a=openEpubArchive(zip([["OPS/",""],["OPS/book.opf","x"]]));assert.equal(a.ok,true);assert.equal(a.entryNames.includes("OPS/"),false);});

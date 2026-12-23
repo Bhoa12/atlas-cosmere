@@ -1,0 +1,21 @@
+name: Hoid Source Admission Policy
+
+on:
+  pull_request:
+    paths:
+      - "src/hoid/security/source-admission-policy.mjs"
+      - "src/hoid/security/source-admission-policy.test.mjs"
+      - ".github/workflows/hoid-source-admission-policy.yml"
+  push:
+    branches:
+      - "feat/hoid-external-source-quarantine-run11"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/security/source-admission-policy.test.mjs

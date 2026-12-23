@@ -26,8 +26,10 @@ test("rejects malformed percent escapes and encoded separators", () => {
 });
 test("rejects unsafe OPF paths", () => {
   assert.equal(resolveEpubReference("../package.opf", "nav.xhtml").code, "OPF_PATH_INVALID");
+  assert.equal(resolveEpubReference("OPS\\package.opf", "nav.xhtml").code, "OPF_PATH_INVALID");
 });
 test("rejects malformed fragments", () => {
   assert.equal(resolveEpubReference("OPS/package.opf", "nav.xhtml#%ZZ").code, "FRAGMENT_INVALID");
   assert.equal(resolveEpubReference("OPS/package.opf", "nav.xhtml#").code, "FRAGMENT_INVALID");
+  assert.equal(resolveEpubReference("OPS/package.opf", "nav.xhtml#bad%00id").code, "FRAGMENT_INVALID");
 });

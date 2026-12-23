@@ -1,5 +1,5 @@
 const EXTERNAL_ONLY = new Set(["author_qa","author_interview","publisher_metadata","marketing_sample","fan_reference"]);
-const REQUIRED = ["sourceKind","admissionStatus","quarantined","workId","editionId","manifestRevision","chapterIndex","readerFrontier"];
+const REQUIRED_BOOK = ["admissionStatus","quarantined","workId","editionId","manifestRevision","chapterIndex","readerFrontier"];
 function ownDataRecord(value) {
   if (value === null || typeof value !== "object") return null;
   try {
@@ -15,15 +15,17 @@ function ownDataRecord(value) {
 }
 /** External commentary is never chapter evidence, even when authoritative. */
 export function classifyEvidenceChannel(input, expected) {
-  const record = ownDataRecord(input), scope = ownDataRecord(expected);
-  if (!record || !scope) return { decision: "deny", code: "MALFORMED_RECORD" };
-  for (const key of REQUIRED) if (!Object.hasOwn(record, key)) return { decision: "deny", code: "MISSING_FIELD" };
+  const record = ownDataRecord(input);
+  if (!record || typeof record.sourceKind !== "string") return { decision: "deny", code: "MALFORMED_RECORD" };
   if (EXTERNAL_ONLY.has(record.sourceKind)) return {
     decision: "external_only",
-    code: record.quarantined ? "QUARANTINED_EXTERNAL_SOURCE" : "NOT_CHAPTER_EVIDENCE",
+    code: record.quarantined === true ? "QUARANTINED_EXTERNAL_SOURCE" : "NOT_CHAPTER_EVIDENCE",
     usableForChapterAnswer: false
   };
   if (record.sourceKind !== "book_text") return { decision: "deny", code: "UNKNOWN_SOURCE_KIND" };
+  const scope = ownDataRecord(expected);
+  if (!scope) return { decision: "deny", code: "MALFORMED_SCOPE" };
+  for (const key of REQUIRED_BOOK) if (!Object.hasOwn(record, key)) return { decision: "deny", code: "MISSING_FIELD" };
   if (record.admissionStatus !== "admitted" || record.quarantined !== false) return { decision: "deny", code: "SOURCE_NOT_ADMITTED" };
   if (record.workId !== scope.workId || record.editionId !== scope.editionId || record.manifestRevision !== scope.manifestRevision)
     return { decision: "deny", code: "SCOPE_MISMATCH" };

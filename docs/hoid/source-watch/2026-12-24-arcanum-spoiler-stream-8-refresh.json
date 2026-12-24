@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "observedOn": "2026-12-24",
+  "source": {
+    "title": "YouTube Spoiler Stream 8",
+    "eventDate": "2026-12-18",
+    "publisher": "Arcanum",
+    "url": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/"
+  },
+  "admission": "quarantined",
+  "narrativeEvidenceEnabled": false,
+  "storedFields": ["entryId", "eventDate", "sourceUrl", "classification"],
+  "excludedFields": ["questionText", "answerText", "transcript", "summary", "narrativeExcerpt"],
+  "newlyObservedEntryIds": [53, 54, 56, 57, 59, 60],
+  "entryClassification": {
+    "53": "future-publication-metadata",
+    "54": "non-canonical-hypothetical-discussion",
+    "56": "cross-work-character-continuity",
+    "57": "unpublished-backstory-and-cross-work-spoiler-risk",
+    "59": "cross-work-cosmere-connection",
+    "60": "unresolved-worldbuilding-question"
+  },
+  "classification": {
+    "default": "cross-work-spoiler-risk",
+    "notes": "Identifiers and coarse risk labels only. Do not infer the contents of unobserved entry IDs or promote these records to reader-facing evidence."
+  },
+  "catalogueMutation": false
+}

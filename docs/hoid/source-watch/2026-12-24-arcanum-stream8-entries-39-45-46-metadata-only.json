@@ -1,0 +1,31 @@
+{
+  "record_type": "public_source_watch",
+  "source": "Arcanum recent modified entries",
+  "source_url": "https://wob.coppermind.net/recent/?mode=modified&page=1",
+  "event": "YouTube Spoiler Stream 8",
+  "event_date": "2026-12-18",
+  "checked_at": "2026-12-24",
+  "newly_observed_entry_ids": [39, 45, 46],
+  "classification": "public_author_qa_unknown_scope",
+  "risk_categories": [
+    "global_spoiler_quarantine",
+    "cross_work_or_unknown_scope",
+    "reader_progress_not_bound",
+    "future_publication_metadata"
+  ],
+  "admission": "quarantined",
+  "retrieval_allowed": false,
+  "derivative_policy": "inherit_global_quarantine",
+  "stored_content": "provenance_identifiers_and_risk_metadata_only",
+  "prohibited_material": [
+    "question_text",
+    "answer_text",
+    "transcripts",
+    "quotes",
+    "excerpts",
+    "summaries",
+    "theories",
+    "embeddings"
+  ],
+  "note": "Only entry identifiers and coarse risk classes are retained. The public Q&A entries and all derivatives remain globally quarantined; no chapter-level authorization is inferred."
+}

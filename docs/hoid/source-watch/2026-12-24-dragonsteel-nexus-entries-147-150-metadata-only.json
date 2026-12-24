@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "observedOn": "2026-12-24",
+  "source": {
+    "publisher": "Arcanum / Coppermind Words of Brandon",
+    "event": "Dragonsteel Nexus 2026",
+    "eventDate": "2026-12-03",
+    "eventUrl": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/",
+    "indexUrl": "https://wob.coppermind.net/recent/?mode=created"
+  },
+  "newlyObservedEntryIds": [147, 148, 149, 150],
+  "classification": "author_process_and_unpublished_project_metadata",
+  "admission": "quarantined_global",
+  "narrativeEvidenceEnabled": false,
+  "catalogueMutation": false,
+  "storedFields": ["entryId", "eventDate", "sourceUrl", "classification"],
+  "excludedContent": [
+    "questionText",
+    "answerText",
+    "transcript",
+    "excerpt",
+    "summary",
+    "theory",
+    "narrativeClaim",
+    "embedding"
+  ],
+  "derivativePolicy": "all_derivatives_inherit_quarantine",
+  "note": "Identifiers only. The entries concern author-process or unpublished-project context; no narrative content or inference about private-book chapters is retained."
+}

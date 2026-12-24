@@ -11,7 +11,7 @@
   "narrativeEvidenceEnabled": false,
   "storedFields": ["entryId", "eventDate", "sourceUrl", "classification"],
   "excludedFields": ["questionText", "answerText", "transcript", "summary", "narrativeExcerpt"],
-  "newlyObservedEntryIds": [54, 56, 57, 59, 60],
+  "newlyObservedEntryIds": [53, 54, 56, 57, 59, 60],
   "classification": {
     "default": "cross-work-spoiler-risk",
     "notes": "Identifiers only. Do not infer the contents of unobserved entry IDs or promote these records to reader-facing evidence."

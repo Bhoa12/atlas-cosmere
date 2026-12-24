@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "observed_on": "2026-12-24",
+  "source": "Arcanum recent-entry archive",
+  "source_url": "https://wob.coppermind.net/recent/",
+  "event": "YouTube Spoiler Stream 8",
+  "event_date": "2026-12-18",
+  "observed_entry_ids": [23, 24, 25, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41],
+  "previously_recorded_ids": [29, 30, 31],
+  "newly_observed_ids": [23, 24, 25, 27, 28, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41],
+  "classification": "external_event_metadata",
+  "admission": "quarantined_global",
+  "scope": "cross_work_or_unknown",
+  "permitted_use": ["source_locator", "event_date", "entry_identifier"],
+  "prohibited_use": ["question_text", "answer_text", "transcript", "excerpt", "summary", "embedding", "chapter_evidence"],
+  "derivative_policy": "all_derivatives_inherit_quarantine",
+  "catalogue_effect": "none",
+  "note": "Identifier-only observation. Narrative Q&A content is intentionally not copied into this repository."
+}

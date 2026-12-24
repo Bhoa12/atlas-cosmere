@@ -34,11 +34,11 @@ test("canonical reader identity has no declared mapping to PostgreSQL subject id
   assert.ok(!postgresFactory.includes("readerId"));
 });
 
-test("PostgreSQL locked snapshot omits four canonical fence dimensions", () => {
+test("PostgreSQL locked snapshot does not explicitly bind all six canonical fence dimensions", () => {
   assert.deepEqual(missing(commandExpected, postgresSnapshot), [
-    "manifestDigest", "chapterOrdinal", "authorizationRevision",
-    "sourceCatalogRevision", "evidenceSetDigest"
-  ].filter(key => key !== "progressRevision"));
+    "manifestDigest", "progressRevision", "chapterOrdinal",
+    "authorizationRevision", "sourceCatalogRevision", "evidenceSetDigest"
+  ]);
   assert.ok(postgresSnapshot.includes("revision"));
   // A generic revision cannot substitute for distinct manifest, policy,
   // catalogue, chapter and evidence-set values.

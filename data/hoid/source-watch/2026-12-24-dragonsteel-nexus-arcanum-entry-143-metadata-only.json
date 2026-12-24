@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-24",
+  "source": {
+    "name": "Arcanum — Dragonsteel Nexus 2026",
+    "url": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/",
+    "eventDate": "2026-12-03"
+  },
+  "entries": [
+    {
+      "id": 143,
+      "riskCategories": [
+        "public-author-qa",
+        "global-cosmere-spoiler-risk",
+        "unreviewed-external-source"
+      ],
+      "quarantine": "global",
+      "retrievalEligible": false,
+      "storedPayload": "identifier-and-provenance-metadata-only"
+    }
+  ],
+  "handling": {
+    "questionsAnswersTranscriptsExcerptsSummariesTheoriesEmbeddingsStored": false,
+    "derivativesQuarantined": true,
+    "privateEpubAccessed": false,
+    "catalogueChanged": false
+  }
+}

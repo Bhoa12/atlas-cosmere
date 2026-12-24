@@ -1,0 +1,24 @@
+name: Hoid reading publication fence
+
+on:
+  pull_request:
+    paths:
+      - "src/hoid/security/reading-publication-fence.*"
+      - "docs/hoid/security/reading-publication-fence.md"
+      - ".github/workflows/hoid-reading-publication-fence.yml"
+  push:
+    branches:
+      - "feat/hoid-response-publication-fence-run12"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test src/hoid/security/reading-publication-fence.test.mjs

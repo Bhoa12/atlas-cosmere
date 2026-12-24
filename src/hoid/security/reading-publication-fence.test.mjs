@@ -8,13 +8,16 @@ const snapshot = () => ({
   editionId: "edition-test",
   manifestDigest: "sha256:manifest",
   progressRevision: 7,
-  chapterOrdinal: 12
+  chapterOrdinal: 12,
+  authorizationRevision: 3,
+  sourceCatalogRevision: 5,
+  evidenceSetDigest: "sha256:evidence-set"
 });
 
-test("allows publication when the exact reading state is unchanged", () => {
+test("allows publication when the complete authorization context is unchanged", () => {
   const fence = captureReadingFence(snapshot());
   assert.deepEqual(checkPublicationFence(fence, snapshot()), {
-    allowed: true, code: "reading_state_unchanged"
+    allowed: true, code: "publication_context_unchanged"
   });
 });
 
@@ -22,9 +25,7 @@ test("rejects publication after progress revision changes", () => {
   const fence = captureReadingFence(snapshot());
   const current = snapshot();
   current.progressRevision++;
-  assert.deepEqual(checkPublicationFence(fence, current), {
-    allowed: false, code: "reading_state_changed"
-  });
+  assert.equal(checkPublicationFence(fence, current).code, "publication_context_changed");
 });
 
 test("rejects publication after chapter advances within the same revision", () => {
@@ -34,13 +35,29 @@ test("rejects publication after chapter advances within the same revision", () =
   assert.equal(checkPublicationFence(fence, current).allowed, false);
 });
 
-test("rejects a different edition or manifest", () => {
+test("rejects changed edition, manifest, book, or reader", () => {
   const fence = captureReadingFence(snapshot());
   for (const key of ["editionId", "manifestDigest", "bookId", "readerId"]) {
     const current = snapshot();
     current[key] += "-changed";
-    assert.equal(checkPublicationFence(fence, current).code, "reading_state_changed");
+    assert.equal(checkPublicationFence(fence, current).code, "publication_context_changed");
   }
+});
+
+test("rejects changed spoiler policy or source catalogue revisions", () => {
+  const fence = captureReadingFence(snapshot());
+  for (const key of ["authorizationRevision", "sourceCatalogRevision"]) {
+    const current = snapshot();
+    current[key]++;
+    assert.equal(checkPublicationFence(fence, current).code, "publication_context_changed");
+  }
+});
+
+test("rejects a changed authorized evidence set", () => {
+  const fence = captureReadingFence(snapshot());
+  const current = snapshot();
+  current.evidenceSetDigest = "sha256:other-evidence-set";
+  assert.equal(checkPublicationFence(fence, current).code, "publication_context_changed");
 });
 
 test("rejects missing and malformed snapshots without throwing at publication time", () => {

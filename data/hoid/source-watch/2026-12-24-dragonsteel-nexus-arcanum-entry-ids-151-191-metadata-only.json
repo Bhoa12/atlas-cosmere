@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "recordType": "external-source-provenance-index",
+  "source": {
+    "title": "Dragonsteel Nexus 2026",
+    "locator": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/",
+    "publisher": "Arcanum",
+    "eventDate": "2026-12-03",
+    "observedAt": "2026-12-24"
+  },
+  "observedEntryIds": [
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    172,
+    173,
+    174,
+    180,
+    181,
+    184,
+    185,
+    190,
+    191
+  ],
+  "riskCategories": [
+    "public-event-qa",
+    "unreviewed-external-source",
+    "global-cosmere-scope"
+  ],
+  "disposition": {
+    "status": "global-quarantine",
+    "retrievalEligible": false,
+    "derivativesEligible": false,
+    "narrativeClaimsImported": false
+  },
+  "handling": {
+    "identifiersAndProvenanceOnly": true,
+    "questionAnswerTextStored": false,
+    "transcriptStored": false,
+    "excerptsStored": false,
+    "summariesStored": false,
+    "theoriesStored": false,
+    "embeddingsStored": false
+  }
+}

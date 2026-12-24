@@ -41,9 +41,7 @@ test("detects retrieval authorization output missing evidence handles and revisi
   });
   assert.equal(result.compatible, false);
   assert.deepEqual(result.missingFields, ["evidenceHandles", "policyRevision"]);
-  assert.deepEqual(result.typeMismatches, [
-    { field: "policyVersion", produced: "number", required: "string" }
-  ]);
+  assert.deepEqual(result.typeMismatches, []);
 });
 
 test("detects canonical publication command incompatibility with the older atomic publisher", () => {

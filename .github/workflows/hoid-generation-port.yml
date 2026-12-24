@@ -1,0 +1,20 @@
+name: Hoid Generation Port
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/generation-port.mjs"
+      - "packages/hoid-core/generation-port.test.mjs"
+      - "docs/hoid/architecture/provider-neutral-generation-port.md"
+      - ".github/workflows/hoid-generation-port.yml"
+  push:
+    branches:
+      - "feat/hoid-provider-neutral-generation-port-run11"
+jobs:
+  generation-port:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/generation-port.test.mjs

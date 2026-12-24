@@ -2,14 +2,27 @@
 
 ## Observation
 
-The Arcanum index for **YouTube Spoiler Stream 8** (18 December 2026) exposes additional entry identifiers. This refresh records only identifiers **53, 54, 56, 57, 59 and 60**.
+The Arcanum index for **YouTube Spoiler Stream 8** (18 December 2026) exposes entry identifiers **53, 54, 56, 57, 59 and 60**.
 
 Source: https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/
+
+## Coarse risk classification
+
+The machine-readable registry assigns only broad risk labels to the observed identifiers:
+
+- 53 — future-publication metadata.
+- 54 — non-canonical hypothetical discussion.
+- 56 — cross-work character/continuity risk.
+- 57 — unpublished-backstory and cross-work spoiler risk.
+- 59 — cross-work Cosmere-connection risk.
+- 60 — unresolved worldbuilding question.
+
+These labels are for quarantine routing only. They are not summaries and must never be shown as answers or used as narrative evidence. The registry intentionally omits question and answer text.
 
 ## Security decision
 
 - Keep every observed entry in global quarantine.
-- Store identifiers and provenance only.
+- Store identifiers, provenance and coarse risk labels only.
 - Do not copy question text, answers, transcripts, summaries or narrative excerpts.
 - Do not infer the contents of unobserved identifiers.
 - Do not enable narrative retrieval from this source.

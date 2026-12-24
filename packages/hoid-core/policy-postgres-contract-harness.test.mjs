@@ -48,7 +48,7 @@ test("the canonical pipeline scope must be explicitly bound to database identity
 test("the candidate must be converted into a complete idempotent answer row", () => {
   const candidateEnvelope = ["candidate", "scope", "snapshot", "policyRevision", "claimSetRevision"];
   assert.deepEqual(missing(postgresAnswerRow, candidateEnvelope),
-    ["idempotencyKey", "progressRevision", "answer"]);
+    ["idempotencyKey", "workId", "editionId", "progressRevision", "answer"]);
   assert.ok(candidateEnvelope.includes("candidate"));
   assert.ok(!postgresAnswerRow.includes("candidate"));
 });

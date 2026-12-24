@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "observed_on": "2026-12-24",
+  "subject": "State of the Sanderson 2026 and Dragonsteel Nexus 2027 featured book",
+  "source_url": "https://sffgazette.com/other/brandon-sanderson-delays-state-of-the-sanderson-2026-to-next-month-and-teases-a-mystery-dragonsteel-nexus-book-a11863",
+  "source_authority": "secondary_report_of_author_weekly_update",
+  "verification_status": "awaiting_primary_source",
+  "reported_update": {
+    "state_of_the_sanderson_2026": "delayed_until_early_2027",
+    "dragonsteel_nexus_2027_featured_book": "confirmed_but_unidentified",
+    "announcement_in_state_of_the_sanderson": false
+  },
+  "catalogue_admission": "not_authorized",
+  "narrative_retrieval_allowed": false,
+  "permitted_use": ["bibliographic_watch", "source_locator", "reported_status"],
+  "prohibited_use": ["title_inference", "cosmere_status_inference", "reading_order_inference", "narrative_evidence"],
+  "note": "Secondary reporting only. Do not infer the unidentified book's title, universe, format, or narrative content. Recheck against an official author or Dragonsteel publication when available."
+}

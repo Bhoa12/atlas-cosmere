@@ -1,0 +1,25 @@
+name: Hoid policy to PostgreSQL contract harness
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/policy-postgres-contract-harness.test.mjs"
+      - "docs/hoid/integration/policy-postgres-publication-gap.md"
+      - ".github/workflows/hoid-policy-postgres-contract-harness.yml"
+  push:
+    branches:
+      - "test/hoid-policy-to-postgres-contract-harness-run13"
+    paths:
+      - "packages/hoid-core/policy-postgres-contract-harness.test.mjs"
+      - "docs/hoid/integration/policy-postgres-publication-gap.md"
+      - ".github/workflows/hoid-policy-postgres-contract-harness.yml"
+permissions:
+  contents: read
+jobs:
+  contract-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test packages/hoid-core/policy-postgres-contract-harness.test.mjs

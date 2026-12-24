@@ -2,7 +2,7 @@
 
 ## Observation
 
-The Arcanum index for **YouTube Spoiler Stream 8** (18 December 2026) now exposes additional entry identifiers beyond the previously recorded range. This refresh records only identifiers **54, 56, 57, 59 and 60**.
+The Arcanum index for **YouTube Spoiler Stream 8** (18 December 2026) exposes additional entry identifiers. This refresh records only identifiers **53, 54, 56, 57, 59 and 60**.
 
 Source: https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/
 
@@ -11,7 +11,7 @@ Source: https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/
 - Keep every observed entry in global quarantine.
 - Store identifiers and provenance only.
 - Do not copy question text, answers, transcripts, summaries or narrative excerpts.
-- Do not infer missing identifiers or their contents.
+- Do not infer the contents of unobserved identifiers.
 - Do not enable narrative retrieval from this source.
 - Do not modify the user's private 24-work catalogue.
 

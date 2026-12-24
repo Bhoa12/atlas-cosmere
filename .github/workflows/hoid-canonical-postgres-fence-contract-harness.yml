@@ -1,0 +1,25 @@
+name: Hoid canonical command PostgreSQL fence contract harness
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/canonical-postgres-fence-contract-harness.test.mjs"
+      - "docs/hoid/integration/canonical-command-postgres-fence-gap.md"
+      - ".github/workflows/hoid-canonical-postgres-fence-contract-harness.yml"
+  push:
+    branches:
+      - "test/hoid-canonical-command-postgres-fence-harness-run14"
+    paths:
+      - "packages/hoid-core/canonical-postgres-fence-contract-harness.test.mjs"
+      - "docs/hoid/integration/canonical-command-postgres-fence-gap.md"
+      - ".github/workflows/hoid-canonical-postgres-fence-contract-harness.yml"
+permissions:
+  contents: read
+jobs:
+  contract-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test packages/hoid-core/canonical-postgres-fence-contract-harness.test.mjs

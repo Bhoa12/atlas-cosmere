@@ -1,0 +1,22 @@
+name: Hoid canonical publication command
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/canonical-publication-command.mjs"
+      - "packages/hoid-core/canonical-publication-command.test.mjs"
+      - "docs/hoid/integration/canonical-publication-command.md"
+      - ".github/workflows/hoid-canonical-publication-command.yml"
+  push:
+    branches:
+      - "feat/hoid-canonical-publication-command-run11"
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/canonical-publication-command.test.mjs

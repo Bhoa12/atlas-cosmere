@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "observedOn": "2026-12-24",
+  "source": {
+    "publisher": "Arcanum",
+    "event": "YouTube Spoiler Stream 8",
+    "eventDate": "2026-12-18",
+    "eventUrl": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/",
+    "eventEntryCountObserved": 76
+  },
+  "newlyObservedEntryIds": [75, 76],
+  "classification": "cross_work_or_unknown_spoiler_risk",
+  "admission": "quarantined_global",
+  "narrativeEvidenceEnabled": false,
+  "storedContent": ["entryId", "eventDate", "sourceUrl", "classification"],
+  "excludedContent": [
+    "questionText",
+    "answerText",
+    "transcript",
+    "excerpt",
+    "summary",
+    "theory",
+    "embedding"
+  ],
+  "derivativePolicy": "all_derivatives_inherit_quarantine",
+  "catalogueMutation": false,
+  "note": "Identifier-only observation. No narrative content or inference about the entries is stored."
+}

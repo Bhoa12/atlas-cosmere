@@ -1,0 +1,20 @@
+name: Hoid Integration Contract Harness
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/integration-contract-harness.mjs"
+      - "packages/hoid-core/integration-contract-harness.test.mjs"
+      - "docs/hoid/integration/vertical-contract-harness.md"
+      - ".github/workflows/hoid-integration-contract-harness.yml"
+  push:
+    branches:
+      - "test/hoid-contract-compatibility-harness-run11"
+jobs:
+  contract-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/integration-contract-harness.test.mjs

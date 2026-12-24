@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "recordType": "external-source-provenance",
+  "observedDate": "2026-12-25",
+  "source": {
+    "name": "Arcanum — YouTube Spoiler Stream 8",
+    "url": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/",
+    "eventDate": "2026-12-18",
+    "totalEventEntriesReported": 76
+  },
+  "observedEntryIds": [
+    42,
+    43,
+    44
+  ],
+  "classification": {
+    "sourceTrust": "community_transcription_of_author_qa",
+    "narrativeAdmission": "quarantined_global",
+    "riskCategories": [
+      "external_author_qa",
+      "global_cosmere_spoiler",
+      "cross_work_or_unknown_scope",
+      "future_or_unpublished_material",
+      "reader_progress_not_bound"
+    ]
+  },
+  "handling": {
+    "identifiersAndProvenanceOnly": true,
+    "questionAnswerTextStored": false,
+    "transcriptStored": false,
+    "excerptsStored": false,
+    "summariesStored": false,
+    "theoriesStored": false,
+    "embeddingsStored": false,
+    "allowNarrativeEvidence": false,
+    "allowReaderRetrieval": false,
+    "allowCatalogueMutation": false
+  },
+  "note": "Identifier-only observation from the public event index. No entry content is retained, summarized, classified individually, or authorized. The event and every derivative remain globally quarantined."
+}

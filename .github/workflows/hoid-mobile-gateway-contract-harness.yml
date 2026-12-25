@@ -1,0 +1,20 @@
+name: Hoid mobile gateway contract harness
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/mobile-gateway-contract-harness.mjs"
+      - "packages/hoid-core/mobile-gateway-contract-harness.test.mjs"
+      - "docs/hoid/integration/mobile-gateway-contract-gap.md"
+      - ".github/workflows/hoid-mobile-gateway-contract-harness.yml"
+  push:
+    branches:
+      - "test/hoid-mobile-gateway-contract-harness-run15"
+jobs:
+  contract-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/mobile-gateway-contract-harness.test.mjs

@@ -22,7 +22,7 @@ const sources = Object.freeze({
     pr: 777,
     branch: "feat/hoid-postgres-rls-isolation-run27",
     file: "migrations/hoid/002_reader_row_level_security.sql",
-    blob: "b7f4d3bbeaf6d23978166f17ad87d8f43ae7d94"
+    blob: "b7f4d3bbeaf6d23978166f17ad87d8f43ae7d94b"
   },
   postgresIntegrationTest: {
     pr: 777,

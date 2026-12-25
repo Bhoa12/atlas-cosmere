@@ -1,0 +1,23 @@
+name: Hoid release-to-PostgreSQL composition contract
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/postgres-transaction-composition-contract-harness.test.mjs"
+      - "docs/hoid/RELEASE_POSTGRES_COMPOSITION_CONTRACT.md"
+      - ".github/workflows/hoid-release-postgres-composition-contract.yml"
+  push:
+    branches:
+      - "test/hoid-release-postgres-composition-contract-run11"
+    paths:
+      - "packages/hoid-core/postgres-transaction-composition-contract-harness.test.mjs"
+      - "docs/hoid/RELEASE_POSTGRES_COMPOSITION_CONTRACT.md"
+      - ".github/workflows/hoid-release-postgres-composition-contract.yml"
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/postgres-transaction-composition-contract-harness.test.mjs

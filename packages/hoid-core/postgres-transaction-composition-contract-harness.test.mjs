@@ -59,10 +59,15 @@ function syntheticPostgresPort({ snapshot, events, failCommit = false }) {
           return "synthetic-answer-id";
         }
       });
-      const result = await work(tx);
-      if (failCommit) throw new Error("synthetic commit failure");
-      events.push("COMMIT");
-      return result;
+      try {
+        const result = await work(tx);
+        if (failCommit) throw new Error("synthetic commit failure");
+        events.push("COMMIT");
+        return result;
+      } catch (error) {
+        events.push("ROLLBACK");
+        throw error;
+      }
     }
   });
 }
@@ -136,5 +141,6 @@ test("synthetic contract never reports publication after commit failure", async 
     before: snap(), answer, scope
   });
   assert.deepEqual(result, { published: false, reason: "transaction-failed" });
-  assert.deepEqual(events, ["BEGIN", "READ_AUTHORIZATION", "INSERT_ANSWER"]);
+  assert.deepEqual(events, ["BEGIN", "READ_AUTHORIZATION", "INSERT_ANSWER", "ROLLBACK"]);
+  assert.equal(events.includes("COMMIT"), false);
 });

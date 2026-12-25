@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "source": "Arcanum",
+  "sourceUrl": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/",
+  "event": "YouTube Spoiler Stream 8",
+  "eventDate": "2026-12-18",
+  "observedDate": "2026-12-25",
+  "observedEntryIds": [15, 16, 17, 18, 19, 20, 21, 22],
+  "classification": "external_author_q_and_a",
+  "riskCategories": ["cross_work_or_unknown_scope", "author_qa", "potential_future_or_unpublished_material"],
+  "admission": "quarantined_global",
+  "narrativeEvidenceEnabled": false,
+  "allowedUse": ["source_locator", "event_metadata", "entry_identifier", "coarse_risk_classification"],
+  "deniedUse": ["question_text", "answer_text", "transcript", "excerpt", "summary", "embedding", "derivative", "chapter_evidence", "narrative_retrieval"],
+  "derivativePolicy": "all_derivatives_inherit_global_quarantine",
+  "contentStored": false,
+  "catalogueMutation": false,
+  "note": "Identifier and provenance metadata only. No entry content was copied, summarized, interpreted, or admitted as reader-grounded evidence."
+}

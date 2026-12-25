@@ -8,10 +8,20 @@ Reviewed 2026-12-25 against the exact GitHub file blobs listed in
 ## Open dependencies (not imported)
 
 - PR #775 provides `publishAnswerAtomically` and `validateAnswerRelease`.
-- PR #777 provides `createPostgresAnswerPublicationPort`, the publication
-  migration, and a separate PostgreSQL/RLS integration test.
-- PR #778 is a follow-up stacked on #777 and corrects grants in the unbound
-  reader RLS test. It is not assumed to be present in #777's branch.
+- PR #777 provides `createPostgresAnswerPublicationPort` and the publication
+  migration. Its PostgreSQL integration test applies
+  `001_answer_publication.sql`, not the RLS migration.
+- PR #778 is stacked on #777 and corrects grants in the unbound-reader RLS
+  test. Its successful CI is for its own head and does not change #777.
+- PR #811 adds a live PostgreSQL 16 evidence-store RLS test, but its recorded
+  head run failed; it is not evidence of a passing production isolation path.
+- PR #814 explicitly verifies the runtime connection identity
+  (`current_user` and `session_user`) using least-privileged
+  `hoid_it_runtime` credentials. Its CI passes for its own head, but it is
+  stacked on #813 and is not part of #777 or this harness.
+- PR #784 tests a two-session publication/progress race using #776's adapter.
+  It validates one serialization order; its own body explicitly leaves
+  deployment RLS/grants and authentication as separate release gates.
 
 The narrow adapter protocol is structurally compatible:
 `publishAnswerAtomically` calls `transaction.run(work)`; inside the callback
@@ -23,16 +33,17 @@ publication row's work, edition and progress revision to its locked scope.
 
 The #777 PostgreSQL integration test applies
 `migrations/hoid/001_answer_publication.sql`, but does not apply
-`002_reader_row_level_security.sql`. RLS is tested separately. The current
-composition therefore does not prove that the publication transaction is
-executed under a correctly provisioned per-reader database login with the
-RLS migration active.
+`002_reader_row_level_security.sql`. RLS is tested in separate proposals.
+The current composition therefore does not prove that the publication
+transaction is executed under a correctly provisioned per-reader database
+login with the RLS migration active.
 
 The #777 adapter receives `subjectId` from its constructor. The production
 composition must derive it only from authenticated server context and ensure
 the PostgreSQL connection's immutable `session_user` maps to the same subject.
 A shared database login cannot provide per-reader isolation under the reviewed
-RLS policy.
+RLS policy. #814 addresses runtime identity in a separate stacked branch, but
+does not make that branch a dependency of this harness.
 
 ## What this harness proves
 
@@ -50,7 +61,7 @@ RLS policy.
 - It does not implement authentication, catalogue resolution, chapter-level
   evidence authorization, generation, semantic claim verification, or final
   answer release.
-- It does not make #775, #777, or #778 integrated.
+- It does not make #775, #777, #778, #784, #811, or #814 integrated.
 
 Run:
 

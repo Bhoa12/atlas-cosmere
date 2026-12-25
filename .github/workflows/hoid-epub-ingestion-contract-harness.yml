@@ -1,0 +1,22 @@
+name: Hoid EPUB ingestion contract harness
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/epub-ingestion-contract-harness.mjs"
+      - "packages/hoid-core/epub-ingestion-contract-harness.test.mjs"
+      - "docs/hoid/catalogue/epub-ingestion-contract-gap.md"
+      - ".github/workflows/hoid-epub-ingestion-contract-harness.yml"
+  push:
+    branches:
+      - "test/hoid-epub-ingestion-contract-harness-run18"
+permissions:
+  contents: read
+jobs:
+  contract-harness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test packages/hoid-core/epub-ingestion-contract-harness.test.mjs

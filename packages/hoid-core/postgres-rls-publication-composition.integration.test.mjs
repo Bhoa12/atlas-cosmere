@@ -35,6 +35,7 @@ test("real PostgreSQL publication adapter is constrained by login-bound RLS iden
   };
 
   try {
+    await admin.query("REVOKE USAGE ON SCHEMA public FROM hoid_comp_reader_a, hoid_comp_reader_b");
     await admin.query("DROP ROLE IF EXISTS hoid_comp_reader_a");
     await admin.query("DROP ROLE IF EXISTS hoid_comp_reader_b");
 
@@ -54,7 +55,11 @@ test("real PostgreSQL publication adapter is constrained by login-bound RLS iden
     await admin.query("CREATE ROLE hoid_comp_reader_b LOGIN PASSWORD 'hoid-ci-reader-b'");
     await admin.query("GRANT USAGE ON SCHEMA public TO hoid_comp_reader_a, hoid_comp_reader_b");
     await admin.query("GRANT SELECT, INSERT, UPDATE ON hoid_reader_progress TO hoid_comp_reader_a, hoid_comp_reader_b");
-    await admin.query("GRANT SELECT, INSERT ON hoid_published_answers TO hoid_comp_reader_a, hoid_comp_reader_b");
+    // The adapter uses INSERT ... ON CONFLICT DO UPDATE, which requires
+    // UPDATE privilege even when the expected path is a fresh INSERT.
+    // Both roles receive table privileges so the cross-reader INSERT below
+    // reaches and is denied by RLS rather than by the SQL privilege layer.
+    await admin.query("GRANT SELECT, INSERT, UPDATE ON hoid_published_answers TO hoid_comp_reader_a, hoid_comp_reader_b");
     await admin.query("GRANT USAGE, SELECT ON SEQUENCE hoid_published_answers_id_seq TO hoid_comp_reader_a, hoid_comp_reader_b");
     await admin.query(
       "INSERT INTO hoid_principal_bindings (login_role, subject_id) VALUES ($1, $2), ($3, $4)",
@@ -145,6 +150,7 @@ test("real PostgreSQL publication adapter is constrained by login-bound RLS iden
       await admin.query("DELETE FROM hoid_principal_bindings WHERE login_role = ANY($1::name[])", [[roleA, roleB]]);
       await admin.query("REVOKE ALL ON hoid_reader_progress, hoid_published_answers FROM hoid_comp_reader_a, hoid_comp_reader_b");
       await admin.query("REVOKE ALL ON SEQUENCE hoid_published_answers_id_seq FROM hoid_comp_reader_a, hoid_comp_reader_b");
+      await admin.query("REVOKE USAGE ON SCHEMA public FROM hoid_comp_reader_a, hoid_comp_reader_b");
       await admin.query("DROP ROLE IF EXISTS hoid_comp_reader_a");
       await admin.query("DROP ROLE IF EXISTS hoid_comp_reader_b");
       }

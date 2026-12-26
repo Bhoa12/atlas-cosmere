@@ -14,7 +14,7 @@ The dependency is checked out into a separate workflow directory. No source from
 - The actual adapter from the pinned dependency snapshot publishes for the matching database login and subject.
 - The second login cannot read the first reader's published answer or progress.
 - A deliberate composition mismatch (reader B's database login paired with reader A's server-supplied subject) fails closed because the RLS-filtered progress row is absent.
-- A direct attempt by reader B to insert an answer for reader A is rejected by RLS.
+- A direct attempt by reader B to insert an answer for reader A is rejected by RLS after table-level INSERT/UPDATE privileges are granted, so the denial is attributable to the row policy rather than an earlier SQL privilege check.
 
 The test uses synthetic work, edition, progress, and evidence identifiers only. It stores no EPUB bytes, passages, Q&A content, summaries, theories, or embeddings.
 
@@ -26,6 +26,7 @@ The test uses synthetic work, edition, progress, and evidence identifiers only. 
 - The workflow pins #778's exact head SHA; it does not follow a moving branch.
 - This test demonstrates the adapter/migration composition under synthetic PostgreSQL login identities. It does not authenticate application sessions, prove safe production connection-pool provisioning, or connect the complete Hoid policy pipeline, private catalogue, evidence authorization, claim verifier, and provider-neutral generation port.
 - The adapter's `subjectId` must still be supplied only by trusted server composition after authentication. RLS is an independent database backstop, not an authentication mechanism.
+- The adapter uses `INSERT ... ON CONFLICT DO UPDATE`; the test roles therefore require table-level UPDATE as well as INSERT/SELECT. The test revokes table, sequence, and schema privileges before dropping temporary roles.
 - This is a contract/integration harness on a branch based directly on `main`, not a production integration or merge of its dependencies.
 
 ## Run

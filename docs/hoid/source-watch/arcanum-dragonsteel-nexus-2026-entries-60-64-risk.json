@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "record_type": "arcanum_source_risk_provenance",
+  "observed_on": "2026-12-26",
+  "source": {
+    "publisher": "Arcanum — Brandon Sanderson Archive",
+    "event": "Dragonsteel Nexus 2026",
+    "event_date": "2026-12-03",
+    "event_url": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/",
+    "entry_ids": [60, 61, 62, 63, 64]
+  },
+  "classification": {
+    "source_trust": "community_archive_of_author_event",
+    "risk_categories": [
+      "public_author_qa",
+      "author_process",
+      "unpublished_or_abandoned_work_reference",
+      "global_quarantine"
+    ],
+    "narrative_admission": "quarantined_global"
+  },
+  "handling": {
+    "store_question_or_answer": false,
+    "store_transcript_or_excerpt": false,
+    "store_summary_or_theory": false,
+    "create_embedding": false,
+    "allow_narrative_evidence": false,
+    "allow_reader_retrieval": false,
+    "allow_catalogue_mutation": false
+  },
+  "permitted_use": [
+    "source_locator",
+    "event_date",
+    "entry_identifiers",
+    "coarse_risk_classification"
+  ],
+  "prohibited_use": [
+    "content_derivation",
+    "canon_inference",
+    "catalogue_admission",
+    "narrative_evidence",
+    "reader_retrieval"
+  ],
+  "note": "Identifiers and provenance metadata only. No question, answer, title, dialogue, unpublished text, excerpt, summary, theory, or derivative content is retained. The complete event and all derivatives remain globally quarantined."
+}

@@ -17,6 +17,7 @@ test("real PostgreSQL publication adapter is constrained by login-bound RLS iden
   const admin = new Pool({ connectionString: adminUrl, max: 4 });
   let readerA;
   let readerB;
+  let schemaReady = false;
   const roleA = "hoid_comp_reader_a";
   const roleB = "hoid_comp_reader_b";
   const subjectA = "hoid-composition-reader-a";
@@ -38,15 +39,16 @@ test("real PostgreSQL publication adapter is constrained by login-bound RLS iden
     await admin.query("DROP ROLE IF EXISTS hoid_comp_reader_b");
 
     const migration1 = await readFile(
-      new URL("../../migrations/hoid/001_answer_publication.sql", import.meta.url),
+      new URL("../../deps/hoid-pr-778/migrations/hoid/001_answer_publication.sql", import.meta.url),
       "utf8"
     );
     const migration2 = await readFile(
-      new URL("../../migrations/hoid/002_reader_row_level_security.sql", import.meta.url),
+      new URL("../../deps/hoid-pr-778/migrations/hoid/002_reader_row_level_security.sql", import.meta.url),
       "utf8"
     );
     await admin.query(migration1);
     await admin.query(migration2);
+    schemaReady = true;
 
     await admin.query("CREATE ROLE hoid_comp_reader_a LOGIN PASSWORD 'hoid-ci-reader-a'");
     await admin.query("CREATE ROLE hoid_comp_reader_b LOGIN PASSWORD 'hoid-ci-reader-b'");
@@ -137,6 +139,7 @@ test("real PostgreSQL publication adapter is constrained by login-bound RLS iden
     await readerA?.end();
     await readerB?.end();
     try {
+      if (schemaReady) {
       await admin.query("DELETE FROM hoid_published_answers WHERE subject_id = ANY($1::text[])", [[subjectA, subjectB]]);
       await admin.query("DELETE FROM hoid_reader_progress WHERE subject_id = ANY($1::text[])", [[subjectA, subjectB]]);
       await admin.query("DELETE FROM hoid_principal_bindings WHERE login_role = ANY($1::name[])", [[roleA, roleB]]);
@@ -144,6 +147,7 @@ test("real PostgreSQL publication adapter is constrained by login-bound RLS iden
       await admin.query("REVOKE ALL ON SEQUENCE hoid_published_answers_id_seq FROM hoid_comp_reader_a, hoid_comp_reader_b");
       await admin.query("DROP ROLE IF EXISTS hoid_comp_reader_a");
       await admin.query("DROP ROLE IF EXISTS hoid_comp_reader_b");
+      }
     } finally {
       await admin.end();
     }

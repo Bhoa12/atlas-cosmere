@@ -35,7 +35,6 @@ test("real PostgreSQL publication adapter is constrained by login-bound RLS iden
   };
 
   try {
-    await admin.query("REVOKE USAGE ON SCHEMA public FROM hoid_comp_reader_a, hoid_comp_reader_b");
     await admin.query("DROP ROLE IF EXISTS hoid_comp_reader_a");
     await admin.query("DROP ROLE IF EXISTS hoid_comp_reader_b");
 

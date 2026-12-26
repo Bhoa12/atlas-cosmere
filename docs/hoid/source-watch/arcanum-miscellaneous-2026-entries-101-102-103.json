@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "observedOn": "2026-12-26",
+  "source": {
+    "publisher": "Arcanum",
+    "title": "Miscellaneous 2026",
+    "eventDate": "2026-10-31",
+    "url": "https://wob.coppermind.net/events/552-miscellaneous-2026/"
+  },
+  "observedEntryIds": [
+    101,
+    102,
+    103
+  ],
+  "storedFields": [
+    "entryId",
+    "eventDate",
+    "sourceUrl",
+    "riskCategories",
+    "admission"
+  ],
+  "riskCategories": [
+    "author_q_and_a",
+    "cross_work_or_unknown_scope",
+    "potential_future_or_unpublished_material"
+  ],
+  "admission": "quarantined_global",
+  "narrativeEvidenceEnabled": false,
+  "derivativePolicy": "all_derivatives_inherit_quarantine",
+  "excludedFields": [
+    "questionText",
+    "answerText",
+    "transcript",
+    "excerpt",
+    "summary",
+    "embedding",
+    "narrativeClaim"
+  ],
+  "catalogueMutation": false,
+  "note": "Identifier and provenance metadata only. No inference about unobserved entries or entry contents; no narrative retrieval or reader-facing evidence."
+}

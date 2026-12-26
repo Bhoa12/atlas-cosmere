@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "record_type": "official_author_source_provenance",
+  "observed_on": "2026-12-26",
+  "source": {
+    "publisher": "Brandon Sanderson official YouTube channel",
+    "title": "Where Is the State of the Sanderson? + Weekly Update",
+    "url": "https://www.youtube.com/watch?v=9IFXxk1Ioos",
+    "published_on": "2026-12-22"
+  },
+  "verified_status": {
+    "state_of_the_sanderson_2026": "delayed_until_january_2027",
+    "major_announcement_expectation": "none_expected"
+  },
+  "classification": {
+    "source_trust": "official_author_channel",
+    "risk_categories": [
+      "official_author_update",
+      "future_material_watch",
+      "bibliographic_status_only"
+    ],
+    "narrative_admission": "quarantined_global"
+  },
+  "handling": {
+    "store_transcript_or_excerpt": false,
+    "store_summary_or_theory": false,
+    "create_embedding": false,
+    "allow_narrative_evidence": false,
+    "allow_reader_retrieval": false,
+    "allow_catalogue_mutation": false
+  },
+  "permitted_use": [
+    "source_locator",
+    "publication_date",
+    "reported_status"
+  ],
+  "prohibited_use": [
+    "title_inference",
+    "cosmere_status_inference",
+    "reading_order_inference",
+    "narrative_evidence",
+    "content_derivation"
+  ],
+  "relation_to_prior_watch": "Primary-source verification of the State of the Sanderson 2026 delay previously recorded as secondary reporting; no other bibliographic inference is authorized.",
+  "note": "Metadata only. No video transcript, dialogue, excerpt, plot detail, or derivative content is retained. All future or unidentified material remains globally quarantined."
+}

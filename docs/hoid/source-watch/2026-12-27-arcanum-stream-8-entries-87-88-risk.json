@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "publisher": "Arcanum",
+    "event": "YouTube Spoiler Stream 8",
+    "eventDate": "2026-12-18",
+    "sourceUrl": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/",
+    "observedAt": "2026-12-27",
+    "entryIds": [
+      87,
+      88
+    ]
+  },
+  "classification": {
+    "sourceType": "public_author_event_qa",
+    "riskCategories": [
+      "cosmere_global_spoiler",
+      "author_qa",
+      "future_or_unwritten_material_reference",
+      "external_public_source"
+    ],
+    "admission": "global_quarantine",
+    "narrativeEvidenceEligible": false,
+    "retrievalEligible": false,
+    "catalogueEligible": false
+  },
+  "handling": {
+    "storeQuestionOrAnswerText": false,
+    "storeTranscriptOrExcerpt": false,
+    "storeSummaryOrTheory": false,
+    "createEmbeddings": false,
+    "allowDerivedContent": false,
+    "derivativesInheritQuarantine": true
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-27",
+  "record_type": "external_source_watch",
+  "source": {
+    "publisher": "Arcanum / The Coppermind",
+    "event": "Dragonsteel Nexus 2026",
+    "event_date": "2026-12-03",
+    "locator": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/",
+    "observed_entry_ids": [69],
+    "observation_date": "2026-12-27"
+  },
+  "classification": {
+    "source_kind": "public_author_event_qa",
+    "scope": "cosmere_global_or_unknown",
+    "risk_categories": [
+      "author_qa",
+      "cosmere_global_spoiler",
+      "future_or_unwritten_material_reference"
+    ],
+    "admission": "quarantined_global",
+    "retrieval_allowed": false,
+    "embedding_allowed": false,
+    "summary_derivatives_allowed": false,
+    "claim_evidence_allowed": false,
+    "catalogue_admission_allowed": false
+  },
+  "handling": {
+    "store_question_text": false,
+    "store_answer_text": false,
+    "store_transcript": false,
+    "store_excerpt": false,
+    "store_summary": false,
+    "store_embedding": false,
+    "quarantine_inheritance": true,
+    "requires_authenticated_scope_review": true
+  },
+  "notes": "Identifier and provenance metadata only. The complete author-event Q&A item and all derivatives remain globally quarantined and unavailable to narrative retrieval."
+}

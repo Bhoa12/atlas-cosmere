@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-28",
+  "record_type": "source_index_integrity_erratum",
+  "sources": [
+    {
+      "publisher": "Arcanum",
+      "event": "YouTube Spoiler Stream 8",
+      "event_date": "2026-12-18",
+      "locator": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/",
+      "observed_entry_count": 76,
+      "observation_date": "2026-12-28",
+      "conflicting_open_pr": [
+        {
+          "number": 874,
+          "head_sha": "a61d73d725ccb1a836d3bef34179f96872f88459",
+          "claimed_event_entry_ids": [87, 88]
+        }
+      ]
+    },
+    {
+      "publisher": "Arcanum",
+      "event": "Dragonsteel Nexus 2026",
+      "event_date": "2026-12-03",
+      "locator": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/",
+      "observed_entry_count": 106,
+      "observation_date": "2026-12-28",
+      "conflicting_open_pr": [
+        {
+          "number": 859,
+          "head_sha": "5e42ad939322f96d0279a2e64503d09832f4fa05",
+          "claimed_event_entry_ids": [147, 148, 149, 150]
+        },
+        {
+          "number": 860,
+          "head_sha": "481f936fa77b601a0aaf21fb3a26c888fda274ec",
+          "claimed_event_entry_ids": [151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 163, 164, 165, 166, 167, 168, 172, 173, 174, 180, 181, 184, 185, 190, 191]
+        },
+        {
+          "number": 861,
+          "head_sha": "d0fd8c332d3d3b743237fefef5bbce5e09f0e306",
+          "claimed_event_entry_ids": [143]
+        }
+      ]
+    }
+  ],
+  "finding": {
+    "classification": "event_local_entry_index_boundary_mismatch",
+    "description": "The public event indexes expose 76 entries for YouTube Spoiler Stream 8 and 106 entries for Dragonsteel Nexus 2026. The cited open PRs attribute event-local entry identifiers above those respective bounds to those events. Those identifiers cannot be validated as event-local entry numbers from the current event indexes.",
+    "required_handling": [
+      "Do not ingest the conflicting identifiers as event-local entry numbers.",
+      "Do not infer or remap global recent-entry identifiers to event-local positions.",
+      "Reconcile each record against its canonical event page before any provenance record is relied upon."
+    ]
+  },
+  "quarantine": {
+    "author_qa": true,
+    "cosmere_global_spoiler": true,
+    "future_or_unwritten_material_reference": true,
+    "retrieval_allowed": false,
+    "embedding_allowed": false,
+    "summary_derivatives_allowed": false,
+    "claim_evidence_allowed": false,
+    "catalogue_admission_allowed": false
+  },
+  "handling": {
+    "stored_content": "source locator, event date, observed event-entry count, conflicting PR references and claimed identifiers only",
+    "question_or_answer_text_stored": false,
+    "transcript_or_excerpt_stored": false,
+    "summary_or_theory_stored": false,
+    "private_epub_accessed": false,
+    "catalogue_mutated": false,
+    "existing_pr_or_branch_modified": false
+  }
+}

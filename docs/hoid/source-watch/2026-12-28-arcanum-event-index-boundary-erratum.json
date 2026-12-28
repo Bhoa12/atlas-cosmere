@@ -12,7 +12,7 @@
       "event": "Dragonsteel Nexus 2026",
       "event_date": "2026-12-03",
       "source_locator": "https://wob.coppermind.net/recent/?mode=created&page=3",
-      "verification": "Search index explicitly labels each of entries 147-150 as Dragonsteel Nexus 2026.",
+      "verification": "Recent-entry index explicitly labels these global identifiers as Dragonsteel Nexus 2026.",
       "related_pr": 859
     },
     {
@@ -20,24 +20,33 @@
       "event": "Dragonsteel Nexus 2026",
       "event_dates_observed": ["2026-12-03", "2026-12-05"],
       "source_locator": "https://wob.coppermind.net/recent/?mode=created&page=4",
-      "verification": "Search index explicitly labels these global identifiers as Dragonsteel Nexus 2026.",
+      "verification": "Recent-entry index explicitly labels these global identifiers as Dragonsteel Nexus 2026.",
       "related_pr": 860
-    }
-  ],
-  "misattribution_to_reconcile": [
-    {
-      "global_entry_ids": [87, 88],
-      "claimed_event": "YouTube Spoiler Stream 8",
-      "claimed_event_date": "2026-12-18",
-      "related_pr": 874,
-      "observed_alternative": "Arcanum search identifies global entry 87 as YouTube Spoiler Stream 7 dated 2025-12-19.",
-      "verification_locator": "https://wob.coppermind.net/events/551-youtube-spoiler-stream-7/",
-      "status": "entry 87 contradicts the Stream 8 attribution; entry 88 requires individual canonical verification"
     },
     {
       "global_entry_ids": [143],
-      "related_pr": 861,
-      "status": "not adjudicated in this run; do not infer invalidity from event entry counts"
+      "event": "Dragonsteel Nexus 2026",
+      "event_date": "2026-12-03",
+      "source_locator": "https://wob.coppermind.net/recent/?mode=created&page=3",
+      "verification": "Recent-entry index explicitly labels global identifier 143 as Dragonsteel Nexus 2026.",
+      "related_pr": 861
+    },
+    {
+      "global_entry_ids": [87],
+      "event": "YouTube Spoiler Stream 7",
+      "event_date": "2025-12-19",
+      "source_locator": "https://wob.coppermind.net/events/551-youtube-spoiler-stream-7/",
+      "verification": "Event index explicitly labels global identifier 87 as YouTube Spoiler Stream 7.",
+      "related_pr": 874
+    }
+  ],
+  "pending_mappings": [
+    {
+      "global_entry_ids": [88],
+      "claimed_event": "YouTube Spoiler Stream 8",
+      "claimed_event_date": "2026-12-18",
+      "related_pr": 874,
+      "status": "requires individual canonical verification; no event attribution inferred"
     }
   ],
   "event_counts_observed": [

@@ -1,0 +1,85 @@
+{
+  "schema_version": 2,
+  "recorded_at": "2026-12-28",
+  "record_type": "source_identifier_adjudication_correction",
+  "principle": {
+    "event_entry_count_is_not_global_entry_id_bound": true,
+    "description": "Arcanum entry numbers are global identifiers. The number of entries displayed on an event index is a count, not a maximum valid global identifier. Never compare the two as if they were the same namespace."
+  },
+  "confirmed_mappings": [
+    {
+      "global_entry_ids": [147, 148, 149, 150],
+      "event": "Dragonsteel Nexus 2026",
+      "event_date": "2026-12-03",
+      "source_locator": "https://wob.coppermind.net/recent/?mode=created&page=3",
+      "verification": "Recent-entry index explicitly labels these global identifiers as Dragonsteel Nexus 2026.",
+      "related_pr": 859
+    },
+    {
+      "global_entry_ids": [151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161],
+      "event": "Dragonsteel Nexus 2026",
+      "event_dates_observed": ["2026-12-03", "2026-12-05"],
+      "source_locator": "https://wob.coppermind.net/recent/?mode=created&page=4",
+      "verification": "Recent-entry index explicitly labels these global identifiers as Dragonsteel Nexus 2026.",
+      "related_pr": 860
+    },
+    {
+      "global_entry_ids": [143],
+      "event": "Dragonsteel Nexus 2026",
+      "event_date": "2026-12-03",
+      "source_locator": "https://wob.coppermind.net/recent/?mode=created&page=3",
+      "verification": "Recent-entry index explicitly labels global identifier 143 as Dragonsteel Nexus 2026.",
+      "related_pr": 861
+    },
+    {
+      "global_entry_ids": [87],
+      "event": "YouTube Spoiler Stream 7",
+      "event_date": "2025-12-19",
+      "source_locator": "https://wob.coppermind.net/events/551-youtube-spoiler-stream-7/",
+      "verification": "Event index explicitly labels global identifier 87 as YouTube Spoiler Stream 7.",
+      "related_pr": 874
+    }
+  ],
+  "pending_mappings": [
+    {
+      "global_entry_ids": [88],
+      "claimed_event": "YouTube Spoiler Stream 8",
+      "claimed_event_date": "2026-12-18",
+      "related_pr": 874,
+      "status": "requires individual canonical verification; no event attribution inferred"
+    }
+  ],
+  "event_counts_observed": [
+    {
+      "event": "YouTube Spoiler Stream 8",
+      "event_date": "2026-12-18",
+      "entry_count": 76,
+      "locator": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/"
+    },
+    {
+      "event": "Dragonsteel Nexus 2026",
+      "event_date": "2026-12-03",
+      "entry_count": 106,
+      "locator": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/"
+    }
+  ],
+  "quarantine": {
+    "author_qa": true,
+    "cosmere_global_spoiler": true,
+    "future_or_unwritten_material_reference": true,
+    "retrieval_allowed": false,
+    "embedding_allowed": false,
+    "summary_derivatives_allowed": false,
+    "claim_evidence_allowed": false,
+    "catalogue_admission_allowed": false
+  },
+  "handling": {
+    "stored_content": "source locators, global identifiers, event labels, dates, counts and risk classifications only",
+    "question_or_answer_text_stored": false,
+    "transcript_or_excerpt_stored": false,
+    "summary_or_theory_stored": false,
+    "private_epub_accessed": false,
+    "catalogue_mutated": false,
+    "existing_pr_or_branch_other_than_this_pr_modified": false
+  }
+}

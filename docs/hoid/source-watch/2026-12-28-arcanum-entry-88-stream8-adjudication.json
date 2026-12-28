@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-28",
+  "record_type": "source_identifier_adjudication_addendum",
+  "source": {
+    "publisher": "Arcanum / The Coppermind",
+    "event": "YouTube Spoiler Stream 8",
+    "event_date": "2026-12-18",
+    "event_locator": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/",
+    "recent_index_locator": "https://wob.coppermind.net/recent/?mode=created&page=2",
+    "observed_entry_ids": [88],
+    "observation_date": "2026-12-28"
+  },
+  "adjudication": {
+    "entry_id": 88,
+    "event": "YouTube Spoiler Stream 8",
+    "status": "index_attributed",
+    "basis": "The current Arcanum recent-created index labels entry 88 under YouTube Spoiler Stream 8. This addendum does not infer or adjudicate any adjacent identifier.",
+    "supersedes_pending_mapping": true
+  },
+  "classification": {
+    "source_kind": "public_author_event_qa",
+    "risk_categories": [
+      "author_qa",
+      "cosmere_global_spoiler",
+      "future_or_unwritten_material_reference",
+      "external_public_source"
+    ],
+    "admission": "global_quarantine",
+    "narrative_evidence_eligible": false,
+    "retrieval_eligible": false,
+    "catalogue_eligible": false,
+    "embedding_eligible": false
+  },
+  "handling": {
+    "store_question_text": false,
+    "store_answer_text": false,
+    "store_transcript": false,
+    "store_excerpt": false,
+    "store_summary": false,
+    "store_theory": false,
+    "store_embedding": false,
+    "derivatives_inherit_quarantine": true
+  }
+}

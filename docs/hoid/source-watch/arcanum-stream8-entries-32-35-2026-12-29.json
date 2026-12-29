@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-29",
+  "record_type": "external_source_watch",
+  "source": {
+    "publisher": "Arcanum / The Coppermind",
+    "event": "YouTube Spoiler Stream 8",
+    "event_date": "2026-12-18",
+    "locator": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/",
+    "recent_index_locator": "https://wob.coppermind.net/recent/?mode=created&page=2",
+    "observed_entry_ids": [
+      32,
+      33,
+      34,
+      35
+    ]
+  },
+  "classification": {
+    "source_kind": "public_author_event_qa",
+    "scope": "cosmere_global_or_unknown",
+    "risk_categories": [
+      "author_qa",
+      "global_cosmere_spoiler",
+      "future_or_unwritten_material_reference",
+      "reader_progress_not_bound"
+    ],
+    "admission": "quarantined_global",
+    "retrieval_allowed": false,
+    "embedding_allowed": false,
+    "summary_derivatives_allowed": false,
+    "claim_evidence_allowed": false,
+    "catalogue_admission_allowed": false
+  },
+  "handling": {
+    "store_question_text": false,
+    "store_answer_text": false,
+    "store_transcript": false,
+    "store_excerpt": false,
+    "store_summary": false,
+    "store_theory": false,
+    "store_embedding": false,
+    "quarantine_inheritance": true
+  },
+  "note": "Entry identifiers and provenance/risk metadata only. No Q&A content or derivatives are retained. The source remains globally quarantined and cannot become narrative evidence."
+}

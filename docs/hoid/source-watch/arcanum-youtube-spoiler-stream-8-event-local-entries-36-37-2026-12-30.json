@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 2,
+  "observedOn": "2026-12-30",
+  "source": {
+    "publisher": "Arcanum",
+    "eventTitle": "YouTube Spoiler Stream 8",
+    "eventDate": "2026-12-18",
+    "url": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/"
+  },
+  "arcanumGlobalEntryIds": [36, 37],
+  "identifierSemantics": {
+    "kind": "global_arcanum_entry_id",
+    "namespace": "arcanum_entry",
+    "globalUniquenessAssumed": true,
+    "eventAttribution": "explicitly_labelled_by_recent_entry_index"
+  },
+  "storedFields": [
+    "source",
+    "observedOn",
+    "arcanumGlobalEntryIds",
+    "identifierSemantics",
+    "riskCategories",
+    "admission"
+  ],
+  "riskCategories": [
+    "public_author_event_q_and_a",
+    "cosmere_global_or_unknown_scope",
+    "potential_future_or_unpublished_material",
+    "external_roleplaying_or_noncanonical_scenario",
+    "reader_progress_not_bound"
+  ],
+  "admission": "quarantined_global",
+  "narrativeEvidenceEnabled": false,
+  "retrievalEnabled": false,
+  "embeddingEnabled": false,
+  "summaryDerivativesEnabled": false,
+  "catalogueMutation": false,
+  "derivativePolicy": "all_derivatives_inherit_quarantine",
+  "excludedFields": [
+    "questionText",
+    "answerText",
+    "transcript",
+    "excerpt",
+    "title",
+    "summary",
+    "theory",
+    "embedding",
+    "narrativeClaim"
+  ],
+  "note": "Metadata-only correction: Arcanum entry numbers are global identifiers, not event-local display ordinals. IDs 36 and 37 are attributed to this event by the current recent-entry index. The entire source and all derivatives remain globally quarantined."
+}

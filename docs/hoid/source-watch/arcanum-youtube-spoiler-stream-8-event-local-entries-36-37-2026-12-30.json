@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "observedOn": "2026-12-30",
   "source": {
     "publisher": "Arcanum",
@@ -7,22 +7,17 @@
     "eventDate": "2026-12-18",
     "url": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/"
   },
-  "observedEventEntryOrdinals": [
-    36,
-    37
-  ],
+  "arcanumGlobalEntryIds": [36, 37],
   "identifierSemantics": {
-    "kind": "event_scoped_display_ordinal",
-    "compositeLocator": [
-      "source.url",
-      "observedEventEntryOrdinals"
-    ],
-    "globalUniquenessAssumed": false
+    "kind": "global_arcanum_entry_id",
+    "namespace": "arcanum_entry",
+    "globalUniquenessAssumed": true,
+    "eventAttribution": "explicitly_labelled_by_recent_entry_index"
   },
   "storedFields": [
     "source",
     "observedOn",
-    "observedEventEntryOrdinals",
+    "arcanumGlobalEntryIds",
     "identifierSemantics",
     "riskCategories",
     "admission"
@@ -52,5 +47,5 @@
     "embedding",
     "narrativeClaim"
   ],
-  "note": "Provenance and coarse risk metadata only. Event-local ordinals are not treated as globally unique identifiers. All source material and derivatives remain globally quarantined and cannot become narrative evidence."
+  "note": "Metadata-only correction: Arcanum entry numbers are global identifiers, not event-local display ordinals. IDs 36 and 37 are attributed to this event by the current recent-entry index. The entire source and all derivatives remain globally quarantined."
 }

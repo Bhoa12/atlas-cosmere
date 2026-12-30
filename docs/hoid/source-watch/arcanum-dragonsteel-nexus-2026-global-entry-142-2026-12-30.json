@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "observedOn": "2026-12-30",
+  "source": {
+    "publisher": "Arcanum",
+    "eventTitle": "Dragonsteel Nexus 2026",
+    "eventDate": "2026-12-03",
+    "url": "https://wob.coppermind.net/events/557-dragonsteel-nexus-2026/"
+  },
+  "arcanumGlobalEntryIds": [142],
+  "identifierSemantics": {
+    "kind": "global_arcanum_entry_id",
+    "namespace": "arcanum_entry",
+    "globalUniquenessAssumed": true,
+    "eventAttribution": "explicitly_labelled_by_recent_entry_index"
+  },
+  "riskCategories": [
+    "public_author_event_q_and_a",
+    "cosmere_global_or_unknown_scope",
+    "potential_future_or_unpublished_material"
+  ],
+  "admission": "quarantined_global",
+  "narrativeEvidenceEnabled": false,
+  "retrievalEnabled": false,
+  "embeddingEnabled": false,
+  "summaryDerivativesEnabled": false,
+  "catalogueMutation": false,
+  "derivativePolicy": "all_derivatives_inherit_quarantine",
+  "excludedFields": [
+    "questionText",
+    "answerText",
+    "transcript",
+    "excerpt",
+    "title",
+    "summary",
+    "theory",
+    "embedding",
+    "narrativeClaim"
+  ],
+  "note": "Provenance-only record for global Arcanum entry ID 142, explicitly attributed to Dragonsteel Nexus 2026 by the current recent-entry index. The source and every derivative remain globally quarantined."
+}

@@ -15,7 +15,7 @@
     "kind": "event_scoped_display_ordinal",
     "compositeLocator": [
       "source.url",
-      "observedEventEntryOrdinal"
+      "observedEventEntryOrdinals"
     ],
     "globalUniquenessAssumed": false
   },

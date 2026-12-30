@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "observedOn": "2026-12-30",
+  "source": {
+    "publisher": "Arcanum",
+    "eventTitle": "YouTube Spoiler Stream 8",
+    "eventDate": "2026-12-18",
+    "url": "https://wob.coppermind.net/events/559-youtube-spoiler-stream-8/"
+  },
+  "observedEventEntryOrdinals": [
+    36,
+    37
+  ],
+  "identifierSemantics": {
+    "kind": "event_scoped_display_ordinal",
+    "compositeLocator": [
+      "source.url",
+      "observedEventEntryOrdinal"
+    ],
+    "globalUniquenessAssumed": false
+  },
+  "storedFields": [
+    "source",
+    "observedOn",
+    "observedEventEntryOrdinals",
+    "identifierSemantics",
+    "riskCategories",
+    "admission"
+  ],
+  "riskCategories": [
+    "public_author_event_q_and_a",
+    "cosmere_global_or_unknown_scope",
+    "potential_future_or_unpublished_material",
+    "external_roleplaying_or_noncanonical_scenario",
+    "reader_progress_not_bound"
+  ],
+  "admission": "quarantined_global",
+  "narrativeEvidenceEnabled": false,
+  "retrievalEnabled": false,
+  "embeddingEnabled": false,
+  "summaryDerivativesEnabled": false,
+  "catalogueMutation": false,
+  "derivativePolicy": "all_derivatives_inherit_quarantine",
+  "excludedFields": [
+    "questionText",
+    "answerText",
+    "transcript",
+    "excerpt",
+    "title",
+    "summary",
+    "theory",
+    "embedding",
+    "narrativeClaim"
+  ],
+  "note": "Provenance and coarse risk metadata only. Event-local ordinals are not treated as globally unique identifiers. All source material and derivatives remain globally quarantined and cannot become narrative evidence."
+}

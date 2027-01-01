@@ -1,0 +1,20 @@
+name: Hoid generation port envelope boundary
+on:
+  pull_request:
+    paths:
+      - "packages/hoid-core/generation-port-envelope-boundary.test.mjs"
+      - "packages/hoid-core/generation-port.mjs"
+      - "docs/hoid/integration/generation-port-envelope-boundary.md"
+      - ".github/workflows/hoid-generation-port-envelope-boundary.yml"
+  push:
+    branches:
+      - "test/hoid-generation-port-envelope-boundary-run11"
+jobs:
+  boundary-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test packages/hoid-core/generation-port-envelope-boundary.test.mjs

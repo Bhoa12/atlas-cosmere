@@ -2,15 +2,22 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
 
-// PR #850 is intentionally not imported from another branch. This harness
-// activates only when its module becomes part of the checked-out tree.
-let generateCandidate;
+const dependencyUrl = new URL("./generation-port.mjs", import.meta.url);
 let dependencyAvailable = true;
 try {
-  await access(new URL("./generation-port.mjs", import.meta.url));
+  await access(dependencyUrl);
+} catch (error) {
+  // Only a genuinely absent file is an expected unmerged-dependency skip.
+  // Permission, filesystem, and other errors must fail the workflow.
+  if (error?.code === "ENOENT") dependencyAvailable = false;
+  else throw error;
+}
+
+let generateCandidate;
+if (dependencyAvailable) {
+  // Keep import failures visible: do not convert syntax or module-evaluation
+  // errors into a misleading "dependency absent" skip.
   ({ generateCandidate } = await import("./generation-port.mjs"));
-} catch {
-  dependencyAvailable = false;
 }
 
 const request = () => ({

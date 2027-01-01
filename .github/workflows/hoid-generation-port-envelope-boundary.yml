@@ -9,12 +9,25 @@ on:
   push:
     branches:
       - "test/hoid-generation-port-envelope-boundary-run11"
+permissions:
+  contents: read
 jobs:
   boundary-contract:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check out the exact unmerged PR #850 dependency
+        uses: actions/checkout@v4
+        with:
+          repository: Bhoa12/atlas-cosmere
+          ref: f726aff2ba351eaed61c7f24ff8cc81116209f09
+          path: deps/hoid-pr-850
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test packages/hoid-core/generation-port-envelope-boundary.test.mjs
+      - name: Run PR #885 harness against the pinned PR #850 source
+        run: |
+          cp packages/hoid-core/generation-port-envelope-boundary.test.mjs deps/hoid-pr-850/packages/hoid-core/generation-port-envelope-boundary.test.mjs
+          cd deps/hoid-pr-850
+          node --test packages/hoid-core/generation-port-envelope-boundary.test.mjs

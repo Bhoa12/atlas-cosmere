@@ -1,0 +1,50 @@
+name: Hoid main-based core composition contract
+
+on:
+  pull_request:
+    paths:
+      - "tests/hoid/main-based-core-composition.integration.test.mjs"
+      - "docs/hoid/MAIN_BASED_CORE_COMPOSITION.md"
+      - ".github/workflows/hoid-main-based-core-composition.yml"
+  push:
+    branches:
+      - "test/hoid-main-based-core-composition-run12"
+    paths:
+      - "tests/hoid/main-based-core-composition.integration.test.mjs"
+      - "docs/hoid/MAIN_BASED_CORE_COMPOSITION.md"
+      - ".github/workflows/hoid-main-based-core-composition.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out reader-progress guard PR #757 at its exact SHA
+        uses: actions/checkout@v4
+        with:
+          repository: Bhoa12/atlas-cosmere
+          ref: 15563cf8436e7d08cf65440444473cb1e8abd57e
+          path: deps/hoid-pr-757
+          persist-credentials: false
+      - name: Check out source-admission PR #790 at its exact SHA
+        uses: actions/checkout@v4
+        with:
+          repository: Bhoa12/atlas-cosmere
+          ref: c5b2bcb453cb8664c11791fa82c5db999d35cae7
+          path: deps/hoid-pr-790
+          persist-credentials: false
+      - name: Check out publication-fence PR #817 at its exact SHA
+        uses: actions/checkout@v4
+        with:
+          repository: Bhoa12/atlas-cosmere
+          ref: cc5378bdaf5a79d7232ae243a02601232f07381b
+          path: deps/hoid-pr-817
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run isolated composition contract
+        run: node --test tests/hoid/main-based-core-composition.integration.test.mjs

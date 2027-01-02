@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "record_type": "arcanum_source_risk_provenance",
+  "observed_on": "2027-01-02",
+  "source": {
+    "publisher": "Arcanum — Brandon Sanderson Archive",
+    "event": "FanX 2026",
+    "event_date": "2026-09-26",
+    "source_locator": "https://wob.coppermind.net/recent/?mode=created&page=5",
+    "entry_id": 245,
+    "entry_visibility_note": "listed in Arcanum recent-created index as not searchable"
+  },
+  "classification": {
+    "source_trust": "community_archive_of_author_event",
+    "risk_categories": [
+      "unsearchable_reading_candidate",
+      "unpublished_or_unreleased_material_risk",
+      "global_scope_unknown",
+      "global_quarantine"
+    ],
+    "narrative_admission": "quarantined_global",
+    "classification_basis": "Arcanum help states that reading entries are typically marked not searchable; this record is quarantined without asserting the entry content or exact reading type."
+  },
+  "handling": {
+    "store_question_or_answer": false,
+    "store_title_or_transcript": false,
+    "store_excerpt_or_summary": false,
+    "store_theory_or_embedding": false,
+    "allow_narrative_evidence": false,
+    "allow_reader_retrieval": false,
+    "allow_catalogue_mutation": false
+  },
+  "permitted_use": [
+    "source_locator",
+    "event_date",
+    "entry_identifier",
+    "coarse_risk_classification"
+  ],
+  "prohibited_use": [
+    "content_derivation",
+    "canon_inference",
+    "catalogue_admission",
+    "narrative_evidence",
+    "reader_retrieval"
+  ],
+  "note": "Metadata only. No entry content or derivatives are stored. Non-searchable status is treated as a risk signal, not proof of the entry's contents."
+}
